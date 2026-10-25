@@ -1,0 +1,133 @@
+using System;
+using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
+using DateConnect.Database;
+
+namespace DateConnect
+{
+    public partial class LoginForm : Form
+    {
+        public LoginForm()
+        {
+            InitializeComponent();
+        }
+
+        public void ClearLoginFields()
+        {
+            textBoxUsername.Clear();
+            textBoxPassword.Clear();
+            labelMessage.Text = "";
+        }
+
+        private void buttonLogin_Click(object sender, EventArgs e)
+        {
+            string usernameOrEmail = textBoxUsername.Text.Trim();
+            string password = textBoxPassword.Text;
+
+            if (usernameOrEmail == "" || password == "")
+            {
+                labelMessage.Text =
+                    "Please enter your username or email and password.";
+                return;
+            }
+
+            try
+            {
+                DatabaseManager db = new DatabaseManager();
+
+                using (SqlConnection connection = db.GetConnection())
+                {
+                    connection.Open();
+
+
+                    string query = @"
+                        SELECT UserID, Password
+                        FROM UserAccounts
+                        WHERE Username = @Login OR Email = @Login";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.AddWithValue("@Login", usernameOrEmail);
+
+                        using (SqlDataReader reader = command.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                            {
+                                labelMessage.Text = "Username or email does not exist.";
+                                return;
+                            }
+
+                            string storedPassword = reader["Password"].ToString() ?? "";
+
+                            if (storedPassword != password)
+                            {
+                                labelMessage.Text = "Incorrect password.";
+                                return;
+                            }
+
+                            labelMessage.Text = "Login successful!";
+
+                            int userID = Convert.ToInt32(reader["UserID"]);
+
+                            reader.Close();
+
+                            MainForm mainForm = new MainForm(userID, this);
+                            mainForm.Show();
+
+                            this.Hide();
+                        }
+                    }
+
+                }
+            }
+            catch
+            {
+                labelMessage.Text = "Login failed. Please try again.";
+            }
+        }
+
+        private void textBoxUsername_TextChanged(object sender, EventArgs e)
+        {
+        }
+
+        private void textBoxPassword_TextChanged(object sender, EventArgs e)
+        {
+        }
+
+        private void labelRegisterPrompt_Click(object sender, EventArgs e)
+        {
+        }
+
+        private void labelMessage_Click(object sender, EventArgs e)
+        {
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+        }
+
+        private void label3_Click(object sender, EventArgs e)
+        {
+        }
+
+        private void linkRegister_LinkClicked(
+            object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            RegisterForm registerForm = new RegisterForm(this);
+            registerForm.Show();
+            this.Hide();
+        }
+
+        private void checkBoxLoginPassword_CheckedChanged(object sender, EventArgs e)
+        {
+            if (checkBoxLoginPassword.Checked)
+            {
+                textBoxPassword.UseSystemPasswordChar = false;
+            }
+            else
+            {
+                textBoxPassword.UseSystemPasswordChar = true;
+            }
+        }
+    }
+}
