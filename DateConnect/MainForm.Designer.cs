@@ -30,34 +30,51 @@
         {
             labelWelcome = new Label();
             buttonLogout = new Button();
+            buttonMyProfile = new Button();
             SuspendLayout();
             // 
             // labelWelcome
             // 
             labelWelcome.AutoSize = true;
-            labelWelcome.Location = new Point(278, 54);
+            labelWelcome.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelWelcome.Location = new Point(222, 52);
+            labelWelcome.Margin = new Padding(1, 0, 1, 0);
             labelWelcome.Name = "labelWelcome";
-            labelWelcome.Size = new Size(191, 41);
+            labelWelcome.Size = new Size(122, 25);
             labelWelcome.TabIndex = 0;
             labelWelcome.Text = "DateConnect";
             // 
             // buttonLogout
             // 
-            buttonLogout.Location = new Point(588, 12);
+            buttonLogout.Location = new Point(474, 10);
+            buttonLogout.Margin = new Padding(1, 1, 1, 1);
             buttonLogout.Name = "buttonLogout";
-            buttonLogout.Size = new Size(188, 58);
+            buttonLogout.Size = new Size(88, 28);
             buttonLogout.TabIndex = 1;
             buttonLogout.Text = "Logout";
             buttonLogout.UseVisualStyleBackColor = true;
             buttonLogout.Click += button1_Click;
             // 
+            // buttonMyProfile
+            // 
+            buttonMyProfile.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonMyProfile.Location = new Point(476, 47);
+            buttonMyProfile.Name = "buttonMyProfile";
+            buttonMyProfile.Size = new Size(94, 29);
+            buttonMyProfile.TabIndex = 2;
+            buttonMyProfile.Text = "My Profile";
+            buttonMyProfile.UseVisualStyleBackColor = true;
+            buttonMyProfile.Click += buttonMyProfile_Click;
+            // 
             // MainForm
             // 
-            AutoScaleDimensions = new SizeF(17F, 41F);
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(572, 385);
+            Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
+            Margin = new Padding(1, 1, 1, 1);
             Name = "MainForm";
             Text = "MainForm";
             Load += MainForm_Load;
@@ -69,5 +86,6 @@
 
         private Label labelWelcome;
         private Button buttonLogout;
+        private Button buttonMyProfile;
     }
 }

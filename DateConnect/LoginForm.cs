@@ -57,9 +57,17 @@ namespace DateConnect
                                 return;
                             }
 
+                            // Retrieve the saved password hash from SQL Server
                             string storedPassword = reader["Password"].ToString() ?? "";
 
-                            if (storedPassword != password)
+                            // Verify the entered password against the saved hash
+                            bool isPasswordCorrect = PasswordHelper.VerifyPassword(
+                                password,
+                                storedPassword
+                            );
+
+                            // Check whether the password is correct
+                            if (!isPasswordCorrect)
                             {
                                 labelMessage.Text = "Incorrect password.";
                                 return;

@@ -16,6 +16,9 @@ CREATE TABLE Profiles (
 	Location VARCHAR(100),
 	Interests VARCHAR(500),
 	Bio VARCHAR(500),
+	ProfilePicture VARBINARY(MAX) NULL,
+	MinPreferredAge INT NOT NULL DEFAULT 18 CHECK (MinPreferredAge >= 18),
+	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
 );

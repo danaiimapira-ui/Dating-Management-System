@@ -160,7 +160,11 @@ namespace DateConnect
 
                                 command.Parameters.AddWithValue("@Email", email);
 
-                                command.Parameters.AddWithValue("@Password", password);
+                                // Hash the password before saving it to SQL Server
+                                string hashedPassword = PasswordHelper.HashPassword(password);
+
+                                // Save the hashed password instead of the original password
+                                command.Parameters.AddWithValue("@Password", hashedPassword);
 
                                 userID = Convert.ToInt32(command.ExecuteScalar());
                             }
