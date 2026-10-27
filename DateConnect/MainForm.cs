@@ -26,5 +26,22 @@ namespace DateConnect
             loginForm.ClearLoginFields();
             this.Close();
         }
+
+        // Open the profile of the logged-in user
+        private void buttonMyProfile_Click(object sender, EventArgs e)
+        {
+            // Create the Profile form for the logged-in user
+            using (ProfileForm profileForm = new ProfileForm(userID))
+            {
+                profileForm.ShowDialog(this);
+
+                if (profileForm.AccountDeleted)
+                {
+                    loginForm.ClearLoginFields();
+                    loginForm.Show();
+                    this.Close();
+                }
+            }
+        }
     }
 }
