@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             label1 = new Label();
             label2 = new Label();
             label3 = new Label();
@@ -53,14 +54,24 @@
             textBoxUsername = new TextBox();
             checkBoxPassword = new CheckBox();
             checkBoxConfirmPassword = new CheckBox();
+            panelPicture = new SmoothPanel();
+            labelSlogan = new Label();
+            labelLogo = new Label();
+            timerHearts = new System.Windows.Forms.Timer(components);
+            RegisterTitle = new Label();
+            backgroundWorker1 = new System.ComponentModel.BackgroundWorker();
+            panelPicture.SuspendLayout();
             SuspendLayout();
             // 
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(69, 65);
+            label1.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label1.ForeColor = Color.Black;
+            label1.Location = new Point(549, 96);
+            label1.Margin = new Padding(1, 0, 1, 0);
             label1.Name = "label1";
-            label1.Size = new Size(97, 41);
+            label1.Size = new Size(57, 23);
             label1.TabIndex = 0;
             label1.Text = "Name";
             label1.Click += label1_Click_1;
@@ -68,18 +79,22 @@
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new Point(60, 253);
+            label2.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label2.Location = new Point(549, 203);
+            label2.Margin = new Padding(1, 0, 1, 0);
             label2.Name = "label2";
-            label2.Size = new Size(143, 41);
+            label2.Size = new Size(85, 23);
             label2.TabIndex = 1;
             label2.Text = "Password";
             // 
             // label3
             // 
             label3.AutoSize = true;
-            label3.Location = new Point(69, 338);
+            label3.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label3.Location = new Point(549, 253);
+            label3.Margin = new Padding(1, 0, 1, 0);
             label3.Name = "label3";
-            label3.Size = new Size(259, 41);
+            label3.Size = new Size(157, 23);
             label3.TabIndex = 2;
             label3.Text = "Confirm password";
             label3.Click += label3_Click;
@@ -87,9 +102,11 @@
             // label4
             // 
             label4.AutoSize = true;
-            label4.Location = new Point(69, 431);
+            label4.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label4.Location = new Point(549, 304);
+            label4.Margin = new Padding(1, 0, 1, 0);
             label4.Name = "label4";
-            label4.Size = new Size(88, 41);
+            label4.Size = new Size(54, 23);
             label4.TabIndex = 3;
             label4.Text = "Email";
             label4.Click += label4_Click;
@@ -97,9 +114,11 @@
             // label5
             // 
             label5.AutoSize = true;
-            label5.Location = new Point(69, 509);
+            label5.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label5.Location = new Point(549, 356);
+            label5.Margin = new Padding(1, 0, 1, 0);
             label5.Name = "label5";
-            label5.Size = new Size(71, 41);
+            label5.Size = new Size(42, 23);
             label5.TabIndex = 4;
             label5.Text = "Age";
             label5.Click += label5_Click;
@@ -107,157 +126,213 @@
             // label6
             // 
             label6.AutoSize = true;
-            label6.Location = new Point(58, 606);
+            label6.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label6.Location = new Point(549, 409);
+            label6.Margin = new Padding(1, 0, 1, 0);
             label6.Name = "label6";
-            label6.Size = new Size(116, 41);
+            label6.Size = new Size(68, 23);
             label6.TabIndex = 5;
             label6.Text = "Gender";
             // 
             // label7
             // 
             label7.AutoSize = true;
-            label7.Location = new Point(58, 708);
+            label7.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label7.Location = new Point(549, 459);
+            label7.Margin = new Padding(1, 0, 1, 0);
             label7.Name = "label7";
-            label7.Size = new Size(131, 41);
+            label7.Size = new Size(85, 25);
             label7.TabIndex = 6;
             label7.Text = "Location";
             // 
             // label8
             // 
             label8.AutoSize = true;
-            label8.Location = new Point(58, 793);
+            label8.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label8.Location = new Point(549, 513);
+            label8.Margin = new Padding(1, 0, 1, 0);
             label8.Name = "label8";
-            label8.Size = new Size(131, 41);
+            label8.Size = new Size(78, 23);
             label8.TabIndex = 7;
             label8.Text = "Interests";
             // 
             // label9
             // 
             label9.AutoSize = true;
-            label9.Location = new Point(69, 876);
+            label9.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label9.Location = new Point(549, 565);
+            label9.Margin = new Padding(1, 0, 1, 0);
             label9.Name = "label9";
-            label9.Size = new Size(60, 41);
+            label9.Size = new Size(40, 25);
             label9.TabIndex = 8;
             label9.Text = "Bio";
             // 
             // textBoxName
             // 
-            textBoxName.Location = new Point(337, 65);
+            textBoxName.BackColor = Color.White;
+            textBoxName.BorderStyle = BorderStyle.FixedSingle;
+            textBoxName.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxName.Location = new Point(757, 94);
+            textBoxName.Margin = new Padding(1);
             textBoxName.Name = "textBoxName";
-            textBoxName.Size = new Size(250, 47);
+            textBoxName.Size = new Size(206, 30);
             textBoxName.TabIndex = 9;
+            textBoxName.TextChanged += textBoxName_TextChanged;
             // 
             // textBoxPassword
             // 
-            textBoxPassword.Location = new Point(337, 250);
+            textBoxPassword.BorderStyle = BorderStyle.FixedSingle;
+            textBoxPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxPassword.Location = new Point(757, 201);
+            textBoxPassword.Margin = new Padding(1);
             textBoxPassword.Name = "textBoxPassword";
-            textBoxPassword.Size = new Size(250, 47);
+            textBoxPassword.Size = new Size(154, 30);
             textBoxPassword.TabIndex = 10;
             textBoxPassword.UseSystemPasswordChar = true;
             // 
             // textBoxConfirmPassword
             // 
-            textBoxConfirmPassword.Location = new Point(337, 335);
+            textBoxConfirmPassword.BorderStyle = BorderStyle.FixedSingle;
+            textBoxConfirmPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxConfirmPassword.Location = new Point(757, 251);
+            textBoxConfirmPassword.Margin = new Padding(1);
             textBoxConfirmPassword.Name = "textBoxConfirmPassword";
-            textBoxConfirmPassword.Size = new Size(250, 47);
+            textBoxConfirmPassword.Size = new Size(154, 30);
             textBoxConfirmPassword.TabIndex = 11;
             textBoxConfirmPassword.UseSystemPasswordChar = true;
             textBoxConfirmPassword.TextChanged += textBoxConfirmPassword_TextChanged;
             // 
             // textBoxEmail
             // 
-            textBoxEmail.Location = new Point(337, 425);
+            textBoxEmail.BorderStyle = BorderStyle.FixedSingle;
+            textBoxEmail.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxEmail.Location = new Point(757, 302);
+            textBoxEmail.Margin = new Padding(1);
             textBoxEmail.Name = "textBoxEmail";
-            textBoxEmail.Size = new Size(250, 47);
+            textBoxEmail.Size = new Size(206, 30);
             textBoxEmail.TabIndex = 12;
             // 
             // textBoxAge
             // 
-            textBoxAge.Location = new Point(337, 509);
+            textBoxAge.BorderStyle = BorderStyle.FixedSingle;
+            textBoxAge.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxAge.Location = new Point(757, 354);
+            textBoxAge.Margin = new Padding(1);
             textBoxAge.Name = "textBoxAge";
-            textBoxAge.Size = new Size(250, 47);
+            textBoxAge.Size = new Size(120, 30);
             textBoxAge.TabIndex = 13;
             // 
             // textBoxLocation
             // 
-            textBoxLocation.Location = new Point(337, 702);
+            textBoxLocation.BorderStyle = BorderStyle.FixedSingle;
+            textBoxLocation.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxLocation.Location = new Point(757, 459);
+            textBoxLocation.Margin = new Padding(1);
             textBoxLocation.Name = "textBoxLocation";
-            textBoxLocation.Size = new Size(250, 47);
+            textBoxLocation.Size = new Size(206, 30);
             textBoxLocation.TabIndex = 15;
             // 
             // textBoxInterests
             // 
-            textBoxInterests.Location = new Point(337, 787);
+            textBoxInterests.BorderStyle = BorderStyle.FixedSingle;
+            textBoxInterests.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxInterests.Location = new Point(757, 511);
+            textBoxInterests.Margin = new Padding(1);
             textBoxInterests.Name = "textBoxInterests";
-            textBoxInterests.Size = new Size(250, 47);
+            textBoxInterests.Size = new Size(286, 30);
             textBoxInterests.TabIndex = 16;
             // 
             // textBoxBio
             // 
-            textBoxBio.Location = new Point(337, 876);
+            textBoxBio.BorderStyle = BorderStyle.FixedSingle;
+            textBoxBio.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxBio.Location = new Point(757, 565);
+            textBoxBio.Margin = new Padding(1);
             textBoxBio.Name = "textBoxBio";
-            textBoxBio.Size = new Size(250, 47);
+            textBoxBio.Size = new Size(120, 30);
             textBoxBio.TabIndex = 17;
             // 
             // buttonRegister
             // 
-            buttonRegister.Location = new Point(353, 1041);
+            buttonRegister.BackColor = Color.Coral;
+            buttonRegister.FlatStyle = FlatStyle.Popup;
+            buttonRegister.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRegister.ForeColor = Color.White;
+            buttonRegister.Location = new Point(880, 678);
+            buttonRegister.Margin = new Padding(1);
             buttonRegister.Name = "buttonRegister";
-            buttonRegister.Size = new Size(188, 58);
+            buttonRegister.Size = new Size(140, 31);
             buttonRegister.TabIndex = 18;
             buttonRegister.Text = "Register";
-            buttonRegister.UseVisualStyleBackColor = true;
+            buttonRegister.UseVisualStyleBackColor = false;
             buttonRegister.Click += buttonRegister_Click;
             // 
             // buttonBack
             // 
-            buttonBack.Location = new Point(43, 1041);
+            buttonBack.BackColor = Color.Coral;
+            buttonBack.FlatStyle = FlatStyle.Popup;
+            buttonBack.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBack.ForeColor = Color.White;
+            buttonBack.Location = new Point(656, 678);
+            buttonBack.Margin = new Padding(1);
             buttonBack.Name = "buttonBack";
-            buttonBack.Size = new Size(225, 58);
+            buttonBack.Size = new Size(140, 31);
             buttonBack.TabIndex = 19;
             buttonBack.Text = "Back to Login";
-            buttonBack.UseVisualStyleBackColor = true;
+            buttonBack.UseVisualStyleBackColor = false;
             buttonBack.Click += buttonBackToLogin_Click;
             // 
             // comboBoxGender
             // 
+            comboBoxGender.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             comboBoxGender.FormattingEnabled = true;
             comboBoxGender.Items.AddRange(new object[] { "Male", "Female", "Other", "Prefer not to say" });
-            comboBoxGender.Location = new Point(337, 606);
+            comboBoxGender.Location = new Point(757, 406);
+            comboBoxGender.Margin = new Padding(1);
             comboBoxGender.Name = "comboBoxGender";
-            comboBoxGender.Size = new Size(250, 49);
+            comboBoxGender.Size = new Size(206, 31);
             comboBoxGender.TabIndex = 20;
+            comboBoxGender.SelectedIndexChanged += comboBoxGender_SelectedIndexChanged;
             // 
             // labelMessage
             // 
-            labelMessage.AutoSize = true;
-            labelMessage.Location = new Point(58, 962);
+            labelMessage.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMessage.ForeColor = Color.Firebrick;
+            labelMessage.Location = new Point(549, 620);
+            labelMessage.Margin = new Padding(1, 0, 1, 0);
             labelMessage.Name = "labelMessage";
-            labelMessage.Size = new Size(0, 41);
+            labelMessage.Size = new Size(471, 46);
             labelMessage.TabIndex = 21;
             // 
             // label10
             // 
             label10.AutoSize = true;
-            label10.Location = new Point(60, 162);
+            label10.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label10.Location = new Point(549, 150);
+            label10.Margin = new Padding(1, 0, 1, 0);
             label10.Name = "label10";
-            label10.Size = new Size(152, 41);
+            label10.Size = new Size(89, 23);
             label10.TabIndex = 22;
             label10.Text = "Username";
             // 
             // textBoxUsername
             // 
-            textBoxUsername.Location = new Point(337, 162);
+            textBoxUsername.BorderStyle = BorderStyle.FixedSingle;
+            textBoxUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxUsername.Location = new Point(757, 148);
+            textBoxUsername.Margin = new Padding(1);
             textBoxUsername.Name = "textBoxUsername";
-            textBoxUsername.Size = new Size(250, 47);
+            textBoxUsername.Size = new Size(166, 30);
             textBoxUsername.TabIndex = 23;
             // 
             // checkBoxPassword
             // 
             checkBoxPassword.AutoSize = true;
-            checkBoxPassword.Location = new Point(651, 250);
+            checkBoxPassword.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            checkBoxPassword.Location = new Point(943, 207);
+            checkBoxPassword.Margin = new Padding(1);
             checkBoxPassword.Name = "checkBoxPassword";
-            checkBoxPassword.Size = new Size(262, 45);
+            checkBoxPassword.Size = new Size(132, 24);
             checkBoxPassword.TabIndex = 24;
             checkBoxPassword.Text = "Show Password";
             checkBoxPassword.UseVisualStyleBackColor = true;
@@ -266,19 +341,82 @@
             // checkBoxConfirmPassword
             // 
             checkBoxConfirmPassword.AutoSize = true;
-            checkBoxConfirmPassword.Location = new Point(651, 338);
+            checkBoxConfirmPassword.Location = new Point(943, 257);
+            checkBoxConfirmPassword.Margin = new Padding(1);
             checkBoxConfirmPassword.Name = "checkBoxConfirmPassword";
-            checkBoxConfirmPassword.Size = new Size(376, 45);
+            checkBoxConfirmPassword.Size = new Size(189, 24);
             checkBoxConfirmPassword.TabIndex = 25;
             checkBoxConfirmPassword.Text = "Show Confirm Password";
             checkBoxConfirmPassword.UseVisualStyleBackColor = true;
             checkBoxConfirmPassword.CheckedChanged += checkBoxConfirmPassword_CheckedChanged;
             // 
+            // panelPicture
+            // 
+            panelPicture.BackgroundImage = Properties.Resources.Sunset_Stroll_by_the_Sea;
+            panelPicture.BackgroundImageLayout = ImageLayout.Stretch;
+            panelPicture.BorderStyle = BorderStyle.FixedSingle;
+            panelPicture.Controls.Add(labelSlogan);
+            panelPicture.Controls.Add(labelLogo);
+            panelPicture.Dock = DockStyle.Left;
+            panelPicture.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            panelPicture.Location = new Point(0, 0);
+            panelPicture.Name = "panelPicture";
+            panelPicture.Size = new Size(509, 733);
+            panelPicture.TabIndex = 26;
+            panelPicture.Paint += panelPicture_Paint;
+            // 
+            // labelSlogan
+            // 
+            labelSlogan.AutoSize = true;
+            labelSlogan.BackColor = Color.Transparent;
+            labelSlogan.Font = new Font("Segoe UI", 19.8000011F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelSlogan.ForeColor = Color.White;
+            labelSlogan.Location = new Point(26, 647);
+            labelSlogan.Name = "labelSlogan";
+            labelSlogan.Size = new Size(447, 46);
+            labelSlogan.TabIndex = 1;
+            labelSlogan.Text = "Your love story starts here.";
+            labelSlogan.Click += labelSlogan_Click;
+            // 
+            // labelLogo
+            // 
+            labelLogo.AutoSize = true;
+            labelLogo.BackColor = Color.Transparent;
+            labelLogo.Font = new Font("Segoe UI", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelLogo.ForeColor = Color.White;
+            labelLogo.Location = new Point(26, 589);
+            labelLogo.Name = "labelLogo";
+            labelLogo.Size = new Size(186, 38);
+            labelLogo.TabIndex = 0;
+            labelLogo.Text = "DateConnect";
+            // 
+            // timerHearts
+            // 
+            timerHearts.Enabled = true;
+            timerHearts.Interval = 30;
+            timerHearts.Tick += timerHearts_Tick;
+            // 
+            // RegisterTitle
+            // 
+            RegisterTitle.AutoSize = true;
+            RegisterTitle.Font = new Font("Segoe UI", 24F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            RegisterTitle.ForeColor = Color.Coral;
+            RegisterTitle.Location = new Point(549, 9);
+            RegisterTitle.Name = "RegisterTitle";
+            RegisterTitle.Size = new Size(406, 54);
+            RegisterTitle.TabIndex = 27;
+            RegisterTitle.Text = "Create Your Account";
+            RegisterTitle.Click += RegisterTitle_Click;
+            // 
             // RegisterForm
             // 
-            AutoScaleDimensions = new SizeF(17F, 41F);
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1353, 1126);
+            BackColor = Color.Beige;
+            ClientSize = new Size(1162, 733);
+            Controls.Add(textBoxName);
+            Controls.Add(RegisterTitle);
+            Controls.Add(panelPicture);
             Controls.Add(checkBoxConfirmPassword);
             Controls.Add(checkBoxPassword);
             Controls.Add(textBoxUsername);
@@ -294,7 +432,6 @@
             Controls.Add(textBoxEmail);
             Controls.Add(textBoxConfirmPassword);
             Controls.Add(textBoxPassword);
-            Controls.Add(textBoxName);
             Controls.Add(label9);
             Controls.Add(label8);
             Controls.Add(label7);
@@ -304,8 +441,16 @@
             Controls.Add(label3);
             Controls.Add(label2);
             Controls.Add(label1);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Location = new Point(549, 610);
+            Margin = new Padding(1);
+            MaximizeBox = false;
             Name = "RegisterForm";
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "RegisterForm";
+            Load += RegisterForm_Load;
+            panelPicture.ResumeLayout(false);
+            panelPicture.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -337,5 +482,11 @@
         private TextBox textBoxName;
         private CheckBox checkBoxPassword;
         private CheckBox checkBoxConfirmPassword;
+        private SmoothPanel panelPicture;
+        private Label labelSlogan;
+        private Label labelLogo;
+        private System.Windows.Forms.Timer timerHearts;
+        private Label RegisterTitle;
+        private System.ComponentModel.BackgroundWorker backgroundWorker1;
     }
 }

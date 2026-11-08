@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
 using Microsoft.Data.SqlClient;
@@ -12,9 +14,23 @@ namespace DateConnect
         {
             InitializeComponent();
             this.loginForm = loginForm;
+
+            // When the user types in any field, hide the old error message
+            textBoxName.TextChanged += ClearErrorMessage;
+            textBoxUsername.TextChanged += ClearErrorMessage;
+            textBoxPassword.TextChanged += ClearErrorMessage;
+            textBoxConfirmPassword.TextChanged += ClearErrorMessage;
+            textBoxEmail.TextChanged += ClearErrorMessage;
+            textBoxAge.TextChanged += ClearErrorMessage;
+            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
+            textBoxLocation.TextChanged += ClearErrorMessage;
+            textBoxInterests.TextChanged += ClearErrorMessage;
+            textBoxBio.TextChanged += ClearErrorMessage;
         }
 
         private LoginForm loginForm;
+        private List<FloatingHeart> hearts = new List<FloatingHeart>();
+        private Random random = new Random();
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -193,7 +209,7 @@ namespace DateConnect
 
                             transaction.Commit();
 
-                            labelMessage.Text = "Registration successful! You can now log in.";
+                            textBoxName.Clear();
 
                             textBoxName.Clear();
                             textBoxUsername.Clear();
@@ -206,6 +222,7 @@ namespace DateConnect
                             textBoxLocation.Clear();
                             textBoxInterests.Clear();
                             textBoxBio.Clear();
+                            labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
                         {
@@ -279,6 +296,69 @@ namespace DateConnect
             {
                 textBoxConfirmPassword.UseSystemPasswordChar = true;
             }
+        }
+
+        private void comboBoxGender_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void timerHearts_Tick(object sender, EventArgs e)
+        {
+            if (hearts.Count < 14 && random.Next(0, 12) == 0)
+            {
+                FloatingHeart heart = new FloatingHeart();
+                heart.X = random.Next(10, panelPicture.Width - 30);
+                heart.Y = panelPicture.Height;
+                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
+                heart.Size = random.Next(12, 18);
+                hearts.Add(heart);
+            }
+
+            foreach (FloatingHeart heart in hearts)
+            {
+                heart.Y = heart.Y - heart.Speed;
+            }
+
+            hearts.RemoveAll(heart => heart.Y < -30);
+            panelPicture.Invalidate(true);
+        }
+        private void panelPicture_Paint(object sender, PaintEventArgs e)
+        {
+            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
+            {
+                foreach (FloatingHeart heart in hearts)
+                {
+                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
+                    {
+                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
+                    }
+                }
+            }
+        }
+
+        private void RegisterTitle_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBoxName_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void labelSlogan_Click(object sender, EventArgs e)
+        {
+
+        }
+        private void RegisterForm_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void ClearErrorMessage(object sender, EventArgs e)
+        {
+            labelMessage.Text = "";
         }
     }
 }
