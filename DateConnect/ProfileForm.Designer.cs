@@ -56,9 +56,14 @@
             timerHearts = new System.Windows.Forms.Timer(components);
             panel1 = new Panel();
             panel2 = new Panel();
+            panelBanner = new SmoothPanel();
+            labelTitle = new Label();
+            buttonGoBack = new Button();
+            buttonSettings = new Button();
             ((System.ComponentModel.ISupportInitialize)pictureBoxProfile).BeginInit();
             panel1.SuspendLayout();
             panel2.SuspendLayout();
+            panelBanner.SuspendLayout();
             SuspendLayout();
             // 
             // label
@@ -242,7 +247,7 @@
             buttonEditProfile.BackColor = Color.Pink;
             buttonEditProfile.FlatStyle = FlatStyle.Flat;
             buttonEditProfile.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonEditProfile.Location = new Point(163, 796);
+            buttonEditProfile.Location = new Point(163, 805);
             buttonEditProfile.Name = "buttonEditProfile";
             buttonEditProfile.Size = new Size(177, 34);
             buttonEditProfile.TabIndex = 19;
@@ -284,7 +289,7 @@
             pictureBoxProfile.Location = new Point(35, 125);
             pictureBoxProfile.Name = "pictureBoxProfile";
             pictureBoxProfile.Padding = new Padding(5);
-            pictureBoxProfile.Size = new Size(214, 212);
+            pictureBoxProfile.Size = new Size(212, 212);
             pictureBoxProfile.SizeMode = PictureBoxSizeMode.Zoom;
             pictureBoxProfile.TabIndex = 20;
             pictureBoxProfile.TabStop = false;
@@ -321,12 +326,12 @@
             // 
             // labelProfileError
             // 
-            labelProfileError.AutoSize = true;
-            labelProfileError.Location = new Point(54, 627);
+            labelProfileError.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelProfileError.ForeColor = Color.Firebrick;
+            labelProfileError.Location = new Point(35, 776);
             labelProfileError.Name = "labelProfileError";
-            labelProfileError.Size = new Size(0, 20);
-            labelProfileError.TabIndex = 21;
-            labelProfileError.Visible = false;
+            labelProfileError.Size = new Size(575, 22);
+            labelProfileError.TabIndex = 26;
             // 
             // comboGender
             // 
@@ -379,6 +384,62 @@
             panel2.Size = new Size(300, 239);
             panel2.TabIndex = 25;
             // 
+            // panelBanner
+            // 
+            panelBanner.BackgroundImage = Properties.Resources.waves;
+            panelBanner.BackgroundImageLayout = ImageLayout.Stretch;
+            panelBanner.Controls.Add(labelTitle);
+            panelBanner.Controls.Add(buttonGoBack);
+            panelBanner.Controls.Add(buttonSettings);
+            panelBanner.Dock = DockStyle.Top;
+            panelBanner.Location = new Point(0, 0);
+            panelBanner.Name = "panelBanner";
+            panelBanner.Size = new Size(1168, 220);
+            panelBanner.TabIndex = 26;
+            panelBanner.Paint += panelBanner_Paint;
+            // 
+            // labelTitle
+            // 
+            labelTitle.AutoSize = true;
+            labelTitle.BackColor = Color.Transparent;
+            labelTitle.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTitle.ForeColor = Color.White;
+            labelTitle.Location = new Point(280, 150);
+            labelTitle.Name = "labelTitle";
+            labelTitle.Size = new Size(181, 45);
+            labelTitle.TabIndex = 0;
+            labelTitle.Text = "My Profile";
+            // 
+            // buttonGoBack
+            // 
+            buttonGoBack.BackColor = Color.Moccasin;
+            buttonGoBack.FlatAppearance.BorderSize = 0;
+            buttonGoBack.FlatStyle = FlatStyle.Flat;
+            buttonGoBack.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonGoBack.ForeColor = Color.Black;
+            buttonGoBack.Location = new Point(20, 14);
+            buttonGoBack.Name = "buttonGoBack";
+            buttonGoBack.Size = new Size(130, 32);
+            buttonGoBack.TabIndex = 1;
+            buttonGoBack.Text = "← Go Back";
+            buttonGoBack.UseVisualStyleBackColor = false;
+            buttonGoBack.Click += buttonGoBack_Click;
+            // 
+            // buttonSettings
+            // 
+            buttonSettings.BackColor = Color.Moccasin;
+            buttonSettings.FlatAppearance.BorderSize = 0;
+            buttonSettings.FlatStyle = FlatStyle.Flat;
+            buttonSettings.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonSettings.ForeColor = Color.Black;
+            buttonSettings.Location = new Point(1018, 14);
+            buttonSettings.Name = "buttonSettings";
+            buttonSettings.Size = new Size(130, 32);
+            buttonSettings.TabIndex = 2;
+            buttonSettings.Text = "⚙ Settings";
+            buttonSettings.UseVisualStyleBackColor = false;
+            buttonSettings.Click += buttonSettings_Click;
+            // 
             // ProfileForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -394,8 +455,9 @@
             Controls.Add(buttonSaveChanges);
             Controls.Add(buttonEditProfile);
             Controls.Add(panel1);
+            Controls.Add(panelBanner);
             FormBorderStyle = FormBorderStyle.None;
-            Location = new Point(40, 130);
+            MaximizeBox = false;
             Name = "ProfileForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "My Profile - DateConnect";
@@ -404,8 +466,9 @@
             panel1.PerformLayout();
             panel2.ResumeLayout(false);
             panel2.PerformLayout();
+            panelBanner.ResumeLayout(false);
+            panelBanner.PerformLayout();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
@@ -436,5 +499,9 @@
         private System.Windows.Forms.Timer timerHearts;
         private Panel panel1;
         private Panel panel2;
+        private SmoothPanel panelBanner;
+        private Label labelTitle;
+        private Button buttonGoBack;
+        private Button buttonSettings;
     }
 }
