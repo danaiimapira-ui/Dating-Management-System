@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
@@ -25,6 +26,8 @@ namespace DateConnect
         private Image? originalProfilePicture = null;
 
         private int userID;
+        private List<FloatingHeart> hearts = new List<FloatingHeart>();
+        private Random random = new Random();
 
         public bool AccountDeleted { get; private set; } = false;
 
@@ -32,12 +35,16 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
+            using (GraphicsPath circle = new GraphicsPath())
+            {
+                circle.AddEllipse(0, 0, pictureBoxProfile.Width, pictureBoxProfile.Height);
+                pictureBoxProfile.Region = new Region(circle);
+            }
             buttonUploadProfilePicture.Visible = false;
             buttonRemoveProfilePicture.Visible = false;
             LoadProfile();
         }
 
-        // Load the logged-in user's profile from SQL Server
         private void LoadProfile()
         {
             try
@@ -515,6 +522,50 @@ namespace DateConnect
                     this.Close();
                 }
             }
+        }
+        private void timerHearts_Tick(object sender, EventArgs e)
+        {
+            if (hearts.Count < 16 && random.Next(0, 10) == 0)
+            {
+                FloatingHeart heart = new FloatingHeart();
+                heart.X = random.Next(10, panelBanner.Width - 30);
+                heart.Y = panelBanner.Height;
+                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
+                heart.Size = random.Next(10, 16);
+                hearts.Add(heart);
+            }
+
+            foreach (FloatingHeart heart in hearts)
+            {
+                heart.Y = heart.Y - heart.Speed;
+            }
+
+            hearts.RemoveAll(heart => heart.Y < -30);
+            panelBanner.Invalidate(true);
+        }
+
+        private void panelBanner_Paint(object sender, PaintEventArgs e)
+        {
+            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
+            {
+                foreach (FloatingHeart heart in hearts)
+                {
+                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
+                    {
+                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
+                    }
+                }
+            }
+        }
+
+        private void pictureBoxProfile_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textInterests_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

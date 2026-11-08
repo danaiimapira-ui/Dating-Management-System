@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using DateConnect.Database;
@@ -7,6 +9,9 @@ namespace DateConnect
 {
     public partial class LoginForm : Form
     {
+        private List<FloatingHeart> hearts = new List<FloatingHeart>();
+        private Random random = new Random();
+
         public LoginForm()
         {
             InitializeComponent();
@@ -96,10 +101,14 @@ namespace DateConnect
 
         private void textBoxUsername_TextChanged(object sender, EventArgs e)
         {
+            // Hide the old error message when the user starts typing
+            labelMessage.Text = "";
         }
 
         private void textBoxPassword_TextChanged(object sender, EventArgs e)
         {
+            // Hide the old error message when the user starts typing
+            labelMessage.Text = "";
         }
 
         private void labelRegisterPrompt_Click(object sender, EventArgs e)
@@ -136,6 +145,49 @@ namespace DateConnect
             {
                 textBoxPassword.UseSystemPasswordChar = true;
             }
+        }
+
+        private void panelPicture2_Paint(object sender, PaintEventArgs e)
+        {
+            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
+            {
+                foreach (FloatingHeart heart in hearts)
+                {
+                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
+                    {
+                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
+                    }
+                }
+            }
+        }
+
+        private void Subtitlelabel_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void LoginForm_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void timerHearts_Tick(object sender, EventArgs e)
+        {
+            if (hearts.Count < 10 && random.Next(0, 12) == 0)
+            {
+                FloatingHeart heart = new FloatingHeart();
+                heart.X = random.Next(10, panelPicture2.Width - 30);
+                heart.Y = panelPicture2.Height;
+                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
+                heart.Size = random.Next(10, 15);
+                hearts.Add(heart);
+            }
+            foreach (FloatingHeart heart in hearts)
+            {
+                heart.Y = heart.Y - heart.Speed;
+            }
+            hearts.RemoveAll(heart => heart.Y < -30);
+            panelPicture2.Invalidate(true);
         }
     }
 }
