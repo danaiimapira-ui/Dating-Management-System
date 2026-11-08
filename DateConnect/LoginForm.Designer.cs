@@ -187,7 +187,7 @@
             // 
             // panelPicture2
             // 
-            panelPicture2.BackgroundImage = Properties.Resources.Sunset_Stroll_by_the_Sea1;
+            panelPicture2.BackgroundImage = Properties.Resources.Sunset_Stroll_by_the_Sea;
             panelPicture2.BackgroundImageLayout = ImageLayout.Stretch;
             panelPicture2.Controls.Add(labelTitle);
             panelPicture2.Controls.Add(labelSubtitle);

@@ -63,56 +63,6 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap beach_sunset {
-            get {
-                object obj = ResourceManager.GetObject("beach_sunset", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap beach_sunset1 {
-            get {
-                object obj = ResourceManager.GetObject("beach_sunset1", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap beach_sunset2 {
-            get {
-                object obj = ResourceManager.GetObject("beach_sunset2", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap beach_sunset21 {
-            get {
-                object obj = ResourceManager.GetObject("beach_sunset21", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap beach_sunset22 {
-            get {
-                object obj = ResourceManager.GetObject("beach_sunset22", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
         internal static System.Drawing.Bitmap Sunset_Stroll_by_the_Sea {
             get {
                 object obj = ResourceManager.GetObject("Sunset Stroll by the Sea", resourceCulture);
@@ -123,29 +73,9 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap Sunset_Stroll_by_the_Sea1 {
-            get {
-                object obj = ResourceManager.GetObject("Sunset Stroll by the Sea1", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
         internal static System.Drawing.Bitmap waves {
             get {
                 object obj = ResourceManager.GetObject("waves", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap waves1 {
-            get {
-                object obj = ResourceManager.GetObject("waves1", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
