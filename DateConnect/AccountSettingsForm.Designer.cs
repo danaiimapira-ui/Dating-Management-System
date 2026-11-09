@@ -32,63 +32,196 @@
             buttonChangePassword = new Button();
             buttonDeleteAccount = new Button();
             buttonGoBackSettings = new Button();
+            panelBannerAccountSettings = new Panel();
+            pictureHeartBallon4 = new PictureBox();
+            pictureHeartBalloon3 = new PictureBox();
+            pictureHeartBalloon2 = new PictureBox();
+            pictureHeartBalloon1 = new PictureBox();
+            panelAccountSettingsBottomWaves = new Panel();
+            labelSubtitle = new Label();
+            labelMessage = new Label();
+            panelBannerAccountSettings.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBallon4).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon3).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon2).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon1).BeginInit();
             SuspendLayout();
             // 
             // labelAccountSettings
             // 
             labelAccountSettings.AutoSize = true;
-            labelAccountSettings.Font = new Font("Segoe UI", 19.8000011F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelAccountSettings.Location = new Point(171, 24);
+            labelAccountSettings.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAccountSettings.ForeColor = Color.White;
+            labelAccountSettings.Location = new Point(340, 148);
             labelAccountSettings.Name = "labelAccountSettings";
-            labelAccountSettings.Size = new Size(348, 46);
+            labelAccountSettings.Size = new Size(316, 50);
             labelAccountSettings.TabIndex = 0;
-            labelAccountSettings.Text = "⚙ Account Settings";
+            labelAccountSettings.Text = "Account Settings";
             labelAccountSettings.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // buttonChangePassword
             // 
+            buttonChangePassword.BackColor = Color.FromArgb(240, 153, 123);
+            buttonChangePassword.FlatAppearance.BorderSize = 0;
+            buttonChangePassword.FlatStyle = FlatStyle.Flat;
             buttonChangePassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonChangePassword.Location = new Point(244, 95);
+            buttonChangePassword.ForeColor = Color.White;
+            buttonChangePassword.Image = Properties.Resources.settings_lock_icon;
+            buttonChangePassword.ImageAlign = ContentAlignment.BottomCenter;
+            buttonChangePassword.Location = new Point(141, 359);
             buttonChangePassword.Name = "buttonChangePassword";
-            buttonChangePassword.Size = new Size(219, 51);
+            buttonChangePassword.Size = new Size(300, 242);
             buttonChangePassword.TabIndex = 19;
-            buttonChangePassword.Text = "🔒 Change Password";
-            buttonChangePassword.UseVisualStyleBackColor = true;
+            buttonChangePassword.Text = "Change Password";
+            buttonChangePassword.TextImageRelation = TextImageRelation.ImageAboveText;
+            buttonChangePassword.UseVisualStyleBackColor = false;
             buttonChangePassword.Click += buttonChangePassword_Click;
             // 
             // buttonDeleteAccount
             // 
+            buttonDeleteAccount.BackColor = Color.Wheat;
+            buttonDeleteAccount.FlatAppearance.BorderSize = 0;
+            buttonDeleteAccount.FlatStyle = FlatStyle.Flat;
             buttonDeleteAccount.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonDeleteAccount.Location = new Point(268, 162);
+            buttonDeleteAccount.ForeColor = Color.FromArgb(140, 16, 48);
+            buttonDeleteAccount.Image = Properties.Resources.delete_bin_icon2;
+            buttonDeleteAccount.ImageAlign = ContentAlignment.BottomCenter;
+            buttonDeleteAccount.Location = new Point(562, 359);
             buttonDeleteAccount.Name = "buttonDeleteAccount";
-            buttonDeleteAccount.Size = new Size(177, 51);
+            buttonDeleteAccount.Size = new Size(300, 242);
             buttonDeleteAccount.TabIndex = 19;
             buttonDeleteAccount.Text = "Delete Account";
-            buttonDeleteAccount.UseVisualStyleBackColor = true;
+            buttonDeleteAccount.TextImageRelation = TextImageRelation.ImageAboveText;
+            buttonDeleteAccount.UseVisualStyleBackColor = false;
             buttonDeleteAccount.Click += buttonDeleteAccount_Click;
             // 
             // buttonGoBackSettings
             // 
+            buttonGoBackSettings.BackColor = Color.Moccasin;
+            buttonGoBackSettings.FlatStyle = FlatStyle.Flat;
             buttonGoBackSettings.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonGoBackSettings.Location = new Point(27, 12);
+            buttonGoBackSettings.Location = new Point(12, 12);
             buttonGoBackSettings.Name = "buttonGoBackSettings";
-            buttonGoBackSettings.Size = new Size(100, 34);
+            buttonGoBackSettings.Size = new Size(130, 34);
             buttonGoBackSettings.TabIndex = 19;
-            buttonGoBackSettings.Text = "Go Back";
-            buttonGoBackSettings.UseVisualStyleBackColor = true;
+            buttonGoBackSettings.Text = "← Go Back";
+            buttonGoBackSettings.UseVisualStyleBackColor = false;
             buttonGoBackSettings.Click += buttonGoBackSettings_Click;
+            // 
+            // panelBannerAccountSettings
+            // 
+            panelBannerAccountSettings.BackColor = Color.Transparent;
+            panelBannerAccountSettings.BackgroundImage = Properties.Resources.account_settings_banner;
+            panelBannerAccountSettings.BackgroundImageLayout = ImageLayout.Stretch;
+            panelBannerAccountSettings.Controls.Add(buttonGoBackSettings);
+            panelBannerAccountSettings.Controls.Add(pictureHeartBallon4);
+            panelBannerAccountSettings.Controls.Add(pictureHeartBalloon3);
+            panelBannerAccountSettings.Controls.Add(pictureHeartBalloon2);
+            panelBannerAccountSettings.Controls.Add(pictureHeartBalloon1);
+            panelBannerAccountSettings.Controls.Add(labelAccountSettings);
+            panelBannerAccountSettings.Dock = DockStyle.Top;
+            panelBannerAccountSettings.Location = new Point(0, 0);
+            panelBannerAccountSettings.Name = "panelBannerAccountSettings";
+            panelBannerAccountSettings.Size = new Size(1002, 238);
+            panelBannerAccountSettings.TabIndex = 20;
+            // 
+            // pictureHeartBallon4
+            // 
+            pictureHeartBallon4.BackgroundImage = Properties.Resources.heart_balloon4;
+            pictureHeartBallon4.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureHeartBallon4.Location = new Point(890, 74);
+            pictureHeartBallon4.Name = "pictureHeartBallon4";
+            pictureHeartBallon4.Size = new Size(100, 100);
+            pictureHeartBallon4.TabIndex = 23;
+            pictureHeartBallon4.TabStop = false;
+            // 
+            // pictureHeartBalloon3
+            // 
+            pictureHeartBalloon3.BackgroundImage = Properties.Resources.heart_balloon3;
+            pictureHeartBalloon3.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureHeartBalloon3.Location = new Point(627, 37);
+            pictureHeartBalloon3.Name = "pictureHeartBalloon3";
+            pictureHeartBalloon3.Size = new Size(200, 120);
+            pictureHeartBalloon3.TabIndex = 22;
+            pictureHeartBalloon3.TabStop = false;
+            // 
+            // pictureHeartBalloon2
+            // 
+            pictureHeartBalloon2.BackgroundImage = Properties.Resources.heart_balloon2;
+            pictureHeartBalloon2.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureHeartBalloon2.Location = new Point(362, 37);
+            pictureHeartBalloon2.Name = "pictureHeartBalloon2";
+            pictureHeartBalloon2.Size = new Size(140, 80);
+            pictureHeartBalloon2.TabIndex = 21;
+            pictureHeartBalloon2.TabStop = false;
+            // 
+            // pictureHeartBalloon1
+            // 
+            pictureHeartBalloon1.BackgroundImage = Properties.Resources.heart_balloon1;
+            pictureHeartBalloon1.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureHeartBalloon1.Location = new Point(128, 23);
+            pictureHeartBalloon1.Name = "pictureHeartBalloon1";
+            pictureHeartBalloon1.Size = new Size(119, 170);
+            pictureHeartBalloon1.TabIndex = 20;
+            pictureHeartBalloon1.TabStop = false;
+            // 
+            // panelAccountSettingsBottomWaves
+            // 
+            panelAccountSettingsBottomWaves.BackColor = Color.Transparent;
+            panelAccountSettingsBottomWaves.BackgroundImage = Properties.Resources.settings_bottom_waves;
+            panelAccountSettingsBottomWaves.BackgroundImageLayout = ImageLayout.Stretch;
+            panelAccountSettingsBottomWaves.Dock = DockStyle.Bottom;
+            panelAccountSettingsBottomWaves.Location = new Point(0, 730);
+            panelAccountSettingsBottomWaves.Name = "panelAccountSettingsBottomWaves";
+            panelAccountSettingsBottomWaves.Size = new Size(1002, 90);
+            panelAccountSettingsBottomWaves.TabIndex = 21;
+            // 
+            // labelSubtitle
+            // 
+            labelSubtitle.AutoSize = true;
+            labelSubtitle.BackColor = Color.Transparent;
+            labelSubtitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelSubtitle.ForeColor = Color.FromArgb(153, 53, 86);
+            labelSubtitle.Location = new Point(389, 288);
+            labelSubtitle.Name = "labelSubtitle";
+            labelSubtitle.Size = new Size(250, 31);
+            labelSubtitle.TabIndex = 22;
+            labelSubtitle.Text = "Manage Your Account";
+            // 
+            // labelMessage
+            // 
+            labelMessage.AutoSize = true;
+            labelMessage.BackColor = Color.Transparent;
+            labelMessage.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMessage.ForeColor = Color.FromArgb(153, 53, 86);
+            labelMessage.Location = new Point(338, 645);
+            labelMessage.Name = "labelMessage";
+            labelMessage.Size = new Size(318, 28);
+            labelMessage.TabIndex = 23;
+            labelMessage.Text = "♥ Your account, your love story ♥";
             // 
             // AccountSettingsForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(763, 450);
-            Controls.Add(buttonGoBackSettings);
+            BackColor = Color.Beige;
+            ClientSize = new Size(1002, 820);
+            Controls.Add(labelMessage);
+            Controls.Add(labelSubtitle);
+            Controls.Add(panelAccountSettingsBottomWaves);
+            Controls.Add(panelBannerAccountSettings);
             Controls.Add(buttonDeleteAccount);
             Controls.Add(buttonChangePassword);
-            Controls.Add(labelAccountSettings);
+            ForeColor = Color.FromArgb(140, 16, 48);
             Name = "AccountSettingsForm";
+            StartPosition = FormStartPosition.CenterParent;
             Text = "AccountSettingsForm";
+            panelBannerAccountSettings.ResumeLayout(false);
+            panelBannerAccountSettings.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBallon4).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon3).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon2).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -104,5 +237,13 @@
         private Button buttonDeleteAccount;
         private Button buttonGoBackSettings;
         private Label label6;
+        private Panel panelBannerAccountSettings;
+        private PictureBox pictureHeartBalloon1;
+        private PictureBox pictureHeartBalloon2;
+        private PictureBox pictureHeartBalloon3;
+        private PictureBox pictureHeartBallon4;
+        private Panel panelAccountSettingsBottomWaves;
+        private Label labelSubtitle;
+        private Label labelMessage;
     }
 }

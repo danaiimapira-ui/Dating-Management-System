@@ -90,6 +90,7 @@ namespace DateConnect
                         // Ask the user for final confirmation
                         DialogResult confirmation = MessageBox.Show(
                             "Are you sure you want to permanently delete your account?\n\n" +
+                            "All your data including your profile and photo will be deleted.\n" +
                             "This action cannot be undone.",
                             "Confirm Account Deletion",
                             MessageBoxButtons.YesNo,
