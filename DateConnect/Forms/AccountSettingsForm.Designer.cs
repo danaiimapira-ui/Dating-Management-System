@@ -96,13 +96,8 @@
         #endregion
 
         private Label labelAccountSettings;
-        private Label labelChangePassword;
-        private Label label3;
-        private Label label4;
-        private Label label5;
         private Button buttonChangePassword;
         private Button buttonDeleteAccount;
         private Button buttonGoBackSettings;
-        private Label label6;
     }
 }
