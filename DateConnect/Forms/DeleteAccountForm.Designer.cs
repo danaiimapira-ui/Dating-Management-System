@@ -28,7 +28,6 @@
         /// </summary>
         private void InitializeComponent()
         {
-            Label labelEnterPassword;
             buttonAccountDelete = new Button();
             buttonCancelDelete = new Button();
             labelDeleteAccount = new Label();
@@ -40,23 +39,14 @@
             labelEnterPassword = new Label();
             SuspendLayout();
             // 
-            // labelEnterPassword
-            // 
-            labelEnterPassword.AutoSize = true;
-            labelEnterPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelEnterPassword.Location = new Point(230, 155);
-            labelEnterPassword.Name = "labelEnterPassword";
-            labelEnterPassword.Size = new Size(258, 25);
-            labelEnterPassword.TabIndex = 17;
-            labelEnterPassword.Text = "Enter your current password:";
-            // 
             // buttonAccountDelete
             // 
             buttonAccountDelete.FlatStyle = FlatStyle.Flat;
             buttonAccountDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonAccountDelete.Location = new Point(178, 290);
+            buttonAccountDelete.Location = new Point(378, 594);
+            buttonAccountDelete.Margin = new Padding(6, 6, 6, 6);
             buttonAccountDelete.Name = "buttonAccountDelete";
-            buttonAccountDelete.Size = new Size(160, 35);
+            buttonAccountDelete.Size = new Size(340, 72);
             buttonAccountDelete.TabIndex = 17;
             buttonAccountDelete.Text = "Delete Account";
             buttonAccountDelete.UseVisualStyleBackColor = true;
@@ -66,9 +56,10 @@
             // 
             buttonCancelDelete.FlatStyle = FlatStyle.Flat;
             buttonCancelDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonCancelDelete.Location = new Point(409, 290);
+            buttonCancelDelete.Location = new Point(869, 594);
+            buttonCancelDelete.Margin = new Padding(6, 6, 6, 6);
             buttonCancelDelete.Name = "buttonCancelDelete";
-            buttonCancelDelete.Size = new Size(123, 35);
+            buttonCancelDelete.Size = new Size(261, 72);
             buttonCancelDelete.TabIndex = 17;
             buttonCancelDelete.Text = "Cancel";
             buttonCancelDelete.UseVisualStyleBackColor = true;
@@ -78,9 +69,10 @@
             // 
             labelDeleteAccount.AutoSize = true;
             labelDeleteAccount.Font = new Font("Segoe UI", 19.8000011F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelDeleteAccount.Location = new Point(201, 34);
+            labelDeleteAccount.Location = new Point(427, 70);
+            labelDeleteAccount.Margin = new Padding(6, 0, 6, 0);
             labelDeleteAccount.Name = "labelDeleteAccount";
-            labelDeleteAccount.Size = new Size(320, 46);
+            labelDeleteAccount.Size = new Size(628, 89);
             labelDeleteAccount.TabIndex = 2;
             labelDeleteAccount.Text = "🗑️ Delete Account";
             labelDeleteAccount.TextAlign = ContentAlignment.MiddleCenter;
@@ -89,9 +81,10 @@
             // 
             labelDeleteWarning.AutoSize = true;
             labelDeleteWarning.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelDeleteWarning.Location = new Point(178, 97);
+            labelDeleteWarning.Location = new Point(378, 199);
+            labelDeleteWarning.Margin = new Padding(6, 0, 6, 0);
             labelDeleteWarning.Name = "labelDeleteWarning";
-            labelDeleteWarning.Size = new Size(423, 25);
+            labelDeleteWarning.Size = new Size(832, 48);
             labelDeleteWarning.TabIndex = 17;
             labelDeleteWarning.Text = "This action is permanent and cannot be undone.";
             labelDeleteWarning.TextAlign = ContentAlignment.MiddleCenter;
@@ -100,9 +93,10 @@
             // textDeletePassword
             // 
             textDeletePassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textDeletePassword.Location = new Point(201, 212);
+            textDeletePassword.Location = new Point(427, 435);
+            textDeletePassword.Margin = new Padding(6, 6, 6, 6);
             textDeletePassword.Name = "textDeletePassword";
-            textDeletePassword.Size = new Size(300, 31);
+            textDeletePassword.Size = new Size(633, 55);
             textDeletePassword.TabIndex = 17;
             textDeletePassword.UseSystemPasswordChar = true;
             // 
@@ -110,9 +104,10 @@
             // 
             buttonGoBackDelete.FlatStyle = FlatStyle.Flat;
             buttonGoBackDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonGoBackDelete.Location = new Point(12, 12);
+            buttonGoBackDelete.Location = new Point(26, 25);
+            buttonGoBackDelete.Margin = new Padding(6, 6, 6, 6);
             buttonGoBackDelete.Name = "buttonGoBackDelete";
-            buttonGoBackDelete.Size = new Size(94, 38);
+            buttonGoBackDelete.Size = new Size(200, 78);
             buttonGoBackDelete.TabIndex = 19;
             buttonGoBackDelete.Text = "Go Back";
             buttonGoBackDelete.UseVisualStyleBackColor = true;
@@ -122,27 +117,40 @@
             // 
             labelDeleteError.AutoSize = true;
             labelDeleteError.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            labelDeleteError.Location = new Point(201, 257);
+            labelDeleteError.Location = new Point(427, 527);
+            labelDeleteError.Margin = new Padding(6, 0, 6, 0);
             labelDeleteError.Name = "labelDeleteError";
-            labelDeleteError.Size = new Size(0, 20);
+            labelDeleteError.Size = new Size(0, 41);
             labelDeleteError.TabIndex = 20;
             // 
             // checkBoxDeletePassword
             // 
             checkBoxDeletePassword.AutoSize = true;
-            checkBoxDeletePassword.Location = new Point(529, 218);
+            checkBoxDeletePassword.Location = new Point(1124, 447);
+            checkBoxDeletePassword.Margin = new Padding(6, 6, 6, 6);
             checkBoxDeletePassword.Name = "checkBoxDeletePassword";
-            checkBoxDeletePassword.Size = new Size(132, 24);
+            checkBoxDeletePassword.Size = new Size(262, 45);
             checkBoxDeletePassword.TabIndex = 21;
             checkBoxDeletePassword.Text = "Show Password";
             checkBoxDeletePassword.UseVisualStyleBackColor = true;
             checkBoxDeletePassword.CheckedChanged += checkBoxDeletePassword_CheckedChanged;
             // 
+            // labelEnterPassword
+            // 
+            labelEnterPassword.AutoSize = true;
+            labelEnterPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelEnterPassword.Location = new Point(489, 318);
+            labelEnterPassword.Margin = new Padding(6, 0, 6, 0);
+            labelEnterPassword.Name = "labelEnterPassword";
+            labelEnterPassword.Size = new Size(507, 48);
+            labelEnterPassword.TabIndex = 17;
+            labelEnterPassword.Text = "Enter your current password:";
+            // 
             // DeleteAccountForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(1700, 922);
             Controls.Add(checkBoxDeletePassword);
             Controls.Add(labelDeleteError);
             Controls.Add(buttonGoBackDelete);
@@ -152,6 +160,7 @@
             Controls.Add(labelDeleteAccount);
             Controls.Add(buttonCancelDelete);
             Controls.Add(buttonAccountDelete);
+            Margin = new Padding(6, 6, 6, 6);
             Name = "DeleteAccountForm";
             Text = "DeleteAccountForm";
             Load += DeleteAccountForm_Load;

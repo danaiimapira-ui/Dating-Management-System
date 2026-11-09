@@ -51,10 +51,10 @@
             // 
             labelUsername.AutoSize = true;
             labelUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelUsername.Location = new Point(431, 159);
-            labelUsername.Margin = new Padding(1, 0, 1, 0);
+            labelUsername.Location = new Point(916, 326);
+            labelUsername.Margin = new Padding(2, 0, 2, 0);
             labelUsername.Name = "labelUsername";
-            labelUsername.Size = new Size(160, 23);
+            labelUsername.Size = new Size(320, 46);
             labelUsername.TabIndex = 0;
             labelUsername.Text = "Username or Email";
             // 
@@ -62,10 +62,10 @@
             // 
             textBoxUsername.BorderStyle = BorderStyle.FixedSingle;
             textBoxUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBoxUsername.Location = new Point(431, 202);
-            textBoxUsername.Margin = new Padding(1);
+            textBoxUsername.Location = new Point(916, 414);
+            textBoxUsername.Margin = new Padding(2);
             textBoxUsername.Name = "textBoxUsername";
-            textBoxUsername.Size = new Size(222, 30);
+            textBoxUsername.Size = new Size(470, 53);
             textBoxUsername.TabIndex = 1;
             textBoxUsername.TextChanged += textBoxUsername_TextChanged;
             // 
@@ -75,10 +75,10 @@
             buttonLogin.FlatStyle = FlatStyle.Popup;
             buttonLogin.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonLogin.ForeColor = Color.White;
-            buttonLogin.Location = new Point(431, 414);
-            buttonLogin.Margin = new Padding(1);
+            buttonLogin.Location = new Point(916, 849);
+            buttonLogin.Margin = new Padding(2);
             buttonLogin.Name = "buttonLogin";
-            buttonLogin.Size = new Size(368, 45);
+            buttonLogin.Size = new Size(782, 92);
             buttonLogin.TabIndex = 2;
             buttonLogin.Text = "Login";
             buttonLogin.UseVisualStyleBackColor = false;
@@ -90,10 +90,10 @@
             labelTitle.BackColor = Color.Transparent;
             labelTitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelTitle.ForeColor = Color.White;
-            labelTitle.Location = new Point(10, 441);
-            labelTitle.Margin = new Padding(1, 0, 1, 0);
+            labelTitle.Location = new Point(21, 904);
+            labelTitle.Margin = new Padding(2, 0, 2, 0);
             labelTitle.Name = "labelTitle";
-            labelTitle.Size = new Size(152, 31);
+            labelTitle.Size = new Size(307, 62);
             labelTitle.TabIndex = 3;
             labelTitle.Text = "DateConnect";
             labelTitle.Click += label2_Click;
@@ -104,10 +104,10 @@
             labelSubtitle.BackColor = Color.Transparent;
             labelSubtitle.Font = new Font("Segoe UI Semibold", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelSubtitle.ForeColor = Color.White;
-            labelSubtitle.Location = new Point(10, 488);
-            labelSubtitle.Margin = new Padding(1, 0, 1, 0);
+            labelSubtitle.Location = new Point(21, 1000);
+            labelSubtitle.Margin = new Padding(2, 0, 2, 0);
             labelSubtitle.Name = "labelSubtitle";
-            labelSubtitle.Size = new Size(356, 38);
+            labelSubtitle.Size = new Size(697, 74);
             labelSubtitle.TabIndex = 4;
             labelSubtitle.Text = "Your love story starts here.";
             labelSubtitle.Click += label3_Click;
@@ -116,10 +116,10 @@
             // 
             labelRegisterPrompt.AutoSize = true;
             labelRegisterPrompt.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelRegisterPrompt.Location = new Point(476, 477);
-            labelRegisterPrompt.Margin = new Padding(1, 0, 1, 0);
+            labelRegisterPrompt.Location = new Point(1012, 978);
+            labelRegisterPrompt.Margin = new Padding(2, 0, 2, 0);
             labelRegisterPrompt.Name = "labelRegisterPrompt";
-            labelRegisterPrompt.Size = new Size(203, 25);
+            labelRegisterPrompt.Size = new Size(401, 48);
             labelRegisterPrompt.TabIndex = 6;
             labelRegisterPrompt.Text = "Don't have an account?";
             labelRegisterPrompt.Click += label2_Click;
@@ -128,10 +128,10 @@
             // 
             labelPassword.AutoSize = true;
             labelPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelPassword.Location = new Point(432, 257);
-            labelPassword.Margin = new Padding(1, 0, 1, 0);
+            labelPassword.Location = new Point(918, 527);
+            labelPassword.Margin = new Padding(2, 0, 2, 0);
             labelPassword.Name = "labelPassword";
-            labelPassword.Size = new Size(85, 23);
+            labelPassword.Size = new Size(171, 46);
             labelPassword.TabIndex = 8;
             labelPassword.Text = "Password";
             // 
@@ -139,10 +139,10 @@
             // 
             textBoxPassword.BorderStyle = BorderStyle.FixedSingle;
             textBoxPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBoxPassword.Location = new Point(431, 299);
-            textBoxPassword.Margin = new Padding(1);
+            textBoxPassword.Location = new Point(916, 613);
+            textBoxPassword.Margin = new Padding(2);
             textBoxPassword.Name = "textBoxPassword";
-            textBoxPassword.Size = new Size(221, 30);
+            textBoxPassword.Size = new Size(467, 53);
             textBoxPassword.TabIndex = 9;
             textBoxPassword.UseSystemPasswordChar = true;
             textBoxPassword.TextChanged += textBoxPassword_TextChanged;
@@ -151,10 +151,10 @@
             // 
             labelMessage.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelMessage.ForeColor = Color.Firebrick;
-            labelMessage.Location = new Point(431, 377);
-            labelMessage.Margin = new Padding(1, 0, 1, 0);
+            labelMessage.Location = new Point(916, 773);
+            labelMessage.Margin = new Padding(2, 0, 2, 0);
             labelMessage.Name = "labelMessage";
-            labelMessage.Size = new Size(368, 26);
+            labelMessage.Size = new Size(782, 53);
             labelMessage.TabIndex = 22;
             labelMessage.Click += labelMessage_Click;
             // 
@@ -164,10 +164,10 @@
             linkRegister.AutoSize = true;
             linkRegister.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             linkRegister.LinkColor = Color.Tomato;
-            linkRegister.Location = new Point(681, 479);
-            linkRegister.Margin = new Padding(1, 0, 1, 0);
+            linkRegister.Location = new Point(1447, 982);
+            linkRegister.Margin = new Padding(2, 0, 2, 0);
             linkRegister.Name = "linkRegister";
-            linkRegister.Size = new Size(76, 23);
+            linkRegister.Size = new Size(150, 46);
             linkRegister.TabIndex = 23;
             linkRegister.TabStop = true;
             linkRegister.Text = "Register";
@@ -176,10 +176,10 @@
             // checkBoxLoginPassword
             // 
             checkBoxLoginPassword.AutoSize = true;
-            checkBoxLoginPassword.Location = new Point(431, 346);
-            checkBoxLoginPassword.Margin = new Padding(1);
+            checkBoxLoginPassword.Location = new Point(916, 709);
+            checkBoxLoginPassword.Margin = new Padding(2);
             checkBoxLoginPassword.Name = "checkBoxLoginPassword";
-            checkBoxLoginPassword.Size = new Size(132, 24);
+            checkBoxLoginPassword.Size = new Size(262, 45);
             checkBoxLoginPassword.TabIndex = 24;
             checkBoxLoginPassword.Text = "Show Password";
             checkBoxLoginPassword.UseVisualStyleBackColor = true;
@@ -193,8 +193,9 @@
             panelPicture2.Controls.Add(labelSubtitle);
             panelPicture2.Dock = DockStyle.Left;
             panelPicture2.Location = new Point(0, 0);
+            panelPicture2.Margin = new Padding(6);
             panelPicture2.Name = "panelPicture2";
-            panelPicture2.Size = new Size(390, 553);
+            panelPicture2.Size = new Size(829, 1134);
             panelPicture2.TabIndex = 25;
             panelPicture2.Paint += panelPicture2_Paint;
             // 
@@ -203,9 +204,10 @@
             WelcomeLabel.AutoSize = true;
             WelcomeLabel.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             WelcomeLabel.ForeColor = Color.Coral;
-            WelcomeLabel.Location = new Point(432, 16);
+            WelcomeLabel.Location = new Point(918, 33);
+            WelcomeLabel.Margin = new Padding(6, 0, 6, 0);
             WelcomeLabel.Name = "WelcomeLabel";
-            WelcomeLabel.Size = new Size(277, 50);
+            WelcomeLabel.Size = new Size(548, 99);
             WelcomeLabel.TabIndex = 26;
             WelcomeLabel.Text = "Welcome Back";
             // 
@@ -214,9 +216,10 @@
             Subtitlelabel.AutoSize = true;
             Subtitlelabel.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             Subtitlelabel.ForeColor = Color.Tomato;
-            Subtitlelabel.Location = new Point(432, 80);
+            Subtitlelabel.Location = new Point(918, 164);
+            Subtitlelabel.Margin = new Padding(6, 0, 6, 0);
             Subtitlelabel.Name = "Subtitlelabel";
-            Subtitlelabel.Size = new Size(221, 23);
+            Subtitlelabel.Size = new Size(441, 46);
             Subtitlelabel.TabIndex = 27;
             Subtitlelabel.Text = "Log in to see your matches.";
             Subtitlelabel.Click += Subtitlelabel_Click;
@@ -229,10 +232,10 @@
             // 
             // LoginForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.Beige;
-            ClientSize = new Size(842, 553);
+            ClientSize = new Size(1789, 1134);
             Controls.Add(Subtitlelabel);
             Controls.Add(WelcomeLabel);
             Controls.Add(panelPicture2);
@@ -246,7 +249,7 @@
             Controls.Add(textBoxUsername);
             Controls.Add(labelUsername);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            Margin = new Padding(1);
+            Margin = new Padding(2);
             MaximizeBox = false;
             Name = "LoginForm";
             StartPosition = FormStartPosition.CenterScreen;
