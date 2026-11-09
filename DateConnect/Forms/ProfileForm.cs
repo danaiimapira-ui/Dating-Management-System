@@ -234,19 +234,12 @@ namespace DateConnect
             textMinAge.ReadOnly = true;
             textMaxAge.ReadOnly = true;
 
-            // Hide picture buttons after saving
+            // Hide picture buttons after cancelling
             buttonUploadProfilePicture.Visible = false;
             buttonRemoveProfilePicture.Visible = false;
 
             // Return to View Profile mode
             buttonEditProfile.Visible = true;
-            buttonSaveChanges.Visible = false;
-            buttonCancel.Visible = false;
-
-            // Show the Edit Profile button
-            buttonEditProfile.Visible = true;
-
-            // Hide the Save Changes and Cancel buttons
             buttonSaveChanges.Visible = false;
             buttonCancel.Visible = false;
         }

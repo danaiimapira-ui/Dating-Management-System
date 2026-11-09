@@ -13,9 +13,7 @@ namespace DateConnect
 {
     public partial class ChangePasswordForm : Form
     {
-        // Store the ID of the logged-in user
         private int userID;
-
         public ChangePasswordForm(int userID)
         {
             InitializeComponent();

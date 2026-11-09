@@ -286,6 +286,8 @@
             // pictureBoxProfile
             // 
             pictureBoxProfile.BackColor = Color.White;
+            pictureBoxProfile.BackgroundImage = Properties.Resources.profile_placeholder;
+            pictureBoxProfile.BackgroundImageLayout = ImageLayout.Zoom;
             pictureBoxProfile.Location = new Point(35, 125);
             pictureBoxProfile.Name = "pictureBoxProfile";
             pictureBoxProfile.Padding = new Padding(5);
@@ -402,24 +404,24 @@
             // 
             labelTitle.AutoSize = true;
             labelTitle.BackColor = Color.Transparent;
-            labelTitle.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelTitle.ForeColor = Color.White;
-            labelTitle.Location = new Point(280, 150);
+            labelTitle.Location = new Point(494, 14);
             labelTitle.Name = "labelTitle";
-            labelTitle.Size = new Size(181, 45);
+            labelTitle.Size = new Size(203, 50);
             labelTitle.TabIndex = 0;
             labelTitle.Text = "My Profile";
             // 
             // buttonGoBack
             // 
             buttonGoBack.BackColor = Color.Moccasin;
-            buttonGoBack.FlatAppearance.BorderSize = 0;
+            buttonGoBack.FlatAppearance.BorderColor = Color.Black;
             buttonGoBack.FlatStyle = FlatStyle.Flat;
             buttonGoBack.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonGoBack.ForeColor = Color.Black;
             buttonGoBack.Location = new Point(20, 14);
             buttonGoBack.Name = "buttonGoBack";
-            buttonGoBack.Size = new Size(130, 32);
+            buttonGoBack.Size = new Size(130, 35);
             buttonGoBack.TabIndex = 1;
             buttonGoBack.Text = "← Go Back";
             buttonGoBack.UseVisualStyleBackColor = false;
@@ -428,13 +430,13 @@
             // buttonSettings
             // 
             buttonSettings.BackColor = Color.Moccasin;
-            buttonSettings.FlatAppearance.BorderSize = 0;
+            buttonSettings.FlatAppearance.BorderColor = Color.Black;
             buttonSettings.FlatStyle = FlatStyle.Flat;
             buttonSettings.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonSettings.ForeColor = Color.Black;
             buttonSettings.Location = new Point(1018, 14);
             buttonSettings.Name = "buttonSettings";
-            buttonSettings.Size = new Size(130, 32);
+            buttonSettings.Size = new Size(130, 35);
             buttonSettings.TabIndex = 2;
             buttonSettings.Text = "⚙ Settings";
             buttonSettings.UseVisualStyleBackColor = false;
