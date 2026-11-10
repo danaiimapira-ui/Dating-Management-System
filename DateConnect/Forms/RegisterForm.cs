@@ -15,29 +15,17 @@ namespace DateConnect
             InitializeComponent();
             this.loginForm = loginForm;
 
-            // Attach validation methods to the corresponding input fields
-            textBoxName.TextChanged += ValidateName;
-            textBoxUsername.TextChanged += ValidateUsername;
-            textBoxUsername.Leave += CheckUsernameAvailability;
-            textBoxPassword.TextChanged += ValidatePassword;
-            textBoxConfirmPassword.TextChanged += ValidateConfirmPassword;
-            textBoxEmail.TextChanged += ValidateEmail;
-            textBoxAge.TextChanged += ValidateAge;
-            textBoxLocation.TextChanged += ValidateLocation;
-            textBoxInterests.TextChanged += ValidateInterests;
-            textBoxBio.TextChanged += ValidateBio;
-
-            // Clear the general error message when a field changes
+            // When the user types in any field, hide the old error message
             textBoxName.TextChanged += ClearErrorMessage;
             textBoxUsername.TextChanged += ClearErrorMessage;
             textBoxPassword.TextChanged += ClearErrorMessage;
             textBoxConfirmPassword.TextChanged += ClearErrorMessage;
             textBoxEmail.TextChanged += ClearErrorMessage;
             textBoxAge.TextChanged += ClearErrorMessage;
+            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
             textBoxLocation.TextChanged += ClearErrorMessage;
             textBoxInterests.TextChanged += ClearErrorMessage;
             textBoxBio.TextChanged += ClearErrorMessage;
-            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
         }
 
         private LoginForm loginForm;
@@ -46,7 +34,6 @@ namespace DateConnect
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
-            // Get the values entered in the registration form
             string name = textBoxName.Text.Trim();
             string username = textBoxUsername.Text.Trim();
             string password = textBoxPassword.Text;
@@ -58,7 +45,6 @@ namespace DateConnect
             string interests = textBoxInterests.Text.Trim();
             string bio = textBoxBio.Text.Trim();
 
-            // Check that all required fields are completed
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
                 gender == "" || location == "" || interests == "" || bio == "")
@@ -78,7 +64,7 @@ namespace DateConnect
                 labelMessage.Text = "Username must contain 3 to 50 characters.";
                 return;
             }
- 
+
             if (password.Length < 6 ||
                 !password.Any(char.IsUpper) ||
                 !password.Any(char.IsLower) ||
@@ -88,6 +74,7 @@ namespace DateConnect
                 labelMessage.Text = "Password must be at least 6 characters and contain an uppercase letter, a lowercase letter, a number, and a special character.";
                 return;
             }
+
 
             if (location.Length < 2 || location.Length > 100 ||
                 !location.Any(char.IsLetter))
@@ -122,7 +109,7 @@ namespace DateConnect
                 return;
             }
 
-            if (!System.Text.RegularExpressions.Regex.IsMatch(email,@"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            if (!email.Contains("@") || !email.Contains("."))
             {
                 labelMessage.Text = "Please enter a valid email address.";
                 return;
@@ -136,7 +123,6 @@ namespace DateConnect
                 {
                     connection.Open();
 
-                    // Check whether the username is already registered
                     string usernameQuery = @"
                         SELECT COUNT(*)
                         FROM UserAccounts
@@ -223,7 +209,8 @@ namespace DateConnect
 
                             transaction.Commit();
 
-                            // Clear the registration fields after successful registration
+                            textBoxName.Clear();
+
                             textBoxName.Clear();
                             textBoxUsername.Clear();
                             textBoxPassword.Clear();
@@ -235,18 +222,6 @@ namespace DateConnect
                             textBoxLocation.Clear();
                             textBoxInterests.Clear();
                             textBoxBio.Clear();
-
-                            // Clear individual validation messages
-                            labelNameError.Text = "";
-                            labelUsernameError.Text = "";
-                            labelPasswordError.Text = "";
-                            labelConfirmPasswordError.Text = "";
-                            labelEmailError.Text = "";
-                            labelAgeError.Text = "";
-                            labelLocationError.Text = "";
-                            labelInterestsError.Text = "";
-                            labelBioError.Text = "";
-
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
@@ -264,200 +239,8 @@ namespace DateConnect
             }
         }
 
-        private void ValidateName(object? sender, EventArgs e)
-        {
-            string name = textBoxName.Text.Trim();
-
-            if (name.Length < 2 || name.Length > 100)
-                labelNameError.Text = "Name must contain 2 to 100 characters.";
-            else
-                labelNameError.Text = "";
-        }
-
-        private void ValidateUsername(object? sender, EventArgs e)
-        {
-            string username = textBoxUsername.Text.Trim();
-
-            if (username.Length < 3 || username.Length > 50)
-            {
-                labelUsernameError.Text = "Username must contain 3 to 50 characters.";
-            }
-            else
-            {
-                labelUsernameError.Text = "";
-            }
-        }
-
-        private void CheckUsernameAvailability(object? sender, EventArgs e)
-        {
-            string username = textBoxUsername.Text.Trim();
-
-            if (username.Length < 3 || username.Length > 50)
-            {
-                return;
-            }
-
-            try
-            {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
-                {
-                    connection.Open();
-
-                    string query = "SELECT COUNT(*) FROM UserAccounts WHERE Username = @Username";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@Username", username);
-
-                        int count = Convert.ToInt32(command.ExecuteScalar());
-
-                        if (count > 0)
-                            labelUsernameError.Text = "Username already exists.";
-                        else
-                            labelUsernameError.Text = "";
-                    }
-                }
-            }
-            catch
-            {
-                labelUsernameError.Text = "Unable to check username availability.";
-            }
-        }
-
-        private void ValidatePassword(object? sender, EventArgs e)
-        {
-            string password = textBoxPassword.Text;
-            List<string> errors = new List<string>();
-
-            if (password.Length < 6)
-                errors.Add("at least 6 characters");
-
-            if (!password.Any(char.IsUpper))
-                errors.Add("one uppercase letter");
-
-            if (!password.Any(char.IsLower))
-                errors.Add("one lowercase letter");
-
-            if (!password.Any(char.IsDigit))
-                errors.Add("one number");
-
-            if (!password.Any(c => !char.IsLetterOrDigit(c)))
-                errors.Add("one special character");
-
-            if (errors.Count > 0)
-            {
-                labelPasswordError.Text =
-                    "Password needs " + string.Join(", ", errors);
-            }
-            else
-            {
-                labelPasswordError.Text = "";
-            }
-
-            if (textBoxConfirmPassword.Text != "")
-            {
-                ValidateConfirmPassword(sender, e);
-            }
-        }
-
-        private void ValidateConfirmPassword(object? sender, EventArgs e)
-        {
-            if (textBoxConfirmPassword.Text == "")
-            {
-                labelConfirmPasswordError.Text = "";
-            }
-            else if (textBoxConfirmPassword.Text != textBoxPassword.Text)
-            {
-                labelConfirmPasswordError.Text = "Passwords do not match.";
-            }
-            else
-            {
-                labelConfirmPasswordError.Text = "";
-            }
-        }
-
-        private void ValidateEmail(object? sender, EventArgs e)
-        {
-            string email = textBoxEmail.Text.Trim();
-
-            if (!System.Text.RegularExpressions.Regex.IsMatch(
-                email,
-                @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
-            {
-                labelEmailError.Text = "Please enter a valid email address.";
-            }
-            else
-            {
-                labelEmailError.Text = "";
-            }
-        }
-
-        private void ValidateAge(object? sender, EventArgs e)
-        {
-            if (!int.TryParse(textBoxAge.Text, out int age) ||
-                age < 18 || age > 100)
-            {
-                labelAgeError.Text = "Age must be between 18 and 100.";
-            }
-            else
-            {
-                labelAgeError.Text = "";
-            }
-        }
-
-        private void ValidateLocation(object? sender, EventArgs e)
-        {
-            string location = textBoxLocation.Text.Trim();
-
-            if (location.Length < 2 || location.Length > 100 ||
-                !location.Any(char.IsLetter))
-            {
-                labelLocationError.Text =
-                    "Location must contain 2 to 100 characters and at least one letter.";
-            }
-            else
-            {
-                labelLocationError.Text = "";
-            }
-        }
-
-        private void ValidateInterests(object? sender, EventArgs e)
-        {
-            string interests = textBoxInterests.Text.Trim();
-
-            if (interests.Length < 2 || interests.Length > 500 ||
-                !interests.Any(char.IsLetter))
-            {
-                labelInterestsError.Text =
-                    "Interests must contain 2 to 500 characters and at least one letter.";
-            }
-            else
-            {
-                labelInterestsError.Text = "";
-            }
-        }
-
-        private void ValidateBio(object? sender, EventArgs e)
-        {
-            string bio = textBoxBio.Text.Trim();
-
-            if (bio.Length < 2 || bio.Length > 500 ||
-                !bio.Any(char.IsLetter))
-            {
-                labelBioError.Text =
-                    "Bio must contain 2 to 500 characters and at least one letter.";
-            }
-            else
-            {
-                labelBioError.Text = "";
-            }
-        }
-
         private void buttonBackToLogin_Click(object sender, EventArgs e)
         {
-            loginForm.ClearLoginFields();
             loginForm.Show();
             this.Close();
         }
@@ -573,14 +356,9 @@ namespace DateConnect
 
         }
 
-        private void ClearErrorMessage(object? sender, EventArgs e)
+        private void ClearErrorMessage(object sender, EventArgs e)
         {
             labelMessage.Text = "";
-        }
-
-        private void labelPasswordError_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }
