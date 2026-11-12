@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            Label labelEnterPassword;
             buttonAccountDelete = new Button();
             buttonCancelDelete = new Button();
             labelDeleteAccount = new Label();
@@ -67,7 +68,7 @@
             buttonAccountDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonAccountDelete.Location = new Point(105, 316);
             buttonAccountDelete.Name = "buttonAccountDelete";
-            buttonAccountDelete.Size = new Size(340, 72);
+            buttonAccountDelete.Size = new Size(160, 35);
             buttonAccountDelete.TabIndex = 17;
             buttonAccountDelete.Text = "Delete Account";
             buttonAccountDelete.UseVisualStyleBackColor = false;
@@ -80,7 +81,7 @@
             buttonCancelDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonCancelDelete.Location = new Point(357, 316);
             buttonCancelDelete.Name = "buttonCancelDelete";
-            buttonCancelDelete.Size = new Size(261, 72);
+            buttonCancelDelete.Size = new Size(123, 35);
             buttonCancelDelete.TabIndex = 17;
             buttonCancelDelete.Text = "Cancel";
             buttonCancelDelete.UseVisualStyleBackColor = false;
@@ -116,7 +117,7 @@
             textDeletePassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             textDeletePassword.Location = new Point(74, 216);
             textDeletePassword.Name = "textDeletePassword";
-            textDeletePassword.Size = new Size(633, 55);
+            textDeletePassword.Size = new Size(300, 31);
             textDeletePassword.TabIndex = 17;
             textDeletePassword.UseSystemPasswordChar = true;
             // 
@@ -141,7 +142,7 @@
             labelDeleteError.ForeColor = Color.Firebrick;
             labelDeleteError.Location = new Point(74, 270);
             labelDeleteError.Name = "labelDeleteError";
-            labelDeleteError.Size = new Size(0, 41);
+            labelDeleteError.Size = new Size(0, 20);
             labelDeleteError.TabIndex = 20;
             // 
             // checkBoxDeletePassword
@@ -149,7 +150,7 @@
             checkBoxDeletePassword.AutoSize = true;
             checkBoxDeletePassword.Location = new Point(408, 223);
             checkBoxDeletePassword.Name = "checkBoxDeletePassword";
-            checkBoxDeletePassword.Size = new Size(262, 45);
+            checkBoxDeletePassword.Size = new Size(132, 24);
             checkBoxDeletePassword.TabIndex = 21;
             checkBoxDeletePassword.Text = "Show Password";
             checkBoxDeletePassword.UseVisualStyleBackColor = true;
@@ -228,7 +229,7 @@
             // 
             // DeleteAccountForm
             // 
-            AutoScaleDimensions = new SizeF(17F, 41F);
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.Beige;
             ClientSize = new Size(1117, 711);
