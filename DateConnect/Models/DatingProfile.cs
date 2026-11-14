@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Drawing;
 
 namespace DateConnect.Models
 {
@@ -6,6 +7,7 @@ namespace DateConnect.Models
     {
         public int ProfileID { get; set; }
         public int UserID { get; set; }
+        public Image? ProfilePicture { get; set; } 
         public string Name { get; set; } = "";
         public int Age { get; set; }
         public string Gender { get; set; } = "";

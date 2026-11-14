@@ -1,7 +1,7 @@
 using DateConnect.Models;
 using Microsoft.Data.SqlClient;
 
-namespace DateConnect.Database
+namespace DateConnect
 {
     public class DatabaseManager
     {
