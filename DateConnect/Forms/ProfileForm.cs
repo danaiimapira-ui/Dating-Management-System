@@ -90,6 +90,8 @@ namespace DateConnect
 
                                     buttonUploadProfilePicture.Text = "Change Picture";
                                 }
+
+                                UpdateProfilePlaceholder();
                             }
                             else
                             {
@@ -445,8 +447,8 @@ namespace DateConnect
             pictureBoxProfile.Image = originalProfilePicture;
             originalProfilePicture = null;
 
-            buttonUploadProfilePicture.Text =
-                pictureBoxProfile.Image == null ? "Upload Picture" : "Change Picture";
+            buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload Picture" : "Change Picture";
+            UpdateProfilePlaceholder();
 
             textName.ReadOnly = true;
             textAge.ReadOnly = true;
@@ -490,6 +492,7 @@ namespace DateConnect
 
                         // Change the button text
                         buttonUploadProfilePicture.Text = "Change Picture";
+                        UpdateProfilePlaceholder();
                     }
                     catch (Exception ex)
                     {
@@ -716,9 +719,25 @@ namespace DateConnect
             pictureBoxProfile.Image = null;
             oldImage?.Dispose();
             buttonUploadProfilePicture.Text = "Upload Picture";
+            UpdateProfilePlaceholder();
+        }
+
+        // Show the placeholder icon only when there is no profile picture,
+        // so it never shows behind a small or non-square photo
+        private void UpdateProfilePlaceholder()
+        {
+            if (pictureBoxProfile.Image == null)
+            {
+                pictureBoxProfile.BackgroundImage = Properties.Resources.profile_placeholder;
+            }
+            else
+            {
+                pictureBoxProfile.BackgroundImage = null;
+            }
         }
 
         // Back button to go back to MainForm
+
         private void buttonGoBack_Click(object sender, EventArgs e)
         {
             this.Close();
