@@ -22,7 +22,8 @@ CREATE TABLE Profiles (
 	MinPreferredAge INT NOT NULL DEFAULT 18 CHECK (MinPreferredAge >= 18),
 	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
-	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
+	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
+	CONSTRAINT CK_Profiles_PreferredAge CHECK (MinPreferredAge <= MaxPreferredAge)
 );
 
 IF OBJECT_ID('dbo.ProfilePhotos', 'U') IS NULL
@@ -40,8 +41,8 @@ CREATE TABLE Matches (
 	Profile1ID INT NOT NULL,
 	Profile2ID INT NOT NULL,
 
-	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID),
-	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
+	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
 
 	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
 	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
