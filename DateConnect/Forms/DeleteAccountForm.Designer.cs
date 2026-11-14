@@ -53,6 +53,7 @@
             // 
             // labelEnterPassword
             // 
+            labelEnterPassword.Anchor = AnchorStyles.None;
             labelEnterPassword.AutoSize = true;
             labelEnterPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelEnterPassword.Location = new Point(74, 169);
@@ -63,6 +64,7 @@
             // 
             // buttonAccountDelete
             // 
+            buttonAccountDelete.Anchor = AnchorStyles.None;
             buttonAccountDelete.BackColor = Color.Beige;
             buttonAccountDelete.FlatStyle = FlatStyle.Flat;
             buttonAccountDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -76,6 +78,7 @@
             // 
             // buttonCancelDelete
             // 
+            buttonCancelDelete.Anchor = AnchorStyles.None;
             buttonCancelDelete.BackColor = Color.Beige;
             buttonCancelDelete.FlatStyle = FlatStyle.Flat;
             buttonCancelDelete.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -89,6 +92,7 @@
             // 
             // labelDeleteAccount
             // 
+            labelDeleteAccount.Anchor = AnchorStyles.None;
             labelDeleteAccount.AutoSize = true;
             labelDeleteAccount.Font = new Font("Segoe UI", 19.8000011F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelDeleteAccount.ForeColor = Color.FromArgb(140, 16, 48);
@@ -101,6 +105,7 @@
             // 
             // labelDeleteWarning
             // 
+            labelDeleteWarning.Anchor = AnchorStyles.None;
             labelDeleteWarning.BackColor = Color.MistyRose;
             labelDeleteWarning.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelDeleteWarning.ForeColor = Color.FromArgb(140, 16, 48);
@@ -114,6 +119,7 @@
             // 
             // textDeletePassword
             // 
+            textDeletePassword.Anchor = AnchorStyles.None;
             textDeletePassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             textDeletePassword.Location = new Point(74, 216);
             textDeletePassword.Name = "textDeletePassword";
@@ -147,6 +153,7 @@
             // 
             // checkBoxDeletePassword
             // 
+            checkBoxDeletePassword.Anchor = AnchorStyles.None;
             checkBoxDeletePassword.AutoSize = true;
             checkBoxDeletePassword.Location = new Point(408, 223);
             checkBoxDeletePassword.Name = "checkBoxDeletePassword";
@@ -162,6 +169,7 @@
             panelBanner.BackgroundImage = Properties.Resources.waves2;
             panelBanner.BackgroundImageLayout = ImageLayout.Stretch;
             panelBanner.Controls.Add(buttonGoBackDelete);
+            panelBanner.Dock = DockStyle.Top;
             panelBanner.Location = new Point(0, 0);
             panelBanner.Name = "panelBanner";
             panelBanner.Size = new Size(1117, 202);
@@ -169,6 +177,7 @@
             // 
             // panelDeleteAccount
             // 
+            panelDeleteAccount.Anchor = AnchorStyles.None;
             panelDeleteAccount.BackColor = Color.Wheat;
             panelDeleteAccount.Controls.Add(pictureBoxBinIcon);
             panelDeleteAccount.Controls.Add(labelDeleteAccount);
@@ -186,6 +195,7 @@
             // 
             // pictureBoxBinIcon
             // 
+            pictureBoxBinIcon.Anchor = AnchorStyles.None;
             pictureBoxBinIcon.BackgroundImage = Properties.Resources.delete_bin_icon;
             pictureBoxBinIcon.BackgroundImageLayout = ImageLayout.Zoom;
             pictureBoxBinIcon.Location = new Point(135, 23);
@@ -207,6 +217,7 @@
             // 
             // pictureBoxHeartsLeft
             // 
+            pictureBoxHeartsLeft.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             pictureBoxHeartsLeft.BackColor = Color.Transparent;
             pictureBoxHeartsLeft.BackgroundImage = Properties.Resources.hearts_cluster_left;
             pictureBoxHeartsLeft.BackgroundImageLayout = ImageLayout.Zoom;
@@ -218,6 +229,7 @@
             // 
             // pictureBoxHeartsRight
             // 
+            pictureBoxHeartsRight.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             pictureBoxHeartsRight.BackColor = Color.Transparent;
             pictureBoxHeartsRight.BackgroundImage = Properties.Resources.hearts_cluster_right;
             pictureBoxHeartsRight.BackgroundImageLayout = ImageLayout.Zoom;
@@ -238,7 +250,7 @@
             Controls.Add(panelBottomWaves);
             Controls.Add(panelDeleteAccount);
             Controls.Add(panelBanner);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MinimumSize = new Size(1135, 758);
             Name = "DeleteAccountForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "Delete Account - DateConnect";

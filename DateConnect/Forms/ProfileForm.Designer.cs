@@ -53,17 +53,22 @@
             buttonRemoveProfilePicture = new Button();
             labelProfileError = new Label();
             comboGender = new ComboBox();
-            timerHearts = new System.Windows.Forms.Timer(components);
             panel1 = new Panel();
             panel2 = new Panel();
             panelBanner = new SmoothPanel();
             labelTitle = new Label();
             buttonGoBack = new Button();
             buttonSettings = new Button();
+            buttonAddPhoto = new Button();
+            labelMyPhotos = new Label();
+            flowLayoutPanelPhotos = new FlowLayoutPanel();
+            contextMenuStripPhoto = new ContextMenuStrip(components);
+            deletePhotoToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)pictureBoxProfile).BeginInit();
             panel1.SuspendLayout();
             panel2.SuspendLayout();
             panelBanner.SuspendLayout();
+            contextMenuStripPhoto.SuspendLayout();
             SuspendLayout();
             // 
             // label
@@ -244,10 +249,11 @@
             // 
             // buttonEditProfile
             // 
+            buttonEditProfile.Anchor = AnchorStyles.Top;
             buttonEditProfile.BackColor = Color.Pink;
             buttonEditProfile.FlatStyle = FlatStyle.Flat;
             buttonEditProfile.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonEditProfile.Location = new Point(163, 805);
+            buttonEditProfile.Location = new Point(318, 814);
             buttonEditProfile.Name = "buttonEditProfile";
             buttonEditProfile.Size = new Size(177, 34);
             buttonEditProfile.TabIndex = 19;
@@ -257,10 +263,11 @@
             // 
             // buttonSaveChanges
             // 
+            buttonSaveChanges.Anchor = AnchorStyles.Top;
             buttonSaveChanges.BackColor = Color.Pink;
             buttonSaveChanges.FlatStyle = FlatStyle.Flat;
             buttonSaveChanges.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonSaveChanges.Location = new Point(722, 805);
+            buttonSaveChanges.Location = new Point(710, 814);
             buttonSaveChanges.Name = "buttonSaveChanges";
             buttonSaveChanges.Size = new Size(177, 34);
             buttonSaveChanges.TabIndex = 19;
@@ -271,10 +278,11 @@
             // 
             // buttonCancel
             // 
+            buttonCancel.Anchor = AnchorStyles.Top;
             buttonCancel.BackColor = Color.Pink;
             buttonCancel.FlatStyle = FlatStyle.Flat;
             buttonCancel.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonCancel.Location = new Point(960, 805);
+            buttonCancel.Location = new Point(941, 814);
             buttonCancel.Name = "buttonCancel";
             buttonCancel.Size = new Size(177, 34);
             buttonCancel.TabIndex = 19;
@@ -285,6 +293,7 @@
             // 
             // pictureBoxProfile
             // 
+            pictureBoxProfile.Anchor = AnchorStyles.Top;
             pictureBoxProfile.BackColor = Color.White;
             pictureBoxProfile.BackgroundImage = Properties.Resources.profile_placeholder;
             pictureBoxProfile.BackgroundImageLayout = ImageLayout.Zoom;
@@ -299,6 +308,7 @@
             // 
             // buttonUploadProfilePicture
             // 
+            buttonUploadProfilePicture.Anchor = AnchorStyles.Top;
             buttonUploadProfilePicture.BackColor = Color.Pink;
             buttonUploadProfilePicture.Enabled = false;
             buttonUploadProfilePicture.FlatStyle = FlatStyle.Flat;
@@ -313,6 +323,7 @@
             // 
             // buttonRemoveProfilePicture
             // 
+            buttonRemoveProfilePicture.Anchor = AnchorStyles.Top;
             buttonRemoveProfilePicture.BackColor = Color.Pink;
             buttonRemoveProfilePicture.FlatStyle = FlatStyle.Flat;
             buttonRemoveProfilePicture.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -328,9 +339,10 @@
             // 
             // labelProfileError
             // 
+            labelProfileError.Anchor = AnchorStyles.Top;
             labelProfileError.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelProfileError.ForeColor = Color.Firebrick;
-            labelProfileError.Location = new Point(35, 776);
+            labelProfileError.Location = new Point(35, 780);
             labelProfileError.Name = "labelProfileError";
             labelProfileError.Size = new Size(575, 22);
             labelProfileError.TabIndex = 26;
@@ -347,14 +359,9 @@
             comboGender.Size = new Size(180, 28);
             comboGender.TabIndex = 22;
             // 
-            // timerHearts
-            // 
-            timerHearts.Enabled = true;
-            timerHearts.Interval = 30;
-            timerHearts.Tick += timerHearts_Tick;
-            // 
             // panel1
             // 
+            panel1.Anchor = AnchorStyles.Top;
             panel1.BackColor = Color.Wheat;
             panel1.Controls.Add(textBio);
             panel1.Controls.Add(labelBio);
@@ -375,6 +382,7 @@
             // 
             // panel2
             // 
+            panel2.Anchor = AnchorStyles.Top;
             panel2.BackColor = Color.Wheat;
             panel2.Controls.Add(labelAgePreferences);
             panel2.Controls.Add(labelMinAge);
@@ -398,15 +406,15 @@
             panelBanner.Name = "panelBanner";
             panelBanner.Size = new Size(1168, 220);
             panelBanner.TabIndex = 26;
-            panelBanner.Paint += panelBanner_Paint;
             // 
             // labelTitle
             // 
+            labelTitle.Anchor = AnchorStyles.Top;
             labelTitle.AutoSize = true;
             labelTitle.BackColor = Color.Transparent;
             labelTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelTitle.ForeColor = Color.White;
-            labelTitle.Location = new Point(494, 14);
+            labelTitle.Location = new Point(494, 38);
             labelTitle.Name = "labelTitle";
             labelTitle.Size = new Size(203, 50);
             labelTitle.TabIndex = 0;
@@ -429,6 +437,7 @@
             // 
             // buttonSettings
             // 
+            buttonSettings.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             buttonSettings.BackColor = Color.Moccasin;
             buttonSettings.FlatAppearance.BorderColor = Color.Black;
             buttonSettings.FlatStyle = FlatStyle.Flat;
@@ -442,12 +451,74 @@
             buttonSettings.UseVisualStyleBackColor = false;
             buttonSettings.Click += buttonSettings_Click;
             // 
+            // buttonAddPhoto
+            // 
+            buttonAddPhoto.Anchor = AnchorStyles.Top;
+            buttonAddPhoto.BackColor = Color.Pink;
+            buttonAddPhoto.FlatStyle = FlatStyle.Flat;
+            buttonAddPhoto.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonAddPhoto.Location = new Point(80, 814);
+            buttonAddPhoto.Name = "buttonAddPhoto";
+            buttonAddPhoto.Size = new Size(177, 34);
+            buttonAddPhoto.TabIndex = 27;
+            buttonAddPhoto.Text = "+ Add Photo";
+            buttonAddPhoto.UseVisualStyleBackColor = false;
+            buttonAddPhoto.Click += buttonAddPhoto_Click;
+            // 
+            // labelMyPhotos
+            // 
+            labelMyPhotos.Anchor = AnchorStyles.Top;
+            labelMyPhotos.AutoSize = true;
+            labelMyPhotos.BackColor = Color.Transparent;
+            labelMyPhotos.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMyPhotos.ForeColor = Color.FromArgb(113, 43, 19);
+            labelMyPhotos.Location = new Point(514, 885);
+            labelMyPhotos.Name = "labelMyPhotos";
+            labelMyPhotos.Size = new Size(145, 28);
+            labelMyPhotos.TabIndex = 28;
+            labelMyPhotos.Text = "My Photos (0)";
+            // 
+            // flowLayoutPanelPhotos
+            // 
+            flowLayoutPanelPhotos.Anchor = AnchorStyles.Top;
+            flowLayoutPanelPhotos.AutoSize = true;
+            flowLayoutPanelPhotos.BackColor = Color.Wheat;
+            flowLayoutPanelPhotos.Location = new Point(35, 935);
+            flowLayoutPanelPhotos.MaximumSize = new Size(1098, 0);
+            flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
+            flowLayoutPanelPhotos.Size = new Size(1098, 100);
+            flowLayoutPanelPhotos.TabIndex = 29;
+            // 
+            // contextMenuStripPhoto
+            // 
+            contextMenuStripPhoto.BackColor = Color.White;
+            contextMenuStripPhoto.ImageScalingSize = new Size(20, 20);
+            contextMenuStripPhoto.Items.AddRange(new ToolStripItem[] { deletePhotoToolStripMenuItem });
+            contextMenuStripPhoto.Name = "contextMenuStripPhoto";
+            contextMenuStripPhoto.ShowImageMargin = false;
+            contextMenuStripPhoto.Size = new Size(186, 66);
+            // 
+            // deletePhotoToolStripMenuItem
+            // 
+            deletePhotoToolStripMenuItem.BackColor = Color.FromArgb(253, 232, 232);
+            deletePhotoToolStripMenuItem.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            deletePhotoToolStripMenuItem.ForeColor = Color.Firebrick;
+            deletePhotoToolStripMenuItem.Name = "deletePhotoToolStripMenuItem";
+            deletePhotoToolStripMenuItem.Padding = new Padding(0, 6, 0, 6);
+            deletePhotoToolStripMenuItem.Size = new Size(185, 34);
+            deletePhotoToolStripMenuItem.Text = " Delete photo";
+            deletePhotoToolStripMenuItem.Click += deletePhotoToolStripMenuItem_Click;
+            // 
             // ProfileForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
+            AutoScroll = true;
             BackColor = Color.LightGoldenrodYellow;
-            ClientSize = new Size(1168, 851);
+            ClientSize = new Size(1168, 1055);
+            Controls.Add(flowLayoutPanelPhotos);
+            Controls.Add(labelMyPhotos);
+            Controls.Add(buttonAddPhoto);
             Controls.Add(panel2);
             Controls.Add(pictureBoxProfile);
             Controls.Add(labelProfileError);
@@ -458,8 +529,8 @@
             Controls.Add(buttonEditProfile);
             Controls.Add(panel1);
             Controls.Add(panelBanner);
-            FormBorderStyle = FormBorderStyle.None;
-            MaximizeBox = false;
+            ForeColor = Color.Black;
+            MinimumSize = new Size(1000, 700);
             Name = "ProfileForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "My Profile - DateConnect";
@@ -470,7 +541,9 @@
             panel2.PerformLayout();
             panelBanner.ResumeLayout(false);
             panelBanner.PerformLayout();
+            contextMenuStripPhoto.ResumeLayout(false);
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
@@ -498,12 +571,16 @@
         private Button buttonRemoveProfilePicture;
         private Label labelProfileError;
         private ComboBox comboGender;
-        private System.Windows.Forms.Timer timerHearts;
         private Panel panel1;
         private Panel panel2;
         private SmoothPanel panelBanner;
         private Label labelTitle;
         private Button buttonGoBack;
         private Button buttonSettings;
+        private Button buttonAddPhoto;
+        private Label labelMyPhotos;
+        private FlowLayoutPanel flowLayoutPanelPhotos;
+        private ContextMenuStrip contextMenuStripPhoto;
+        private ToolStripMenuItem deletePhotoToolStripMenuItem;
     }
 }

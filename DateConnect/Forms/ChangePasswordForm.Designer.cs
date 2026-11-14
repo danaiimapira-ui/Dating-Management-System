@@ -44,15 +44,21 @@
             panelLock = new Panel();
             labelLockSubtitle = new Label();
             labelLockTitle = new Label();
+            pictureHeartDivider = new PictureBox();
+            labelErrorMessage = new Label();
+            panelOrangeCard = new Panel();
             panelLock.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartDivider).BeginInit();
+            panelOrangeCard.SuspendLayout();
             SuspendLayout();
             // 
             // labelChangePassword
             // 
+            labelChangePassword.Anchor = AnchorStyles.None;
             labelChangePassword.AutoSize = true;
             labelChangePassword.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelChangePassword.ForeColor = Color.FromArgb(216, 90, 48);
-            labelChangePassword.Location = new Point(417, 12);
+            labelChangePassword.Location = new Point(453, 12);
             labelChangePassword.Name = "labelChangePassword";
             labelChangePassword.Size = new Size(327, 50);
             labelChangePassword.TabIndex = 0;
@@ -60,10 +66,11 @@
             // 
             // labelCurrentPassword
             // 
+            labelCurrentPassword.Anchor = AnchorStyles.None;
             labelCurrentPassword.AutoSize = true;
             labelCurrentPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelCurrentPassword.ForeColor = Color.FromArgb(225, 110, 75);
-            labelCurrentPassword.Location = new Point(417, 103);
+            labelCurrentPassword.Location = new Point(453, 97);
             labelCurrentPassword.Name = "labelCurrentPassword";
             labelCurrentPassword.Size = new Size(166, 25);
             labelCurrentPassword.TabIndex = 17;
@@ -71,10 +78,11 @@
             // 
             // labelNewPassword
             // 
+            labelNewPassword.Anchor = AnchorStyles.None;
             labelNewPassword.AutoSize = true;
             labelNewPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelNewPassword.ForeColor = Color.FromArgb(225, 110, 75);
-            labelNewPassword.Location = new Point(417, 212);
+            labelNewPassword.Location = new Point(453, 303);
             labelNewPassword.Name = "labelNewPassword";
             labelNewPassword.Size = new Size(140, 25);
             labelNewPassword.TabIndex = 2;
@@ -82,9 +90,10 @@
             // 
             // textCurrentPassword
             // 
+            textCurrentPassword.Anchor = AnchorStyles.None;
             textCurrentPassword.BackColor = Color.White;
             textCurrentPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textCurrentPassword.Location = new Point(417, 150);
+            textCurrentPassword.Location = new Point(453, 145);
             textCurrentPassword.MaxLength = 128;
             textCurrentPassword.Name = "textCurrentPassword";
             textCurrentPassword.Size = new Size(300, 31);
@@ -93,9 +102,10 @@
             // 
             // textNewPassword
             // 
+            textNewPassword.Anchor = AnchorStyles.None;
             textNewPassword.BackColor = Color.White;
             textNewPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textNewPassword.Location = new Point(417, 262);
+            textNewPassword.Location = new Point(453, 352);
             textNewPassword.MaxLength = 128;
             textNewPassword.Name = "textNewPassword";
             textNewPassword.Size = new Size(300, 31);
@@ -104,20 +114,23 @@
             // 
             // labelConfirmNewPassword
             // 
+            labelConfirmNewPassword.Anchor = AnchorStyles.None;
             labelConfirmNewPassword.AutoSize = true;
             labelConfirmNewPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelConfirmNewPassword.ForeColor = Color.FromArgb(225, 110, 75);
-            labelConfirmNewPassword.Location = new Point(417, 323);
+            labelConfirmNewPassword.Location = new Point(453, 200);
             labelConfirmNewPassword.Name = "labelConfirmNewPassword";
             labelConfirmNewPassword.Size = new Size(213, 25);
             labelConfirmNewPassword.TabIndex = 17;
             labelConfirmNewPassword.Text = "Confirm New Password:";
+            labelConfirmNewPassword.Click += labelConfirmNewPassword_Click;
             // 
             // textConfirmNewPassword
             // 
+            textConfirmNewPassword.Anchor = AnchorStyles.None;
             textConfirmNewPassword.BackColor = Color.White;
             textConfirmNewPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textConfirmNewPassword.Location = new Point(417, 371);
+            textConfirmNewPassword.Location = new Point(453, 248);
             textConfirmNewPassword.MaxLength = 128;
             textConfirmNewPassword.Name = "textConfirmNewPassword";
             textConfirmNewPassword.Size = new Size(300, 31);
@@ -140,11 +153,12 @@
             // 
             // buttonSaveNewPassword
             // 
+            buttonSaveNewPassword.Anchor = AnchorStyles.None;
             buttonSaveNewPassword.BackColor = Color.SandyBrown;
             buttonSaveNewPassword.FlatStyle = FlatStyle.Flat;
             buttonSaveNewPassword.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonSaveNewPassword.ForeColor = Color.White;
-            buttonSaveNewPassword.Location = new Point(476, 464);
+            buttonSaveNewPassword.Location = new Point(488, 454);
             buttonSaveNewPassword.Name = "buttonSaveNewPassword";
             buttonSaveNewPassword.Size = new Size(320, 45);
             buttonSaveNewPassword.TabIndex = 20;
@@ -157,16 +171,17 @@
             labelChangePasswordError.AutoSize = true;
             labelChangePasswordError.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelChangePasswordError.ForeColor = Color.Firebrick;
-            labelChangePasswordError.Location = new Point(417, 422);
+            labelChangePasswordError.Location = new Point(453, 443);
             labelChangePasswordError.Name = "labelChangePasswordError";
             labelChangePasswordError.Size = new Size(0, 23);
             labelChangePasswordError.TabIndex = 21;
             // 
             // checkBoxCurrentPassword
             // 
+            checkBoxCurrentPassword.Anchor = AnchorStyles.None;
             checkBoxCurrentPassword.AutoSize = true;
             checkBoxCurrentPassword.ForeColor = Color.Black;
-            checkBoxCurrentPassword.Location = new Point(746, 156);
+            checkBoxCurrentPassword.Location = new Point(772, 151);
             checkBoxCurrentPassword.Name = "checkBoxCurrentPassword";
             checkBoxCurrentPassword.Size = new Size(132, 24);
             checkBoxCurrentPassword.TabIndex = 22;
@@ -176,8 +191,9 @@
             // 
             // checkBoxNewPassword
             // 
+            checkBoxNewPassword.Anchor = AnchorStyles.None;
             checkBoxNewPassword.AutoSize = true;
-            checkBoxNewPassword.Location = new Point(746, 268);
+            checkBoxNewPassword.Location = new Point(772, 358);
             checkBoxNewPassword.Name = "checkBoxNewPassword";
             checkBoxNewPassword.Size = new Size(132, 24);
             checkBoxNewPassword.TabIndex = 23;
@@ -187,8 +203,9 @@
             // 
             // checkBoxConfirmPassword
             // 
+            checkBoxConfirmPassword.Anchor = AnchorStyles.None;
             checkBoxConfirmPassword.AutoSize = true;
-            checkBoxConfirmPassword.Location = new Point(746, 377);
+            checkBoxConfirmPassword.Location = new Point(772, 254);
             checkBoxConfirmPassword.Name = "checkBoxConfirmPassword";
             checkBoxConfirmPassword.Size = new Size(132, 24);
             checkBoxConfirmPassword.TabIndex = 24;
@@ -201,10 +218,9 @@
             panelLock.BackColor = Color.Transparent;
             panelLock.BackgroundImage = Properties.Resources.change_password_panel;
             panelLock.BackgroundImageLayout = ImageLayout.Stretch;
+            panelLock.Controls.Add(buttonGoBackChangePassword);
             panelLock.Controls.Add(labelLockSubtitle);
             panelLock.Controls.Add(labelLockTitle);
-            panelLock.Controls.Add(buttonGoBackChangePassword);
-            panelLock.Dock = DockStyle.Left;
             panelLock.Location = new Point(0, 0);
             panelLock.Name = "panelLock";
             panelLock.Size = new Size(355, 649);
@@ -212,6 +228,7 @@
             // 
             // labelLockSubtitle
             // 
+            labelLockSubtitle.Anchor = AnchorStyles.None;
             labelLockSubtitle.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelLockSubtitle.ForeColor = Color.White;
             labelLockSubtitle.Location = new Point(33, 454);
@@ -222,6 +239,7 @@
             // 
             // labelLockTitle
             // 
+            labelLockTitle.Anchor = AnchorStyles.None;
             labelLockTitle.AutoSize = true;
             labelLockTitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelLockTitle.ForeColor = Color.White;
@@ -232,34 +250,74 @@
             labelLockTitle.Text = "Lock in your love!";
             labelLockTitle.TextAlign = ContentAlignment.MiddleCenter;
             // 
+            // pictureHeartDivider
+            // 
+            pictureHeartDivider.Anchor = AnchorStyles.None;
+            pictureHeartDivider.BackgroundImage = Properties.Resources.heart_divider1;
+            pictureHeartDivider.BackgroundImageLayout = ImageLayout.Stretch;
+            pictureHeartDivider.Location = new Point(488, 531);
+            pictureHeartDivider.Name = "pictureHeartDivider";
+            pictureHeartDivider.Size = new Size(318, 70);
+            pictureHeartDivider.TabIndex = 26;
+            pictureHeartDivider.TabStop = false;
+            // 
+            // labelErrorMessage
+            // 
+            labelErrorMessage.Anchor = AnchorStyles.None;
+            labelErrorMessage.AutoSize = true;
+            labelErrorMessage.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelErrorMessage.ForeColor = Color.Firebrick;
+            labelErrorMessage.Location = new Point(453, 411);
+            labelErrorMessage.Name = "labelErrorMessage";
+            labelErrorMessage.Size = new Size(0, 23);
+            labelErrorMessage.TabIndex = 27;
+            // 
+            // panelOrangeCard
+            // 
+            panelOrangeCard.Anchor = AnchorStyles.None;
+            panelOrangeCard.BackColor = Color.Beige;
+            panelOrangeCard.Controls.Add(pictureHeartDivider);
+            panelOrangeCard.Controls.Add(checkBoxNewPassword);
+            panelOrangeCard.Controls.Add(checkBoxConfirmPassword);
+            panelOrangeCard.Controls.Add(panelLock);
+            panelOrangeCard.Controls.Add(textConfirmNewPassword);
+            panelOrangeCard.Controls.Add(checkBoxCurrentPassword);
+            panelOrangeCard.Controls.Add(textNewPassword);
+            panelOrangeCard.Controls.Add(labelErrorMessage);
+            panelOrangeCard.Controls.Add(buttonSaveNewPassword);
+            panelOrangeCard.Controls.Add(labelConfirmNewPassword);
+            panelOrangeCard.Controls.Add(labelChangePassword);
+            panelOrangeCard.Controls.Add(labelNewPassword);
+            panelOrangeCard.Controls.Add(labelChangePasswordError);
+            panelOrangeCard.Controls.Add(textCurrentPassword);
+            panelOrangeCard.Controls.Add(labelCurrentPassword);
+            panelOrangeCard.Location = new Point(57, 56);
+            panelOrangeCard.Name = "panelOrangeCard";
+            panelOrangeCard.Size = new Size(991, 649);
+            panelOrangeCard.TabIndex = 28;
+            panelOrangeCard.Paint += panelOrangeCard_Paint;
+            // 
             // ChangePasswordForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.OldLace;
-            ClientSize = new Size(935, 649);
-            Controls.Add(panelLock);
-            Controls.Add(checkBoxConfirmPassword);
-            Controls.Add(checkBoxNewPassword);
-            Controls.Add(checkBoxCurrentPassword);
-            Controls.Add(labelChangePasswordError);
-            Controls.Add(buttonSaveNewPassword);
-            Controls.Add(textConfirmNewPassword);
-            Controls.Add(labelConfirmNewPassword);
-            Controls.Add(textNewPassword);
-            Controls.Add(textCurrentPassword);
-            Controls.Add(labelNewPassword);
-            Controls.Add(labelCurrentPassword);
-            Controls.Add(labelChangePassword);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
+            BackColor = Color.NavajoWhite;
+            BackgroundImage = Properties.Resources.ChangePassword_sky_background;
+            BackgroundImageLayout = ImageLayout.Stretch;
+            ClientSize = new Size(1104, 757);
+            Controls.Add(panelOrangeCard);
+            DoubleBuffered = true;
+            MinimumSize = new Size(1000, 700);
             Name = "ChangePasswordForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "Change Password - DateConnect";
             Load += ChangePasswordForm_Load;
             panelLock.ResumeLayout(false);
             panelLock.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartDivider).EndInit();
+            panelOrangeCard.ResumeLayout(false);
+            panelOrangeCard.PerformLayout();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
@@ -280,5 +338,8 @@
         private Panel panelLock;
         private Label labelLockSubtitle;
         private Label labelLockTitle;
+        private PictureBox pictureHeartDivider;
+        private Label labelErrorMessage;
+        private Panel panelOrangeCard;
     }
 }

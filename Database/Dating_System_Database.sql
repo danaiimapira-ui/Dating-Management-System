@@ -1,6 +1,7 @@
 USE DateConnectDB;
 GO
 
+IF OBJECT_ID('dbo.UserAccounts', 'U') IS NULL
 CREATE TABLE UserAccounts (
 	UserID INT IDENTITY(1,1) PRIMARY KEY,
 	Username VARCHAR(50) NOT NULL UNIQUE,
@@ -8,6 +9,7 @@ CREATE TABLE UserAccounts (
 	Password VARCHAR(255) NOT NULL
 );
 
+IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
 CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
 	Name VARCHAR(100) NOT NULL,
@@ -23,3 +25,11 @@ CREATE TABLE Profiles (
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
 );
 
+IF OBJECT_ID('dbo.ProfilePhotos', 'U') IS NULL
+CREATE TABLE ProfilePhotos (
+	PhotoID INT IDENTITY(1,1) PRIMARY KEY,
+	Photo VARBINARY(MAX) NOT NULL,
+	UploadedAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
