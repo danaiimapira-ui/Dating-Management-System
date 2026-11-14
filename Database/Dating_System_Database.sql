@@ -1,6 +1,7 @@
 USE DateConnectDB;
 GO
 
+IF OBJECT_ID('dbo.UserAccounts', 'U') IS NULL
 CREATE TABLE UserAccounts (
 	UserID INT IDENTITY(1,1) PRIMARY KEY,
 	Username VARCHAR(50) NOT NULL UNIQUE,
@@ -8,12 +9,13 @@ CREATE TABLE UserAccounts (
 	Password VARCHAR(255) NOT NULL
 );
 
+IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
 CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
 	Name VARCHAR(100) NOT NULL,
 	Age INT NOT NULL CHECK (Age >= 18 AND Age <= 100),
-	Gender VARCHAR(20),
-	Location VARCHAR(100),
+	Gender VARCHAR(20) NOT NULL,
+	Location VARCHAR(100) NOT NULL,
 	Interests VARCHAR(500),
 	Bio VARCHAR(500),
 	ProfilePicture VARBINARY(MAX) NULL,
@@ -21,5 +23,27 @@ CREATE TABLE Profiles (
 	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
+);
+
+IF OBJECT_ID('dbo.ProfilePhotos', 'U') IS NULL
+CREATE TABLE ProfilePhotos (
+	PhotoID INT IDENTITY(1,1) PRIMARY KEY,
+	Photo VARBINARY(MAX) NOT NULL,
+	UploadedAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+
+IF OBJECT_ID('dbo.Matches', 'U') IS NULL
+CREATE TABLE Matches (
+	MatchID INT IDENTITY(1,1) PRIMARY KEY,
+	Profile1ID INT NOT NULL,
+	Profile2ID INT NOT NULL,
+
+	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID),
+	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+
+	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
+	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
 );
 

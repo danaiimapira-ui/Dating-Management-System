@@ -31,6 +31,7 @@
             labelWelcome = new Label();
             buttonLogout = new Button();
             buttonMyProfile = new Button();
+            buttonMutualMatches = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -67,11 +68,22 @@
             buttonMyProfile.UseVisualStyleBackColor = true;
             buttonMyProfile.Click += buttonMyProfile_Click;
             // 
+            // buttonMutualMatches
+            // 
+            buttonMutualMatches.Location = new Point(908, 216);
+            buttonMutualMatches.Name = "buttonMutualMatches";
+            buttonMutualMatches.Size = new Size(301, 54);
+            buttonMutualMatches.TabIndex = 3;
+            buttonMutualMatches.Text = "My mutual matches";
+            buttonMutualMatches.UseVisualStyleBackColor = true;
+            buttonMutualMatches.Click += buttonMutualMatches_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1216, 789);
+            Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
@@ -88,5 +100,6 @@
         private Label labelWelcome;
         private Button buttonLogout;
         private Button buttonMyProfile;
+        private Button buttonMutualMatches;
     }
 }

@@ -4,7 +4,6 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 
 namespace DateConnect
 {
