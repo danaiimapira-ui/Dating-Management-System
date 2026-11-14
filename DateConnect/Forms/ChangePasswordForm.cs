@@ -267,6 +267,16 @@ namespace DateConnect
         {
 
         }
+
+        private void labelConfirmNewPassword_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void panelOrangeCard_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
     }
 }
 
