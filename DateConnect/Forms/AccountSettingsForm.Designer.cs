@@ -33,22 +33,27 @@
             buttonDeleteAccount = new Button();
             buttonGoBackSettings = new Button();
             panelBannerAccountSettings = new Panel();
-            pictureHeartBallon4 = new PictureBox();
+            pictureHeartBalloon4 = new PictureBox();
             pictureHeartBalloon3 = new PictureBox();
             pictureHeartBalloon2 = new PictureBox();
             pictureHeartBalloon1 = new PictureBox();
             panelAccountSettingsBottomWaves = new Panel();
             labelSubtitle = new Label();
             labelMessage = new Label();
+            pictureHeartLeft = new PictureBox();
+            pictureHeartRight = new PictureBox();
             panelBannerAccountSettings.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureHeartBallon4).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon4).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon3).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon2).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon1).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartLeft).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartRight).BeginInit();
             SuspendLayout();
             // 
             // labelAccountSettings
             // 
+            labelAccountSettings.Anchor = AnchorStyles.Top;
             labelAccountSettings.AutoSize = true;
             labelAccountSettings.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelAccountSettings.ForeColor = Color.White;
@@ -61,6 +66,7 @@
             // 
             // buttonChangePassword
             // 
+            buttonChangePassword.Anchor = AnchorStyles.None;
             buttonChangePassword.BackColor = Color.FromArgb(240, 153, 123);
             buttonChangePassword.FlatAppearance.BorderSize = 0;
             buttonChangePassword.FlatStyle = FlatStyle.Flat;
@@ -79,6 +85,7 @@
             // 
             // buttonDeleteAccount
             // 
+            buttonDeleteAccount.Anchor = AnchorStyles.None;
             buttonDeleteAccount.BackColor = Color.Wheat;
             buttonDeleteAccount.FlatAppearance.BorderSize = 0;
             buttonDeleteAccount.FlatStyle = FlatStyle.Flat;
@@ -114,7 +121,7 @@
             panelBannerAccountSettings.BackgroundImage = Properties.Resources.account_settings_banner;
             panelBannerAccountSettings.BackgroundImageLayout = ImageLayout.Stretch;
             panelBannerAccountSettings.Controls.Add(buttonGoBackSettings);
-            panelBannerAccountSettings.Controls.Add(pictureHeartBallon4);
+            panelBannerAccountSettings.Controls.Add(pictureHeartBalloon4);
             panelBannerAccountSettings.Controls.Add(pictureHeartBalloon3);
             panelBannerAccountSettings.Controls.Add(pictureHeartBalloon2);
             panelBannerAccountSettings.Controls.Add(pictureHeartBalloon1);
@@ -125,18 +132,20 @@
             panelBannerAccountSettings.Size = new Size(1002, 238);
             panelBannerAccountSettings.TabIndex = 20;
             // 
-            // pictureHeartBallon4
+            // pictureHeartBalloon4
             // 
-            pictureHeartBallon4.BackgroundImage = Properties.Resources.heart_balloon4;
-            pictureHeartBallon4.BackgroundImageLayout = ImageLayout.Zoom;
-            pictureHeartBallon4.Location = new Point(890, 74);
-            pictureHeartBallon4.Name = "pictureHeartBallon4";
-            pictureHeartBallon4.Size = new Size(100, 100);
-            pictureHeartBallon4.TabIndex = 23;
-            pictureHeartBallon4.TabStop = false;
+            pictureHeartBalloon4.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            pictureHeartBalloon4.BackgroundImage = Properties.Resources.heart_balloon4;
+            pictureHeartBalloon4.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureHeartBalloon4.Location = new Point(890, 74);
+            pictureHeartBalloon4.Name = "pictureHeartBalloon4";
+            pictureHeartBalloon4.Size = new Size(100, 100);
+            pictureHeartBalloon4.TabIndex = 23;
+            pictureHeartBalloon4.TabStop = false;
             // 
             // pictureHeartBalloon3
             // 
+            pictureHeartBalloon3.Anchor = AnchorStyles.Top;
             pictureHeartBalloon3.BackgroundImage = Properties.Resources.heart_balloon3;
             pictureHeartBalloon3.BackgroundImageLayout = ImageLayout.Zoom;
             pictureHeartBalloon3.Location = new Point(627, 37);
@@ -147,6 +156,7 @@
             // 
             // pictureHeartBalloon2
             // 
+            pictureHeartBalloon2.Anchor = AnchorStyles.Top;
             pictureHeartBalloon2.BackgroundImage = Properties.Resources.heart_balloon2;
             pictureHeartBalloon2.BackgroundImageLayout = ImageLayout.Zoom;
             pictureHeartBalloon2.Location = new Point(362, 37);
@@ -178,6 +188,7 @@
             // 
             // labelSubtitle
             // 
+            labelSubtitle.Anchor = AnchorStyles.None;
             labelSubtitle.AutoSize = true;
             labelSubtitle.BackColor = Color.Transparent;
             labelSubtitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -190,6 +201,7 @@
             // 
             // labelMessage
             // 
+            labelMessage.Anchor = AnchorStyles.None;
             labelMessage.AutoSize = true;
             labelMessage.BackColor = Color.Transparent;
             labelMessage.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -200,12 +212,41 @@
             labelMessage.TabIndex = 23;
             labelMessage.Text = "♥ Your account, your love story ♥";
             // 
+            // pictureHeartLeft
+            // 
+            pictureHeartLeft.Anchor = AnchorStyles.None;
+            pictureHeartLeft.BackColor = Color.Transparent;
+            pictureHeartLeft.BackgroundImage = Properties.Resources.left_heart;
+            pictureHeartLeft.BackgroundImageLayout = ImageLayout.Stretch;
+            pictureHeartLeft.Location = new Point(233, 284);
+            pictureHeartLeft.Name = "pictureHeartLeft";
+            pictureHeartLeft.Size = new Size(155, 49);
+            pictureHeartLeft.SizeMode = PictureBoxSizeMode.Zoom;
+            pictureHeartLeft.TabIndex = 24;
+            pictureHeartLeft.TabStop = false;
+            // 
+            // pictureHeartRight
+            // 
+            pictureHeartRight.Anchor = AnchorStyles.None;
+            pictureHeartRight.BackColor = Color.Transparent;
+            pictureHeartRight.BackgroundImage = Properties.Resources.right_heart;
+            pictureHeartRight.BackgroundImageLayout = ImageLayout.Stretch;
+            pictureHeartRight.Location = new Point(645, 284);
+            pictureHeartRight.Name = "pictureHeartRight";
+            pictureHeartRight.Size = new Size(155, 49);
+            pictureHeartRight.SizeMode = PictureBoxSizeMode.Zoom;
+            pictureHeartRight.TabIndex = 25;
+            pictureHeartRight.TabStop = false;
+            // 
             // AccountSettingsForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
+            AutoSize = true;
             BackColor = Color.Beige;
             ClientSize = new Size(1002, 820);
+            Controls.Add(pictureHeartRight);
+            Controls.Add(pictureHeartLeft);
             Controls.Add(labelMessage);
             Controls.Add(labelSubtitle);
             Controls.Add(panelAccountSettingsBottomWaves);
@@ -213,15 +254,18 @@
             Controls.Add(buttonDeleteAccount);
             Controls.Add(buttonChangePassword);
             ForeColor = Color.FromArgb(140, 16, 48);
+            MinimumSize = new Size(1020, 867);
             Name = "AccountSettingsForm";
             StartPosition = FormStartPosition.CenterParent;
-            Text = "AccountSettingsForm";
+            Text = "Account Settings - DateConnect";
             panelBannerAccountSettings.ResumeLayout(false);
             panelBannerAccountSettings.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureHeartBallon4).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon4).EndInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon3).EndInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon2).EndInit();
             ((System.ComponentModel.ISupportInitialize)pictureHeartBalloon1).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartLeft).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureHeartRight).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -237,9 +281,11 @@
         private PictureBox pictureHeartBalloon1;
         private PictureBox pictureHeartBalloon2;
         private PictureBox pictureHeartBalloon3;
-        private PictureBox pictureHeartBallon4;
+        private PictureBox pictureHeartBalloon4;
         private Panel panelAccountSettingsBottomWaves;
         private Label labelSubtitle;
         private Label labelMessage;
+        private PictureBox pictureHeartLeft;
+        private PictureBox pictureHeartRight;
     }
 }
