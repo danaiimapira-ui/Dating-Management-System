@@ -25,8 +25,7 @@ namespace DateConnect
         private Image? originalProfilePicture = null;
 
         private int userID;
-        private List<FloatingHeart> hearts = new List<FloatingHeart>();
-        private Random random = new Random();
+        private int selectedPhotoID;
 
         public bool AccountDeleted { get; private set; } = false;
 
@@ -42,6 +41,7 @@ namespace DateConnect
             buttonUploadProfilePicture.Visible = false;
             buttonRemoveProfilePicture.Visible = false;
             LoadProfile();
+            LoadPhotos();
         }
 
         private void LoadProfile()
@@ -89,6 +89,8 @@ namespace DateConnect
 
                                     buttonUploadProfilePicture.Text = "Change Picture";
                                 }
+
+                                UpdateProfilePlaceholder();
                             }
                             else
                             {
@@ -114,11 +116,234 @@ namespace DateConnect
             }
         }
 
-        private void label1_Click(object sender, EventArgs e)
+        private void LoadPhotos()
         {
+            flowLayoutPanelPhotos.SuspendLayout();
 
+            while (flowLayoutPanelPhotos.Controls.Count > 0)
+            {
+                Control oldPhoto = flowLayoutPanelPhotos.Controls[0];
+                flowLayoutPanelPhotos.Controls.Remove(oldPhoto);
+                oldPhoto.Dispose();
+            }
+
+            int photoCount = 0;
+
+            try
+            {
+                DatabaseManager db = new DatabaseManager();
+
+                using (SqlConnection connection = db.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                SELECT PhotoID, Photo
+                FROM ProfilePhotos
+                WHERE UserID = @UserID
+                ORDER BY UploadedAt DESC";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.AddWithValue("@UserID", userID);
+
+                        using (SqlDataReader reader = command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                byte[] photoBytes = (byte[])reader["Photo"];
+
+                                PictureBox photoBox = new PictureBox();
+                                photoBox.Size = new Size(350, 350);
+                                photoBox.Margin = new Padding(8);
+                                photoBox.SizeMode = PictureBoxSizeMode.Zoom;
+                                photoBox.BackColor = Color.White;
+
+                                photoBox.Tag = reader["PhotoID"];
+
+                                Button menuButton = new Button();
+                                menuButton.Text = "⋮";
+                                menuButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+                                menuButton.Size = new Size(34, 34);
+                                menuButton.Location = new Point(photoBox.Width - 42, 8);
+                                menuButton.FlatStyle = FlatStyle.Flat;
+                                menuButton.FlatAppearance.BorderSize = 0;
+                                menuButton.Padding = new Padding(0);
+                                menuButton.TextAlign = ContentAlignment.MiddleCenter;
+                                menuButton.ForeColor = Color.Black;
+
+                                menuButton.BackColor = Color.FromArgb(255, 209, 220);
+
+                                menuButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 182, 193);
+                                menuButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 182, 193);
+                                menuButton.UseCompatibleTextRendering = true;
+                                menuButton.Cursor = Cursors.Hand;
+
+                                using (GraphicsPath circle = new GraphicsPath())
+                                {
+                                    circle.AddEllipse(0, 0, menuButton.Width, menuButton.Height);
+                                    menuButton.Region = new Region(circle);
+                                }
+                                menuButton.Tag = reader["PhotoID"];
+                                menuButton.Click += buttonPhotoMenu_Click;
+                                photoBox.Controls.Add(menuButton);
+
+                                using (MemoryStream stream = new MemoryStream(photoBytes))
+                                using (Image savedImage = Image.FromStream(stream))
+                                {
+                                    photoBox.Image = new Bitmap(savedImage);
+                                }
+
+                                flowLayoutPanelPhotos.Controls.Add(photoBox);
+                                photoCount++;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load your photos: " + ex.Message,
+                    "Photos Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+
+            labelMyPhotos.Text = "My Photos (" + photoCount + ")";
+            flowLayoutPanelPhotos.ResumeLayout();
         }
 
+        private void buttonAddPhoto_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog openFileDialog = new OpenFileDialog())
+            {
+                openFileDialog.Title = "Choose a Photo to Post";
+                openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png";
+                openFileDialog.Multiselect = false;
+
+                if (openFileDialog.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        byte[] photoBytes = File.ReadAllBytes(openFileDialog.FileName);
+
+                        if (photoBytes.Length > 5 * 1024 * 1024)
+                        {
+                            MessageBox.Show(
+                                "This photo is too big. Please choose a photo smaller than 5 MB.",
+                                "Photo Too Big",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning
+                            );
+                            return;
+                        }
+
+                        DatabaseManager db = new DatabaseManager();
+
+                        using (SqlConnection connection = db.GetConnection())
+                        {
+                            connection.Open();
+
+                            string query = @"
+                    INSERT INTO ProfilePhotos (Photo, UserID)
+                    VALUES (@Photo, @UserID)";
+
+                            using (SqlCommand command = new SqlCommand(query, connection))
+                            {
+                                command.Parameters.Add("@Photo", SqlDbType.VarBinary, -1).Value = photoBytes;
+                                command.Parameters.AddWithValue("@UserID", userID);
+                                command.ExecuteNonQuery();
+                            }
+                        }
+
+                        // Show the new photo straight away
+                        LoadPhotos();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Unable to add your photo: " + ex.Message,
+                            "Photo Error",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                }
+            }
+        }
+
+        private void buttonPhotoMenu_Click(object? sender, EventArgs e)
+        {
+            Button? menuButton = sender as Button;
+
+            if (menuButton == null)
+            {
+                return;
+            }
+
+            selectedPhotoID = Convert.ToInt32(menuButton.Tag);
+
+            contextMenuStripPhoto.Show(menuButton, new Point(0, menuButton.Height));
+        }
+
+        private void deletePhotoToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            DialogResult answer = MessageBox.Show(
+                "Are you sure you want to delete this photo?",
+                "Delete Photo",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                DatabaseManager db = new DatabaseManager();
+
+                using (SqlConnection connection = db.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                DELETE FROM ProfilePhotos
+                WHERE PhotoID = @PhotoID AND UserID = @UserID";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.AddWithValue("@PhotoID", selectedPhotoID);
+                        command.Parameters.AddWithValue("@UserID", userID);
+                        command.ExecuteNonQuery();
+                    }
+                }
+
+                foreach (Control photo in flowLayoutPanelPhotos.Controls)
+                {
+                    if (Convert.ToInt32(photo.Tag) == selectedPhotoID)
+                    {
+                        flowLayoutPanelPhotos.Controls.Remove(photo);
+                        photo.Dispose();
+                        break;
+                    }
+                }
+
+                labelMyPhotos.Text = "My Photos (" + flowLayoutPanelPhotos.Controls.Count + ")";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to delete the photo: " + ex.Message,
+                    "Delete Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
         private void label1_Click_1(object sender, EventArgs e)
         {
 
@@ -221,8 +446,8 @@ namespace DateConnect
             pictureBoxProfile.Image = originalProfilePicture;
             originalProfilePicture = null;
 
-            buttonUploadProfilePicture.Text =
-                pictureBoxProfile.Image == null ? "Upload Picture" : "Change Picture";
+            buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload Picture" : "Change Picture";
+            UpdateProfilePlaceholder();
 
             textName.ReadOnly = true;
             textAge.ReadOnly = true;
@@ -266,6 +491,7 @@ namespace DateConnect
 
                         // Change the button text
                         buttonUploadProfilePicture.Text = "Change Picture";
+                        UpdateProfilePlaceholder();
                     }
                     catch (Exception ex)
                     {
@@ -492,9 +718,25 @@ namespace DateConnect
             pictureBoxProfile.Image = null;
             oldImage?.Dispose();
             buttonUploadProfilePicture.Text = "Upload Picture";
+            UpdateProfilePlaceholder();
+        }
+
+        // Show the placeholder icon only when there is no profile picture,
+        // so it never shows behind a small or non-square photo
+        private void UpdateProfilePlaceholder()
+        {
+            if (pictureBoxProfile.Image == null)
+            {
+                pictureBoxProfile.BackgroundImage = Properties.Resources.profile_placeholder;
+            }
+            else
+            {
+                pictureBoxProfile.BackgroundImage = null;
+            }
         }
 
         // Back button to go back to MainForm
+
         private void buttonGoBack_Click(object sender, EventArgs e)
         {
             this.Close();
@@ -512,40 +754,6 @@ namespace DateConnect
                     AccountDeleted = true;
 
                     this.Close();
-                }
-            }
-        }
-        private void timerHearts_Tick(object sender, EventArgs e)
-        {
-            if (hearts.Count < 16 && random.Next(0, 10) == 0)
-            {
-                FloatingHeart heart = new FloatingHeart();
-                heart.X = random.Next(10, panelBanner.Width - 30);
-                heart.Y = panelBanner.Height;
-                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
-                heart.Size = random.Next(10, 16);
-                hearts.Add(heart);
-            }
-
-            foreach (FloatingHeart heart in hearts)
-            {
-                heart.Y = heart.Y - heart.Speed;
-            }
-
-            hearts.RemoveAll(heart => heart.Y < -30);
-            panelBanner.Invalidate(true);
-        }
-
-        private void panelBanner_Paint(object sender, PaintEventArgs e)
-        {
-            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
-            {
-                foreach (FloatingHeart heart in hearts)
-                {
-                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
-                    {
-                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
-                    }
                 }
             }
         }

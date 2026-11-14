@@ -7,10 +7,8 @@ using Microsoft.Data.SqlClient;
 namespace DateConnect
 {
     public partial class LoginForm : Form
+    
     {
-        private List<FloatingHeart> hearts = new List<FloatingHeart>();
-        private Random random = new Random();
-
         public LoginForm()
         {
             InitializeComponent();
@@ -31,7 +29,7 @@ namespace DateConnect
             if (usernameOrEmail == "" || password == "")
             {
                 labelMessage.Text =
-                    "Please enter your username or email and password.";
+                    "Please fill all fields.";
                 return;
             }
 
@@ -146,20 +144,6 @@ namespace DateConnect
             }
         }
 
-        private void panelPicture2_Paint(object sender, PaintEventArgs e)
-        {
-            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
-            {
-                foreach (FloatingHeart heart in hearts)
-                {
-                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
-                    {
-                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
-                    }
-                }
-            }
-        }
-
         private void Subtitlelabel_Click(object sender, EventArgs e)
         {
 
@@ -170,23 +154,14 @@ namespace DateConnect
 
         }
 
-        private void timerHearts_Tick(object sender, EventArgs e)
+        private void labelPassword_Click(object sender, EventArgs e)
         {
-            if (hearts.Count < 10 && random.Next(0, 12) == 0)
-            {
-                FloatingHeart heart = new FloatingHeart();
-                heart.X = random.Next(10, panelPicture2.Width - 30);
-                heart.Y = panelPicture2.Height;
-                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
-                heart.Size = random.Next(10, 15);
-                hearts.Add(heart);
-            }
-            foreach (FloatingHeart heart in hearts)
-            {
-                heart.Y = heart.Y - heart.Speed;
-            }
-            hearts.RemoveAll(heart => heart.Y < -30);
-            panelPicture2.Invalidate(true);
+
+        }
+
+        private void pictureBox1_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

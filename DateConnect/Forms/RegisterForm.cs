@@ -23,13 +23,9 @@ namespace DateConnect
             textBoxAge.TextChanged += ClearErrorMessage;
             comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
             textBoxLocation.TextChanged += ClearErrorMessage;
-            textBoxInterests.TextChanged += ClearErrorMessage;
-            textBoxBio.TextChanged += ClearErrorMessage;
         }
 
         private LoginForm loginForm;
-        private List<FloatingHeart> hearts = new List<FloatingHeart>();
-        private Random random = new Random();
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -41,12 +37,11 @@ namespace DateConnect
             string ageText = textBoxAge.Text.Trim();
             string gender = comboBoxGender.Text.Trim();
             string location = textBoxLocation.Text.Trim();
-            string interests = textBoxInterests.Text.Trim();
-            string bio = textBoxBio.Text.Trim();
+            
 
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
-                gender == "" || location == "" || interests == "" || bio == "")
+                gender == "" )
             {
                 labelMessage.Text = "Please fill in all required fields.";
                 return;
@@ -58,9 +53,9 @@ namespace DateConnect
                 return;
             }
 
-            if (username.Length < 3 || username.Length > 50)
+            if (username.Length < 3 || username.Length > 100)
             {
-                labelMessage.Text = "Username must contain 3 to 50 characters.";
+                labelMessage.Text = "Username must contain 3 to 100 characters.";
                 return;
             }
 
@@ -82,19 +77,6 @@ namespace DateConnect
                 return;
             }
 
-            if (interests.Length < 2 || interests.Length > 500 ||
-                !interests.Any(char.IsLetter))
-            {
-                labelMessage.Text = "Interests must contain 2 to 500 characters and at least one letter.";
-                return;
-            }
-
-            if (bio.Length < 2 || bio.Length > 500 ||
-                !bio.Any(char.IsLetter))
-            {
-                labelMessage.Text = "Bio must contain 2 to 500 characters and at least one letter.";
-                return;
-            }
 
             if (password != confirmPassword)
             {
@@ -197,9 +179,9 @@ namespace DateConnect
 
                                 command.Parameters.AddWithValue("@Location", location);
 
-                                command.Parameters.AddWithValue("@Interests", interests);
+                                command.Parameters.AddWithValue("@Interests", "");
 
-                                command.Parameters.AddWithValue("@Bio", bio);
+                                command.Parameters.AddWithValue("@Bio", "");
 
                                 command.Parameters.AddWithValue("@UserID", userID);
 
@@ -219,8 +201,6 @@ namespace DateConnect
                             comboBoxGender.SelectedIndex = -1;
                             comboBoxGender.Text = "";
                             textBoxLocation.Clear();
-                            textBoxInterests.Clear();
-                            textBoxBio.Clear();
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
@@ -302,40 +282,6 @@ namespace DateConnect
 
         }
 
-        private void timerHearts_Tick(object sender, EventArgs e)
-        {
-            if (hearts.Count < 14 && random.Next(0, 12) == 0)
-            {
-                FloatingHeart heart = new FloatingHeart();
-                heart.X = random.Next(10, panelPicture.Width - 30);
-                heart.Y = panelPicture.Height;
-                heart.Speed = 0.5f + random.Next(0, 15) / 10f;
-                heart.Size = random.Next(12, 18);
-                hearts.Add(heart);
-            }
-
-            foreach (FloatingHeart heart in hearts)
-            {
-                heart.Y = heart.Y - heart.Speed;
-            }
-
-            hearts.RemoveAll(heart => heart.Y < -30);
-            panelPicture.Invalidate(true);
-        }
-        private void panelPicture_Paint(object sender, PaintEventArgs e)
-        {
-            using (SolidBrush heartBrush = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
-            {
-                foreach (FloatingHeart heart in hearts)
-                {
-                    using (Font heartFont = new Font("Segoe UI Symbol", heart.Size))
-                    {
-                        e.Graphics.DrawString("♥", heartFont, heartBrush, heart.X, heart.Y);
-                    }
-                }
-            }
-        }
-
         private void RegisterTitle_Click(object sender, EventArgs e)
         {
 
@@ -350,6 +296,7 @@ namespace DateConnect
         {
 
         }
+
         private void RegisterForm_Load(object sender, EventArgs e)
         {
 
