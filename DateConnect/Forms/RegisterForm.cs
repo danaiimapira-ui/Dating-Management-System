@@ -15,6 +15,17 @@ namespace DateConnect
             InitializeComponent();
             this.loginForm = loginForm;
 
+            //location drop-down setup: hide the text box and add a ComboBox in its place, with the same size and location. Fill it with locations from the database.
+            Control locationParent = textBoxLocation.Parent ?? this;
+            comboBoxLocation.Location = textBoxLocation.Location;
+            comboBoxLocation.Width = textBoxLocation.Width;
+            comboBoxLocation.Font = textBoxLocation.Font;
+            comboBoxLocation.Anchor = textBoxLocation.Anchor;
+            comboBoxLocation.TabIndex = textBoxLocation.TabIndex;
+            textBoxLocation.Visible = false;
+            locationParent.Controls.Add(comboBoxLocation);
+            LocationHelper.FillComboBox(comboBoxLocation);
+
             // When the user types in any field, hide the old error message
             textBoxName.TextChanged += ClearErrorMessage;
             textBoxUsername.TextChanged += ClearErrorMessage;
@@ -23,10 +34,11 @@ namespace DateConnect
             textBoxEmail.TextChanged += ClearErrorMessage;
             textBoxAge.TextChanged += ClearErrorMessage;
             comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
-            textBoxLocation.TextChanged += ClearErrorMessage;
+            comboBoxLocation.SelectedIndexChanged += ClearErrorMessage;
         }
 
         private LoginForm loginForm;
+        private ComboBox comboBoxLocation = new ComboBox();
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -37,8 +49,9 @@ namespace DateConnect
             string email = textBoxEmail.Text.Trim();
             string ageText = textBoxAge.Text.Trim();
             string gender = comboBoxGender.Text.Trim();
-            string location = textBoxLocation.Text.Trim();
-            
+            int? locationId = LocationHelper.GetSelectedId(comboBoxLocation);
+            string location = comboBoxLocation.Text;
+
 
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
@@ -71,10 +84,9 @@ namespace DateConnect
             }
 
 
-            if (location.Length < 2 || location.Length > 100 ||
-                !location.Any(char.IsLetter))
+            if (locationId == null)
             {
-                labelMessage.Text = "Location must contain 2 to 100 characters and at least one letter.";
+                labelMessage.Text = "Please choose your location.";
                 return;
             }
 
@@ -167,8 +179,8 @@ namespace DateConnect
                                 userID = Convert.ToInt32(command.ExecuteScalar());
                             }
 
-                            query = @"INSERT INTO Profiles (Name, Age, Gender, Location, Interests, Bio, UserID) VALUES
-                                    (@Name, @Age, @Gender, @Location, @Interests, @Bio, @UserID);";
+                            query = @"INSERT INTO Profiles (Name, Age, Gender, Location, LocationID, Interests, Bio, UserID) VALUES
+                                    (@Name, @Age, @Gender, @Location, @LocationID , @Interests, @Bio, @UserID);";
 
                             using (SqlCommand command = new SqlCommand(query, connection, transaction))
                             {
@@ -179,6 +191,8 @@ namespace DateConnect
                                 command.Parameters.AddWithValue("@Gender", gender);
 
                                 command.Parameters.AddWithValue("@Location", location);
+
+                                command.Parameters.AddWithValue("@LocationID", locationId.Value);
 
                                 command.Parameters.AddWithValue("@Interests", "");
 
@@ -201,7 +215,7 @@ namespace DateConnect
                             textBoxAge.Clear();
                             comboBoxGender.SelectedIndex = -1;
                             comboBoxGender.Text = "";
-                            textBoxLocation.Clear();
+                            comboBoxLocation.SelectedIndex = -1;
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
