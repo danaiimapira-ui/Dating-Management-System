@@ -99,13 +99,28 @@ namespace DateConnect.DataStructures
             return node;
         }
 
-        // Find the node with the smallest Profile ID
         private ProfileNode FindMinimum(ProfileNode node)
         {
             while (node.Left != null)
                 node = node.Left;
 
             return node;
+        }
+
+        public int Height()
+        {
+            return GetHeight(root);
+        }
+
+        private int GetHeight(ProfileNode? node)
+        {
+            if (node == null)
+                return 0;
+
+            int leftHeight = GetHeight(node.Left);
+            int rightHeight = GetHeight(node.Right);
+
+            return Math.Max(leftHeight, rightHeight) + 1;
         }
 
         // Retrieve all profiles stored in the tree

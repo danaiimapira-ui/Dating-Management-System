@@ -240,6 +240,7 @@
             // 
             // comboBoxGender
             // 
+            comboBoxGender.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBoxGender.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             comboBoxGender.FormattingEnabled = true;
             comboBoxGender.Items.AddRange(new object[] { "Male", "Female", "Other", "Prefer not to say" });

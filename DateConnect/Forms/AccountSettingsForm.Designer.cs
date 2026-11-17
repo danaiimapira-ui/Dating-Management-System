@@ -276,7 +276,6 @@
         private Button buttonChangePassword;
         private Button buttonDeleteAccount;
         private Button buttonGoBackSettings;
-        private Label label6;
         private Panel panelBannerAccountSettings;
         private PictureBox pictureHeartBalloon1;
         private PictureBox pictureHeartBalloon2;
