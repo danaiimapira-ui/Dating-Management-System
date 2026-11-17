@@ -43,5 +43,12 @@ namespace DateConnect
                 }
             }
         }
+        private void buttonMessage_Click(object sender, EventArgs e)
+        {
+            using (Messaging messaging = new Messaging(userID))
+            {
+                messaging.ShowDialog(this);
+            }
+        }
     }
 }
