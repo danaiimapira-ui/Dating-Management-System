@@ -44,7 +44,7 @@ namespace DateConnect
 
 
                     string query = @"
-                        SELECT UserID, Password
+                        SELECT UserID, Password, Role
                         FROM UserAccounts
                         WHERE Username = @Login OR Email = @Login";
 
@@ -80,15 +80,24 @@ namespace DateConnect
 
                             int userID = Convert.ToInt32(reader["UserID"]);
 
+                            string role = reader["Role"].ToString() ?? "User";
+
                             reader.Close();
 
-                            MainForm mainForm = new MainForm(userID, this);
-                            mainForm.Show();
+                            if (role == "Admin")
+                            {
+                                AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
+                                adminDashboardForm.Show();
+                            }
+                            else
+                            {
+                                MainForm mainForm = new MainForm(userID, this);
+                                mainForm.Show();
+                            }
 
                             this.Hide();
                         }
                     }
-
                 }
             }
             catch

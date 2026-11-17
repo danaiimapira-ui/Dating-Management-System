@@ -28,7 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            Label labelEnterPassword;
+            labelEnterPassword = new Label();
             buttonAccountDelete = new Button();
             buttonCancelDelete = new Button();
             labelDeleteAccount = new Label();
@@ -43,7 +43,6 @@
             panelBottomWaves = new Panel();
             pictureBoxHeartsLeft = new PictureBox();
             pictureBoxHeartsRight = new PictureBox();
-            labelEnterPassword = new Label();
             panelBanner.SuspendLayout();
             panelDeleteAccount.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBoxBinIcon).BeginInit();
