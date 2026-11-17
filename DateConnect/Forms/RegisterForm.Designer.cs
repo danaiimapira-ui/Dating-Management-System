@@ -409,6 +409,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.Beige;
             BackgroundImage = Properties.Resources.login_sky_background;
+            BackgroundImageLayout = ImageLayout.Stretch;
             ClientSize = new Size(1366, 1003);
             Controls.Add(panelRegisterCard);
             DoubleBuffered = true;
