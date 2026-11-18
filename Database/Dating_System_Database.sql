@@ -33,3 +33,31 @@ CREATE TABLE ProfilePhotos (
 	UserID INT NOT NULL,
 	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
+<<<<<<< Updated upstream
+=======
+
+
+IF OBJECT_ID('dbo.Messages', 'U') IS NULL
+CREATE TABLE Messages (
+	MessageID INT IDENTITY(1,1) PRIMARY KEY,
+	MessageText NVARCHAR(500) NOT NULL,
+	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
+	IsRead BIT NOT NULL DEFAULT 0,
+	SenderID INT NOT NULL,
+	ReceiverID INT NOT NULL,
+	CONSTRAINT FK_Messages_Sender FOREIGN KEY (SenderID) REFERENCES UserAccounts(UserID),
+	CONSTRAINT FK_Messages_Receiver FOREIGN KEY (ReceiverID) REFERENCES UserAccounts(UserID)
+);
+
+IF OBJECT_ID('dbo.MatchActions', 'U') IS NULL
+CREATE TABLE MatchActions (
+	ActionID INT IDENTITY(1,1) PRIMARY KEY,
+	Action VARCHAR(4) NOT NULL CHECK (Action IN ('LIKE', 'PASS')),
+	ActionAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	TargetUserID INT NOT NULL,
+	CONSTRAINT UQ_MatchActions UNIQUE (UserID, TargetUserID),
+	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+
+>>>>>>> Stashed changes
