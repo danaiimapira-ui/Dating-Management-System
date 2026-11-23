@@ -36,7 +36,7 @@ namespace DateConnect.Forms
             string[] hiddenColumns =
             {
                 "ProfileID", "UserID", "MinPreferredAge", "MaxPreferredAge",
-                "Username", "Interests", "Bio"
+                "Username", "Interests", "Bio", "Email"
             };
 
             foreach (DataGridViewColumn column in dataGridViewMatches.Columns)

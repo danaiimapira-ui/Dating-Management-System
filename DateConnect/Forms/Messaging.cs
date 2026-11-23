@@ -1,5 +1,4 @@
-﻿using DateConnect.Database;
-using DateConnect.Models;
+﻿using DateConnect.Models;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;

@@ -32,6 +32,7 @@
             buttonLogout = new Button();
             buttonMyProfile = new Button();
             buttonMutualMatches = new Button();
+            buttonMessaging = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -48,7 +49,7 @@
             // buttonLogout
             // 
             buttonLogout.Location = new Point(1007, 20);
-            buttonLogout.Margin = new Padding(2, 2, 2, 2);
+            buttonLogout.Margin = new Padding(2);
             buttonLogout.Name = "buttonLogout";
             buttonLogout.Size = new Size(187, 57);
             buttonLogout.TabIndex = 1;
@@ -60,7 +61,7 @@
             // 
             buttonMyProfile.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonMyProfile.Location = new Point(1012, 96);
-            buttonMyProfile.Margin = new Padding(6, 6, 6, 6);
+            buttonMyProfile.Margin = new Padding(6);
             buttonMyProfile.Name = "buttonMyProfile";
             buttonMyProfile.Size = new Size(200, 59);
             buttonMyProfile.TabIndex = 2;
@@ -70,8 +71,8 @@
             // 
             // buttonMutualMatches
             // 
-            buttonMutualMatches.Location = new Point(910, 340);
-            buttonMutualMatches.Margin = new Padding(6, 6, 6, 6);
+            buttonMutualMatches.Location = new Point(910, 320);
+            buttonMutualMatches.Margin = new Padding(6);
             buttonMutualMatches.Name = "buttonMutualMatches";
             buttonMutualMatches.Size = new Size(302, 79);
             buttonMutualMatches.TabIndex = 3;
@@ -79,16 +80,27 @@
             buttonMutualMatches.UseVisualStyleBackColor = true;
             buttonMutualMatches.Click += buttonMutualMatches_Click;
             // 
+            // buttonMessaging
+            // 
+            buttonMessaging.Location = new Point(982, 208);
+            buttonMessaging.Name = "buttonMessaging";
+            buttonMessaging.Size = new Size(230, 58);
+            buttonMessaging.TabIndex = 4;
+            buttonMessaging.Text = "Messages";
+            buttonMessaging.UseVisualStyleBackColor = true;
+            buttonMessaging.Click += buttonMessaging_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(2584, 1617);
+            Controls.Add(buttonMessaging);
             Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
-            Margin = new Padding(2, 2, 2, 2);
+            Margin = new Padding(2);
             Name = "MainForm";
             Text = "MainForm";
             Load += MainForm_Load;
@@ -102,5 +114,6 @@
         private Button buttonLogout;
         private Button buttonMyProfile;
         private Button buttonMutualMatches;
+        private Button buttonMessaging;
     }
 }
