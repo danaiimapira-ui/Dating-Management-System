@@ -1,4 +1,6 @@
-﻿using System;
+﻿using DateConnect.Forms;
+using Microsoft.Data.SqlClient;
+using System;
 using System.Windows.Forms;
 
 namespace DateConnect
@@ -43,12 +45,48 @@ namespace DateConnect
                 }
             }
         }
-        private void buttonMessage_Click(object sender, EventArgs e)
+
+        private void buttonMutualMatches_Click(object sender, EventArgs e)
         {
-            using (Messaging messaging = new Messaging(userID))
+            int profileID = GetProfileID();
+
+            if (profileID == 0)
             {
-                messaging.ShowDialog(this);
+                labelWelcome.Text = "Profile not found.";
+                return;
             }
+
+            using (MutualMatchesForm mutualMatchForm = new MutualMatchesForm(profileID))
+            {
+                mutualMatchForm.ShowDialog(this);
+            }
+        }
+
+        private int GetProfileID()
+        {
+            int profileID = 0;
+
+            string connectionString = @"Server=localhost;Database=DateConnectDB;Integrated Security=True;TrustServerCertificate=True;";
+
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+
+                string query = "SELECT ProfileID FROM Profiles WHERE UserID = @UserID";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@UserID", userID);
+
+                    object result = command.ExecuteScalar();
+
+                    if (result != null)
+                    {
+                        profileID = Convert.ToInt32(result);
+                    }
+                }
+            }
+            return profileID;
         }
     }
 }
