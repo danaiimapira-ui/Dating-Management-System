@@ -88,5 +88,13 @@ namespace DateConnect
             }
             return profileID;
         }
+
+        private void buttonMessaging_Click(object sender, EventArgs e)
+        {
+            using (Messaging messagingForm = new Messaging(userID))
+            {
+                messagingForm.ShowDialog(this);
+            }
+        }
     }
 }

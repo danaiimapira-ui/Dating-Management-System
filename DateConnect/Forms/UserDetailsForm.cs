@@ -7,7 +7,6 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 
 namespace DateConnect
 {
