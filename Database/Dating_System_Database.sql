@@ -53,7 +53,7 @@ CREATE TABLE Matches (
 	Profile2ID INT NOT NULL,
 
 	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
-	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
+		CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
 
 	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
 	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
@@ -83,3 +83,13 @@ CREATE TABLE MatchActions (
 	CONSTRAINT FK_MatchActions_TargetUserAccounts FOREIGN KEY (TargetUserID) REFERENCES UserAccounts(UserID)
 );
 
+IF OBJECT_ID('dbo.ChatbotMessages', 'U') IS NULL
+CREATE TABLE ChatbotMessages (
+	ChatbotMessageID INT IDENTITY(1,1) PRIMARY KEY,
+	MessageText NVARCHAR(MAX) NOT NULL,
+	MessageType VARCHAR(10) NOT NULL,
+	AnswerSource NVARCHAR(50) NOT NULL DEFAULT '',
+	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	CONSTRAINT FK_ChatbotMessages_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);

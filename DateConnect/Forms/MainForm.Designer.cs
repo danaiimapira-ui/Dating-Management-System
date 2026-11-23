@@ -33,6 +33,7 @@
             buttonMyProfile = new Button();
             buttonMutualMatches = new Button();
             buttonMessaging = new Button();
+            buttonAskCupid = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -90,11 +91,22 @@
             buttonMessaging.UseVisualStyleBackColor = true;
             buttonMessaging.Click += buttonMessaging_Click;
             // 
+            // buttonAskCupid
+            // 
+            buttonAskCupid.Location = new Point(982, 440);
+            buttonAskCupid.Name = "buttonAskCupid";
+            buttonAskCupid.Size = new Size(230, 58);
+            buttonAskCupid.TabIndex = 5;
+            buttonAskCupid.Text = "Ask Cupid";
+            buttonAskCupid.UseVisualStyleBackColor = true;
+            buttonAskCupid.Click += buttonAskCupid_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(2584, 1617);
+            Controls.Add(buttonAskCupid);
             Controls.Add(buttonMessaging);
             Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
@@ -115,5 +127,6 @@
         private Button buttonMyProfile;
         private Button buttonMutualMatches;
         private Button buttonMessaging;
+        private Button buttonAskCupid;
     }
 }

@@ -253,6 +253,20 @@ namespace DateConnect
                                 command.ExecuteNonQuery();
                             }
 
+                            string matchesQuery = "DELETE FROM Matches WHERE Profile1ID = @ProfileID OR Profile2ID = @ProfileID";
+                            using (SqlCommand command = new SqlCommand(matchesQuery, connection, transaction))
+                            {
+                                command.Parameters.AddWithValue("@ProfileID", profile.ProfileID);
+                                command.ExecuteNonQuery();
+                            }
+
+                            string matchActionsQuery = "DELETE FROM MatchActions WHERE UserID = @UserID OR TargetUserID = @UserID";
+                            using (SqlCommand command = new SqlCommand(matchActionsQuery, connection, transaction))
+                            {
+                                command.Parameters.AddWithValue("@UserID", profile.UserID);
+                                command.ExecuteNonQuery();
+                            }
+
                             string profileQuery = "DELETE FROM Profiles WHERE UserID = @UserID";
                             using (SqlCommand command = new SqlCommand(profileQuery, connection, transaction))
                             {

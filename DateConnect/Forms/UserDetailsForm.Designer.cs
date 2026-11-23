@@ -62,9 +62,8 @@
             panelHeader.Controls.Add(labelUserTitle);
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Location = new Point(0, 0);
-            panelHeader.Margin = new Padding(6, 6, 6, 6);
             panelHeader.Name = "panelHeader";
-            panelHeader.Size = new Size(2087, 184);
+            panelHeader.Size = new Size(905, 90);
             panelHeader.TabIndex = 0;
             // 
             // buttonClose
@@ -73,10 +72,9 @@
             buttonClose.BackColor = Color.Moccasin;
             buttonClose.FlatStyle = FlatStyle.Flat;
             buttonClose.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonClose.Location = new Point(1796, 64);
-            buttonClose.Margin = new Padding(6, 6, 6, 6);
+            buttonClose.Location = new Point(768, 31);
             buttonClose.Name = "buttonClose";
-            buttonClose.Size = new Size(200, 66);
+            buttonClose.Size = new Size(94, 32);
             buttonClose.TabIndex = 1;
             buttonClose.Text = "Close";
             buttonClose.UseVisualStyleBackColor = false;
@@ -87,10 +85,9 @@
             labelUserTitle.AutoSize = true;
             labelUserTitle.Font = new Font("Segoe UI", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelUserTitle.ForeColor = Color.Firebrick;
-            labelUserTitle.Location = new Point(74, 59);
-            labelUserTitle.Margin = new Padding(6, 0, 6, 0);
+            labelUserTitle.Location = new Point(35, 29);
             labelUserTitle.Name = "labelUserTitle";
-            labelUserTitle.Size = new Size(335, 74);
+            labelUserTitle.Size = new Size(170, 38);
             labelUserTitle.TabIndex = 0;
             labelUserTitle.Text = "User profile";
             // 
@@ -102,13 +99,12 @@
             tableLayoutPanelDetails.Controls.Add(panelUserInfo, 0, 0);
             tableLayoutPanelDetails.Controls.Add(panelAbout, 1, 0);
             tableLayoutPanelDetails.Dock = DockStyle.Fill;
-            tableLayoutPanelDetails.Location = new Point(0, 184);
-            tableLayoutPanelDetails.Margin = new Padding(6, 6, 6, 6);
+            tableLayoutPanelDetails.Location = new Point(0, 90);
             tableLayoutPanelDetails.Name = "tableLayoutPanelDetails";
-            tableLayoutPanelDetails.Padding = new Padding(32, 0, 32, 0);
+            tableLayoutPanelDetails.Padding = new Padding(15, 0, 15, 0);
             tableLayoutPanelDetails.RowCount = 1;
             tableLayoutPanelDetails.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanelDetails.Size = new Size(2087, 1462);
+            tableLayoutPanelDetails.Size = new Size(905, 425);
             tableLayoutPanelDetails.TabIndex = 1;
             // 
             // panelUserInfo
@@ -119,10 +115,10 @@
             panelUserInfo.Controls.Add(labelNameAge);
             panelUserInfo.Controls.Add(pictureBoxProfilePicture);
             panelUserInfo.Dock = DockStyle.Fill;
-            panelUserInfo.Location = new Point(53, 20);
-            panelUserInfo.Margin = new Padding(21, 20, 21, 20);
+            panelUserInfo.Location = new Point(25, 10);
+            panelUserInfo.Margin = new Padding(10, 10, 10, 10);
             panelUserInfo.Name = "panelUserInfo";
-            panelUserInfo.Size = new Size(767, 1422);
+            panelUserInfo.Size = new Size(330, 405);
             panelUserInfo.TabIndex = 0;
             // 
             // flowLayoutPanelDetails
@@ -130,10 +126,9 @@
             flowLayoutPanelDetails.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             flowLayoutPanelDetails.AutoScroll = true;
             flowLayoutPanelDetails.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanelDetails.Location = new Point(91, 570);
-            flowLayoutPanelDetails.Margin = new Padding(6, 6, 6, 6);
+            flowLayoutPanelDetails.Location = new Point(43, 278);
             flowLayoutPanelDetails.Name = "flowLayoutPanelDetails";
-            flowLayoutPanelDetails.Size = new Size(595, 768);
+            flowLayoutPanelDetails.Size = new Size(249, 86);
             flowLayoutPanelDetails.TabIndex = 3;
             flowLayoutPanelDetails.WrapContents = false;
             // 
@@ -142,10 +137,9 @@
             labelUsernameID.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             labelUsernameID.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelUsernameID.ForeColor = Color.DimGray;
-            labelUsernameID.Location = new Point(242, 472);
-            labelUsernameID.Margin = new Padding(6, 0, 6, 0);
+            labelUsernameID.Location = new Point(114, 230);
             labelUsernameID.Name = "labelUsernameID";
-            labelUsernameID.Size = new Size(282, 47);
+            labelUsernameID.Size = new Size(102, 23);
             labelUsernameID.TabIndex = 2;
             labelUsernameID.Text = "@username · ID";
             labelUsernameID.TextAlign = ContentAlignment.TopCenter;
@@ -154,10 +148,9 @@
             // 
             labelNameAge.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             labelNameAge.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelNameAge.Location = new Point(255, 398);
-            labelNameAge.Margin = new Padding(6, 0, 6, 0);
+            labelNameAge.Location = new Point(120, 194);
             labelNameAge.Name = "labelNameAge";
-            labelNameAge.Size = new Size(248, 57);
+            labelNameAge.Size = new Size(86, 28);
             labelNameAge.TabIndex = 1;
             labelNameAge.Text = "Name, Age";
             labelNameAge.TextAlign = ContentAlignment.TopCenter;
@@ -168,10 +161,9 @@
             pictureBoxProfilePicture.BackColor = Color.White;
             pictureBoxProfilePicture.BackgroundImage = Properties.Resources.User_Details__Profile;
             pictureBoxProfilePicture.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBoxProfilePicture.Location = new Point(213, 64);
-            pictureBoxProfilePicture.Margin = new Padding(6, 6, 6, 6);
+            pictureBoxProfilePicture.Location = new Point(85, 31);
             pictureBoxProfilePicture.Name = "pictureBoxProfilePicture";
-            pictureBoxProfilePicture.Size = new Size(319, 308);
+            pictureBoxProfilePicture.Size = new Size(150, 150);
             pictureBoxProfilePicture.SizeMode = PictureBoxSizeMode.Zoom;
             pictureBoxProfilePicture.TabIndex = 0;
             pictureBoxProfilePicture.TabStop = false;
@@ -187,10 +179,10 @@
             panelAbout.Controls.Add(labelInterests);
             panelAbout.Controls.Add(labelInterestsTitle);
             panelAbout.Dock = DockStyle.Fill;
-            panelAbout.Location = new Point(862, 20);
-            panelAbout.Margin = new Padding(21, 20, 21, 20);
+            panelAbout.Location = new Point(375, 10);
+            panelAbout.Margin = new Padding(10, 10, 10, 10);
             panelAbout.Name = "panelAbout";
-            panelAbout.Size = new Size(1172, 1422);
+            panelAbout.Size = new Size(505, 405);
             panelAbout.TabIndex = 1;
             // 
             // panelActivityChart
@@ -198,10 +190,9 @@
             panelActivityChart.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             panelActivityChart.BackColor = Color.FromArgb(251, 234, 240);
             panelActivityChart.Controls.Add(labelActivityTitle);
-            panelActivityChart.Location = new Point(42, 890);
-            panelActivityChart.Margin = new Padding(6, 6, 6, 6);
+            panelActivityChart.Location = new Point(20, 434);
             panelActivityChart.Name = "panelActivityChart";
-            panelActivityChart.Size = new Size(1091, 497);
+            panelActivityChart.Size = new Size(466, 0);
             panelActivityChart.TabIndex = 6;
             panelActivityChart.Paint += panelActivityChart_Paint;
             panelActivityChart.Resize += panelActivityChart_Resize;
@@ -210,10 +201,9 @@
             // 
             labelActivityTitle.AutoSize = true;
             labelActivityTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelActivityTitle.Location = new Point(19, 18);
-            labelActivityTitle.Margin = new Padding(6, 0, 6, 0);
+            labelActivityTitle.Location = new Point(9, 9);
             labelActivityTitle.Name = "labelActivityTitle";
-            labelActivityTitle.Size = new Size(524, 46);
+            labelActivityTitle.Size = new Size(263, 23);
             labelActivityTitle.TabIndex = 0;
             labelActivityTitle.Text = "Messages sent in the last 7 days";
             // 
@@ -221,10 +211,9 @@
             // 
             flowLayoutPanelPhotos.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             flowLayoutPanelPhotos.AutoScroll = true;
-            flowLayoutPanelPhotos.Location = new Point(42, 648);
-            flowLayoutPanelPhotos.Margin = new Padding(6, 6, 6, 6);
+            flowLayoutPanelPhotos.Location = new Point(20, 316);
             flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
-            flowLayoutPanelPhotos.Size = new Size(1091, 209);
+            flowLayoutPanelPhotos.Size = new Size(466, 102);
             flowLayoutPanelPhotos.TabIndex = 5;
             flowLayoutPanelPhotos.WrapContents = false;
             // 
@@ -232,20 +221,18 @@
             // 
             labelPhotosTitle.AutoSize = true;
             labelPhotosTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelPhotosTitle.Location = new Point(42, 570);
-            labelPhotosTitle.Margin = new Padding(6, 0, 6, 0);
+            labelPhotosTitle.Location = new Point(20, 278);
             labelPhotosTitle.Name = "labelPhotosTitle";
-            labelPhotosTitle.Size = new Size(131, 46);
+            labelPhotosTitle.Size = new Size(64, 23);
             labelPhotosTitle.TabIndex = 4;
             labelPhotosTitle.Text = "Photos";
             // 
             // labelBio
             // 
             labelBio.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelBio.Location = new Point(42, 369);
-            labelBio.Margin = new Padding(6, 0, 6, 0);
+            labelBio.Location = new Point(20, 180);
             labelBio.Name = "labelBio";
-            labelBio.Size = new Size(1092, 154);
+            labelBio.Size = new Size(514, 75);
             labelBio.TabIndex = 3;
             labelBio.Text = "Bio here";
             // 
@@ -254,10 +241,9 @@
             labelBioTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             labelBioTitle.AutoSize = true;
             labelBioTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelBioTitle.Location = new Point(42, 287);
-            labelBioTitle.Margin = new Padding(6, 0, 6, 0);
+            labelBioTitle.Location = new Point(20, 140);
             labelBioTitle.Name = "labelBioTitle";
-            labelBioTitle.Size = new Size(73, 46);
+            labelBioTitle.Size = new Size(36, 23);
             labelBioTitle.TabIndex = 2;
             labelBioTitle.Text = "Bio";
             // 
@@ -265,10 +251,9 @@
             // 
             labelInterests.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             labelInterests.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelInterests.Location = new Point(42, 111);
-            labelInterests.Margin = new Padding(6, 0, 6, 0);
+            labelInterests.Location = new Point(20, 54);
             labelInterests.Name = "labelInterests";
-            labelInterests.Size = new Size(1091, 154);
+            labelInterests.Size = new Size(466, 75);
             labelInterests.TabIndex = 1;
             labelInterests.Text = "Interests here";
             // 
@@ -276,22 +261,20 @@
             // 
             labelInterestsTitle.AutoSize = true;
             labelInterestsTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelInterestsTitle.Location = new Point(42, 41);
-            labelInterestsTitle.Margin = new Padding(6, 0, 6, 0);
+            labelInterestsTitle.Location = new Point(20, 20);
             labelInterestsTitle.Name = "labelInterestsTitle";
-            labelInterestsTitle.Size = new Size(158, 46);
+            labelInterestsTitle.Size = new Size(78, 23);
             labelInterestsTitle.TabIndex = 0;
             labelInterestsTitle.Text = "Interests";
             // 
             // UserDetailsForm
             // 
-            AutoScaleDimensions = new SizeF(17F, 41F);
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.Beige;
-            ClientSize = new Size(2087, 1646);
+            ClientSize = new Size(905, 515);
             Controls.Add(tableLayoutPanelDetails);
             Controls.Add(panelHeader);
-            Margin = new Padding(6, 6, 6, 6);
             Name = "UserDetailsForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "User Details - DateConnect";
