@@ -57,3 +57,14 @@ CREATE TABLE Messages (
 	CONSTRAINT FK_Messages_Sender FOREIGN KEY (SenderID) REFERENCES UserAccounts(UserID),
 	CONSTRAINT FK_Messages_Receiver FOREIGN KEY (ReceiverID) REFERENCES UserAccounts(UserID)
 );
+
+IF OBJECT_ID('dbo.ChatbotMessages', 'U') IS NULL
+CREATE TABLE ChatbotMessages (
+	ChatbotMessageID INT IDENTITY(1,1) PRIMARY KEY,
+	MessageText NVARCHAR(MAX) NOT NULL,
+	MessageType VARCHAR(10) NOT NULL,
+	AnswerSource NVARCHAR(50) NOT NULL DEFAULT '',
+	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	CONSTRAINT FK_ChatbotMessages_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
