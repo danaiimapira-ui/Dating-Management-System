@@ -602,5 +602,20 @@ namespace DateConnect
 
             tableLayoutPanelCharts.Height = Math.Max(620, spaceLeft);
         }
+
+        private void buttonManageUsers_Click(object sender, EventArgs e)
+        {
+            ManageUsersForm manageUsersForm = new ManageUsersForm();
+            manageUsersForm.ShowDialog(this);
+
+            LoadStatisticCards();
+
+            labelTreeHeight.Text = manageUsersForm.TreeHeight.ToString();
+
+            if (manageUsersForm.LastSearchTime != "–")
+            {
+                labelLastSearch.Text = manageUsersForm.LastSearchTime;
+            }
+        }
     }
 }

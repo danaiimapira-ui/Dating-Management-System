@@ -160,6 +160,9 @@
   <data name="heart_divider1" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\heart_divider1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="ManageUserHeart" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ManageUserHeart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="delete_bin_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\delete_bin_icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
@@ -214,7 +217,7 @@
   <data name="heart_balloon1" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\heart_balloon1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="ManageUserHeart" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\ManageUserHeart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  <data name="User_Details _Profile" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\User_Details _Profile.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
 </root>

@@ -126,6 +126,7 @@
             buttonManageUsers.TabIndex = 2;
             buttonManageUsers.Text = "Manage Users";
             buttonManageUsers.UseVisualStyleBackColor = false;
+            buttonManageUsers.Click += buttonManageUsers_Click;
             // 
             // labelAdminTitle
             // 
