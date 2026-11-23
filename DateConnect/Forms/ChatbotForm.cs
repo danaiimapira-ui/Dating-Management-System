@@ -357,12 +357,20 @@ namespace DateConnect
 
                         using (JsonDocument document = JsonDocument.Parse(responseText))
                         {
-                            string answer = document.RootElement
+                            JsonElement parts = document.RootElement
                                 .GetProperty("candidates")[0]
                                 .GetProperty("content")
-                                .GetProperty("parts")[0]
-                                .GetProperty("text")
-                                .GetString() ?? "";
+                                .GetProperty("parts");
+
+                            string answer = "";
+
+                            foreach (JsonElement part in parts.EnumerateArray())
+                            {
+                                if (part.TryGetProperty("text", out JsonElement textElement))
+                                {
+                                    answer += textElement.GetString();
+                                }
+                            }
 
                             return answer.Replace("**", "").Trim();
                         }
