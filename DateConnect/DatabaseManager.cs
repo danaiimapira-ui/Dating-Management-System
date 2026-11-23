@@ -3,7 +3,7 @@ using Microsoft.Data.SqlClient;
 using System.Collections.Generic;
 using System.Data;
 
-namespace DateConnect.Database
+namespace DateConnect
 {
     public class DatabaseManager
     {
@@ -83,10 +83,10 @@ namespace DateConnect.Database
                     SELECT ProfileID, Name, Age, Gender, Location, Interests, MinPreferredAge, MaxPreferredAge
                     FROM dbo.Profiles
                     WHERE UserID <> @FromUserID
-                        AND ProfileID NOT IN (
-                            SELECT TargetProfileID
-                            FROM dbo.ProfileDecisions
-                            WHERE FromUserID = @FromUserID
+                        AND UserID NOT IN (
+                            SELECT TargetUserID
+                            FROM dbo.MatchActions
+                            WHERE UserID = @FromUserID
                         )
                         AND Age >= (
                             SELECT MinPreferredAge
@@ -131,32 +131,7 @@ namespace DateConnect.Database
             return profiles;
         }
 
-        // Saves a user's like or dislike decision for another profile
-        public void SaveDecision(int fromUserID, int targetProfileID, string choice)
-        {
-            using (SqlConnection connection = GetConnection())
-            {
-                connection.Open();
-
-                string query = @"
-                        INSERT INTO dbo.ProfileDecisions
-                            (FromUserID, TargetProfileID, Choice)
-                        VALUES
-                            (@FromUserID, @TargetProfileID, @Choice);";
-                using (SqlCommand command = new SqlCommand(query, connection))
-                {
-                    command.Parameters.AddWithValue("@FromUserID", fromUserID);
-                    command.Parameters.AddWithValue("@TargetProfileID", targetProfileID);
-                    command.Parameters.AddWithValue("@Choice", choice);
-
-                    command.ExecuteNonQuery();
-                }
-
-            }
-        }
-
-        // Checks whether a user has already made a decision about a profile
-        public bool HasDecision(int fromUserID, int targetProfileID)
+        public bool HasDecision(int fromUserID, int targetUserID)
         {
             using (SqlConnection connection = GetConnection())
             {
@@ -164,13 +139,14 @@ namespace DateConnect.Database
 
                 string query = @"
                     SELECT COUNT(*)
-                    FROM dbo.ProfileDecisions
-                    WHERE FromUserID = @FromUserID AND TargetProfileID = @TargetProfileID;";
+                    FROM dbo.MatchActions
+                    WHERE UserID = @FromUserID
+                    AND TargetUserID = @TargetUserID;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@FromUserID", fromUserID);
-                    command.Parameters.AddWithValue("@TargetProfileID", targetProfileID);
+                    command.Parameters.AddWithValue("@TargetUserID", targetUserID);
 
                     int count = Convert.ToInt32(command.ExecuteScalar());
                     return count > 0;
