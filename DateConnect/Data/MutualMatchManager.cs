@@ -55,8 +55,8 @@ namespace DateConnect.Data
                     Age = reader.GetInt32(2),
                     Gender = reader.GetString(3),
                     Location = reader.GetString(4),
-                    Interests = reader.GetString(5),
-                    Bio = reader.GetString(6),
+                    Interests = reader.IsDBNull(5) ? "" : reader.GetString(5),
+                    Bio = reader.IsDBNull(6) ? "" : reader.GetString(6),
                     ProfilePicture = reader.IsDBNull(7)? null : GetProfilePicture((byte[])reader[7]),
                     MinPreferredAge = reader.GetInt32(8),
                     MaxPreferredAge = reader.GetInt32(9),
@@ -75,6 +75,67 @@ namespace DateConnect.Data
                     return new Bitmap(image);
                 }
             }
+        }
+
+        public void Unmatch(int currentProfileID, int matchedProfileID)
+        {
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+
+                using SqlTransaction transaction = connection.BeginTransaction();
+
+                try
+                {
+                    int currentUserID;
+                    int matchedUserID;
+
+                    string getUserIDs = @"
+                        SELECT UserID
+                        FROM dbo.Profiles
+                        WHERE ProfileID = @ProfileID";
+
+                    using (SqlCommand command = new SqlCommand(getUserIDs, connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@ProfileID", currentProfileID);
+                        currentUserID = (int)command.ExecuteScalar()!;
+
+                        command.Parameters["@ProfileID"].Value = matchedProfileID;
+                        matchedUserID = (int)command.ExecuteScalar()!;
+                    }
+
+                    string deleteMatches = @"
+                        DELETE FROM dbo.Matches
+                        WHERE (Profile1ID = @CurrentID AND Profile2ID = @MatchedID)
+                        OR (Profile1ID = @MatchedID AND Profile2ID = @CurrentID)";
+
+                    using (SqlCommand command = new SqlCommand(deleteMatches, connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@CurrentID", currentProfileID);
+                        command.Parameters.AddWithValue("@MatchedID", matchedProfileID);
+                        command.ExecuteNonQuery();
+                    }
+
+                    string deleteActions = @"
+                        DELETE FROM dbo.MatchActions
+                        WHERE (UserID = @CurrentUserID AND TargetUserID = @MatchedUserID)
+                        OR (UserID = @MatchedUserID AND TargetUserID = @CurrentUserID)";
+
+                    using (SqlCommand command = new SqlCommand(deleteActions, connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@CurrentUserID", currentUserID);
+                        command.Parameters.AddWithValue("@MatchedUserID", matchedUserID);
+                        command.ExecuteNonQuery();
+                    }
+
+                    transaction.Commit();
+                }
+                catch
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }    
         }
     }
 }

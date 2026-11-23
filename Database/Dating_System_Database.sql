@@ -9,6 +9,17 @@ CREATE TABLE UserAccounts (
 	Password VARCHAR(255) NOT NULL
 );
 
+IF COL_LENGTH('dbo.UserAccounts', 'Role') IS NULL
+ALTER TABLE UserAccounts
+ADD Role VARCHAR(10) NOT NULL
+	CONSTRAINT DF_UserAccounts_Role DEFAULT 'User' WITH VALUES;
+
+IF COL_LENGTH('dbo.UserAccounts', 'RegisteredAt') IS NULL
+ALTER TABLE UserAccounts
+ADD RegisteredAt DATETIME NOT NULL
+	CONSTRAINT DF_UserAccounts_RegisteredAt DEFAULT GETDATE() WITH VALUES;
+GO
+
 IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
 CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
@@ -46,5 +57,29 @@ CREATE TABLE Matches (
 
 	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
 	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
+);
+
+IF OBJECT_ID('dbo.Messages', 'U') IS NULL
+CREATE TABLE Messages (
+	MessageID INT IDENTITY(1,1) PRIMARY KEY,
+	MessageText NVARCHAR(500) NOT NULL,
+	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
+	IsRead BIT NOT NULL DEFAULT 0,
+	SenderID INT NOT NULL,
+	ReceiverID INT NOT NULL,
+	CONSTRAINT FK_Messages_Sender FOREIGN KEY (SenderID) REFERENCES UserAccounts(UserID),
+	CONSTRAINT FK_Messages_Receiver FOREIGN KEY (ReceiverID) REFERENCES UserAccounts(UserID)
+);
+
+IF OBJECT_ID('dbo.MatchActions', 'U') IS NULL
+CREATE TABLE MatchActions (
+	ActionID INT IDENTITY(1,1) PRIMARY KEY,
+	Action VARCHAR(7) NOT NULL CHECK (Action IN ('LIKE', 'DISLIKE')),
+	ActionAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	TargetUserID INT NOT NULL,
+	CONSTRAINT UQ_MatchActions UNIQUE (UserID, TargetUserID),
+	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+	CONSTRAINT FK_MatchActions_TargetUserAccounts FOREIGN KEY (TargetUserID) REFERENCES UserAccounts(UserID)
 );
 

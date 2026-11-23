@@ -14,18 +14,19 @@ namespace DateConnect
             InitializeComponent();
             this.loginForm = loginForm;
 
-            // When the user types in any field, hide the old error message
-            textBoxName.TextChanged += ClearErrorMessage;
-            textBoxUsername.TextChanged += ClearErrorMessage;
-            textBoxPassword.TextChanged += ClearErrorMessage;
-            textBoxConfirmPassword.TextChanged += ClearErrorMessage;
-            textBoxEmail.TextChanged += ClearErrorMessage;
-            textBoxAge.TextChanged += ClearErrorMessage;
-            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
-            textBoxLocation.TextChanged += ClearErrorMessage;
+            textBoxName.TextChanged += RegisterField_Changed;
+            textBoxUsername.TextChanged += RegisterField_Changed;
+            textBoxPassword.TextChanged += RegisterField_Changed;
+            textBoxConfirmPassword.TextChanged += RegisterField_Changed;
+            textBoxEmail.TextChanged += RegisterField_Changed;
+            textBoxAge.TextChanged += RegisterField_Changed;
+            comboBoxGender.TextChanged += RegisterField_Changed;
+            textBoxLocation.TextChanged += RegisterField_Changed;
         }
 
         private LoginForm loginForm;
+        private Color errorColour = Color.FromArgb(253, 226, 226);
+        private bool isClearingForm = false;
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -50,12 +51,16 @@ namespace DateConnect
             if (name.Length < 2 || name.Length > 100)
             {
                 labelMessage.Text = "Name must contain 2 to 100 characters.";
+                textBoxName.BackColor = errorColour;  
+                textBoxName.Focus();                   
                 return;
             }
 
             if (username.Length < 3 || username.Length > 100)
             {
                 labelMessage.Text = "Username must contain 3 to 100 characters.";
+                textBoxUsername.BackColor = errorColour;
+                textBoxUsername.Focus();
                 return;
             }
 
@@ -65,7 +70,9 @@ namespace DateConnect
                 !password.Any(char.IsDigit) ||
                 !password.Any(character => !char.IsLetterOrDigit(character)))
             {
-                labelMessage.Text = "Password must be at least 6 characters and contain an uppercase letter, a lowercase letter, a number, and a special character.";
+                labelMessage.Text = GetPasswordError(password);   
+                textBoxPassword.BackColor = errorColour;          
+                textBoxPassword.Focus();                          
                 return;
             }
 
@@ -74,6 +81,8 @@ namespace DateConnect
                 !location.Any(char.IsLetter))
             {
                 labelMessage.Text = "Location must contain 2 to 100 characters and at least one letter.";
+                textBoxLocation.BackColor = errorColour;
+                textBoxLocation.Focus();
                 return;
             }
 
@@ -81,18 +90,24 @@ namespace DateConnect
             if (password != confirmPassword)
             {
                 labelMessage.Text = "Passwords do not match.";
+                textBoxConfirmPassword.BackColor = errorColour;   
+                textBoxConfirmPassword.Focus();
                 return;
             }
 
             if (!int.TryParse(ageText, out int age) || age < 18 || age > 100)
             {
                 labelMessage.Text = "Please enter a valid age between 18 and 100.";
+                textBoxAge.BackColor = errorColour;   
+                textBoxAge.Focus();
                 return;
             }
 
             if (!email.Contains("@") || !email.Contains("."))
             {
                 labelMessage.Text = "Please enter a valid email address.";
+                textBoxEmail.BackColor = errorColour;  
+                textBoxEmail.Focus();
                 return;
             }
 
@@ -118,6 +133,7 @@ namespace DateConnect
                         if (usernameCount > 0)
                         {
                             labelMessage.Text = "Username already exists.";
+                            textBoxUsername.BackColor = errorColour;
                             return;
                         }
                     }
@@ -136,6 +152,7 @@ namespace DateConnect
                         if (emailCount > 0)
                         {
                             labelMessage.Text = "Email already exists.";
+                            textBoxEmail.BackColor = errorColour;
                             return;
                         }
                     }
@@ -189,9 +206,8 @@ namespace DateConnect
                             }
 
                             transaction.Commit();
-
+                            isClearingForm = true;
                             textBoxName.Clear();
-
                             textBoxName.Clear();
                             textBoxUsername.Clear();
                             textBoxPassword.Clear();
@@ -201,6 +217,7 @@ namespace DateConnect
                             comboBoxGender.SelectedIndex = -1;
                             comboBoxGender.Text = "";
                             textBoxLocation.Clear();
+                            isClearingForm = false;
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
@@ -302,9 +319,147 @@ namespace DateConnect
 
         }
 
-        private void ClearErrorMessage(object sender, EventArgs e)
+        // Runs every time the user types in a field (real-time validation)
+        private void RegisterField_Changed(object? sender, EventArgs e)
         {
-            labelMessage.Text = "";
+            if (isClearingForm)
+            {
+                return;
+            }
+
+            Control? field = sender as Control;
+
+            if (field == null)
+            {
+                return;
+            }
+
+            string error = GetFieldError(field);
+
+            if (error == "")
+            {
+                field.BackColor = Color.White;
+                labelMessage.Text = "";
+            }
+            else
+            {
+                field.BackColor = errorColour;
+                labelMessage.Text = error;
+            }
+
+            // If the password changes, check the confirm box again
+            if (field == textBoxPassword && textBoxConfirmPassword.Text != "")
+            {
+                if (GetFieldError(textBoxConfirmPassword) == "")
+                {
+                    textBoxConfirmPassword.BackColor = Color.White;
+                }
+                else
+                {
+                    textBoxConfirmPassword.BackColor = errorColour;
+                }
+            }
+        }
+
+        // Returns "" if the field is correct, otherwise the same message as the Register button
+        private string GetFieldError(Control field)
+        {
+            string text = field.Text.Trim();
+
+            if (field == textBoxName)
+            {
+                if (text.Length < 2 || text.Length > 100)
+                {
+                    return "Name must contain 2 to 100 characters.";
+                }
+            }
+            else if (field == textBoxUsername)
+            {
+                if (text.Length < 3 || text.Length > 100)
+                {
+                    return "Username must contain 3 to 100 characters.";
+                }
+            }
+            else if (field == textBoxPassword)
+            {
+                return GetPasswordError(textBoxPassword.Text);
+            }
+            else if (field == textBoxConfirmPassword)
+            {
+                if (textBoxConfirmPassword.Text != textBoxPassword.Text)
+                {
+                    return "Passwords do not match.";
+                }
+            }
+            else if (field == textBoxEmail)
+            {
+                if (!text.Contains("@") || !text.Contains("."))
+                {
+                    return "Please enter a valid email address.";
+                }
+            }
+            else if (field == textBoxAge)
+            {
+                if (!int.TryParse(text, out int age) || age < 18 || age > 100)
+                {
+                    return "Please enter a valid age between 18 and 100.";
+                }
+            }
+            else if (field == comboBoxGender)
+            {
+                if (text == "")
+                {
+                    return "Please choose your gender.";
+                }
+            }
+            else if (field == textBoxLocation)
+            {
+                if (text.Length < 2 || text.Length > 100 || !text.Any(char.IsLetter))
+                {
+                    return "Location must contain 2 to 100 characters and at least one letter.";
+                }
+            }
+
+            return "";
+        }
+
+        // Password rules (the same as in Change Password).
+        // Returns "" if valid, otherwise lists only what is still missing.
+        private string GetPasswordError(string password)
+        {
+            List<string> missing = new List<string>();
+
+            if (password.Length < 6)
+            {
+                missing.Add("at least 6 characters");
+            }
+
+            if (!password.Any(char.IsUpper))
+            {
+                missing.Add("an uppercase letter");
+            }
+
+            if (!password.Any(char.IsLower))
+            {
+                missing.Add("a lowercase letter");
+            }
+
+            if (!password.Any(char.IsDigit))
+            {
+                missing.Add("a number");
+            }
+
+            if (!password.Any(character => !char.IsLetterOrDigit(character)))
+            {
+                missing.Add("a special character");
+            }
+
+            if (missing.Count == 0)
+            {
+                return "";
+            }
+
+            return "Password still needs: " + string.Join(", ", missing) + ".";
         }
     }
 }

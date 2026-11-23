@@ -48,7 +48,7 @@
             // buttonLogout
             // 
             buttonLogout.Location = new Point(1007, 20);
-            buttonLogout.Margin = new Padding(2);
+            buttonLogout.Margin = new Padding(2, 2, 2, 2);
             buttonLogout.Name = "buttonLogout";
             buttonLogout.Size = new Size(187, 57);
             buttonLogout.TabIndex = 1;
@@ -60,7 +60,7 @@
             // 
             buttonMyProfile.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonMyProfile.Location = new Point(1012, 96);
-            buttonMyProfile.Margin = new Padding(6);
+            buttonMyProfile.Margin = new Padding(6, 6, 6, 6);
             buttonMyProfile.Name = "buttonMyProfile";
             buttonMyProfile.Size = new Size(200, 59);
             buttonMyProfile.TabIndex = 2;
@@ -70,9 +70,10 @@
             // 
             // buttonMutualMatches
             // 
-            buttonMutualMatches.Location = new Point(908, 216);
+            buttonMutualMatches.Location = new Point(910, 340);
+            buttonMutualMatches.Margin = new Padding(6, 6, 6, 6);
             buttonMutualMatches.Name = "buttonMutualMatches";
-            buttonMutualMatches.Size = new Size(301, 54);
+            buttonMutualMatches.Size = new Size(302, 79);
             buttonMutualMatches.TabIndex = 3;
             buttonMutualMatches.Text = "My mutual matches";
             buttonMutualMatches.UseVisualStyleBackColor = true;
@@ -82,12 +83,12 @@
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1216, 789);
+            ClientSize = new Size(2584, 1617);
             Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
-            Margin = new Padding(2);
+            Margin = new Padding(2, 2, 2, 2);
             Name = "MainForm";
             Text = "MainForm";
             Load += MainForm_Load;
