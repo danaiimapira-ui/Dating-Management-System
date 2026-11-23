@@ -4,9 +4,9 @@ namespace DateConnect.Models
 {
     public class LikeDislikeDecision 
     {
-        public int FromUserID { get; set; }
-        public int TargetProfileID { get; set; }
-        public string Choice { get; set; } = ""; // "like" or "dislike"
-        public DateTime DecisionDate { get; set; } = DateTime.Now;
+        public int UserID { get; set; }
+        public int TargetUserID { get; set; }
+        public string Action { get; set; } = ""; // "like" or "dislike"
+        public DateTime ActionAt { get; set; }
     }
 }

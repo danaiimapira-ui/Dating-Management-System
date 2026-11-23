@@ -63,7 +63,7 @@
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Location = new Point(0, 0);
             panelHeader.Name = "panelHeader";
-            panelHeader.Size = new Size(982, 90);
+            panelHeader.Size = new Size(905, 90);
             panelHeader.TabIndex = 0;
             // 
             // buttonClose
@@ -72,7 +72,7 @@
             buttonClose.BackColor = Color.Moccasin;
             buttonClose.FlatStyle = FlatStyle.Flat;
             buttonClose.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonClose.Location = new Point(845, 31);
+            buttonClose.Location = new Point(768, 31);
             buttonClose.Name = "buttonClose";
             buttonClose.Size = new Size(94, 32);
             buttonClose.TabIndex = 1;
@@ -104,7 +104,7 @@
             tableLayoutPanelDetails.Padding = new Padding(15, 0, 15, 0);
             tableLayoutPanelDetails.RowCount = 1;
             tableLayoutPanelDetails.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanelDetails.Size = new Size(982, 713);
+            tableLayoutPanelDetails.Size = new Size(905, 425);
             tableLayoutPanelDetails.TabIndex = 1;
             // 
             // panelUserInfo
@@ -116,9 +116,9 @@
             panelUserInfo.Controls.Add(pictureBoxProfilePicture);
             panelUserInfo.Dock = DockStyle.Fill;
             panelUserInfo.Location = new Point(25, 10);
-            panelUserInfo.Margin = new Padding(10);
+            panelUserInfo.Margin = new Padding(10, 10, 10, 10);
             panelUserInfo.Name = "panelUserInfo";
-            panelUserInfo.Size = new Size(360, 693);
+            panelUserInfo.Size = new Size(330, 405);
             panelUserInfo.TabIndex = 0;
             // 
             // flowLayoutPanelDetails
@@ -128,7 +128,7 @@
             flowLayoutPanelDetails.FlowDirection = FlowDirection.TopDown;
             flowLayoutPanelDetails.Location = new Point(43, 278);
             flowLayoutPanelDetails.Name = "flowLayoutPanelDetails";
-            flowLayoutPanelDetails.Size = new Size(279, 374);
+            flowLayoutPanelDetails.Size = new Size(249, 86);
             flowLayoutPanelDetails.TabIndex = 3;
             flowLayoutPanelDetails.WrapContents = false;
             // 
@@ -139,7 +139,7 @@
             labelUsernameID.ForeColor = Color.DimGray;
             labelUsernameID.Location = new Point(114, 230);
             labelUsernameID.Name = "labelUsernameID";
-            labelUsernameID.Size = new Size(132, 23);
+            labelUsernameID.Size = new Size(102, 23);
             labelUsernameID.TabIndex = 2;
             labelUsernameID.Text = "@username · ID";
             labelUsernameID.TextAlign = ContentAlignment.TopCenter;
@@ -150,7 +150,7 @@
             labelNameAge.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelNameAge.Location = new Point(120, 194);
             labelNameAge.Name = "labelNameAge";
-            labelNameAge.Size = new Size(116, 28);
+            labelNameAge.Size = new Size(86, 28);
             labelNameAge.TabIndex = 1;
             labelNameAge.Text = "Name, Age";
             labelNameAge.TextAlign = ContentAlignment.TopCenter;
@@ -161,7 +161,7 @@
             pictureBoxProfilePicture.BackColor = Color.White;
             pictureBoxProfilePicture.BackgroundImage = Properties.Resources.User_Details__Profile;
             pictureBoxProfilePicture.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBoxProfilePicture.Location = new Point(100, 31);
+            pictureBoxProfilePicture.Location = new Point(85, 31);
             pictureBoxProfilePicture.Name = "pictureBoxProfilePicture";
             pictureBoxProfilePicture.Size = new Size(150, 150);
             pictureBoxProfilePicture.SizeMode = PictureBoxSizeMode.Zoom;
@@ -179,10 +179,10 @@
             panelAbout.Controls.Add(labelInterests);
             panelAbout.Controls.Add(labelInterestsTitle);
             panelAbout.Dock = DockStyle.Fill;
-            panelAbout.Location = new Point(405, 10);
-            panelAbout.Margin = new Padding(10);
+            panelAbout.Location = new Point(375, 10);
+            panelAbout.Margin = new Padding(10, 10, 10, 10);
             panelAbout.Name = "panelAbout";
-            panelAbout.Size = new Size(552, 693);
+            panelAbout.Size = new Size(505, 405);
             panelAbout.TabIndex = 1;
             // 
             // panelActivityChart
@@ -192,7 +192,7 @@
             panelActivityChart.Controls.Add(labelActivityTitle);
             panelActivityChart.Location = new Point(20, 434);
             panelActivityChart.Name = "panelActivityChart";
-            panelActivityChart.Size = new Size(514, 242);
+            panelActivityChart.Size = new Size(466, 0);
             panelActivityChart.TabIndex = 6;
             panelActivityChart.Paint += panelActivityChart_Paint;
             panelActivityChart.Resize += panelActivityChart_Resize;
@@ -213,7 +213,7 @@
             flowLayoutPanelPhotos.AutoScroll = true;
             flowLayoutPanelPhotos.Location = new Point(20, 316);
             flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
-            flowLayoutPanelPhotos.Size = new Size(514, 102);
+            flowLayoutPanelPhotos.Size = new Size(466, 102);
             flowLayoutPanelPhotos.TabIndex = 5;
             flowLayoutPanelPhotos.WrapContents = false;
             // 
@@ -253,7 +253,7 @@
             labelInterests.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelInterests.Location = new Point(20, 54);
             labelInterests.Name = "labelInterests";
-            labelInterests.Size = new Size(514, 75);
+            labelInterests.Size = new Size(466, 75);
             labelInterests.TabIndex = 1;
             labelInterests.Text = "Interests here";
             // 
@@ -272,7 +272,7 @@
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.Beige;
-            ClientSize = new Size(982, 803);
+            ClientSize = new Size(905, 515);
             Controls.Add(tableLayoutPanelDetails);
             Controls.Add(panelHeader);
             Name = "UserDetailsForm";
