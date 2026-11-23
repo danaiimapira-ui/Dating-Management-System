@@ -132,6 +132,17 @@ namespace DateConnect
                                     }
                                 }
 
+                                // Delete the user's messages 
+                                string deleteMessagesQuery =
+                                    "DELETE FROM Messages WHERE SenderID = @UserID OR ReceiverID = @UserID";
+
+                                using (SqlCommand messagesCommand =
+                                    new SqlCommand(deleteMessagesQuery, connection, transaction))
+                                {
+                                    messagesCommand.Parameters.AddWithValue("@UserID", userID);
+                                    messagesCommand.ExecuteNonQuery();
+                                }
+
                                 // Delete the user's profile 
                                 string deleteProfileQuery =
                                     "DELETE FROM Profiles WHERE UserID = @UserID";

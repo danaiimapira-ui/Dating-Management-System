@@ -14,7 +14,7 @@ namespace DateConnect.Data
             if (fromProfileID == toProfileID)
                 throw new ArgumentException("You cannot like your own profile.");
 
-            if (decision != "Like" && decision != "Dislike" && decision != "Skip")
+            if (decision != "LIKE" && decision != "DISLIKE")
                 throw new ArgumentException("Invalid decision.");
             
             using SqlConnection connection = new SqlConnection(connectionString);
@@ -26,42 +26,70 @@ namespace DateConnect.Data
 
             try
             {
+                int fromUserID;
+                int toUserID;
+
+                string getUserIDs = @"
+                    SELECT UserID
+                    FROM dbo.Profiles
+                    WHERE ProfileID = @ProfileID";
+
+                using (SqlCommand command = new SqlCommand(getUserIDs, connection, transaction))
+                {
+                    command.Parameters.AddWithValue("@ProfileID", fromProfileID);
+                    object? fromResult = command.ExecuteScalar();
+
+                    if (fromResult == null)
+                        throw new ArgumentException("The current profile does not exist.");
+
+                    fromUserID = Convert.ToInt32(fromResult);
+
+                    command.Parameters["@ProfileID"].Value = toProfileID;
+                    object? toResult = command.ExecuteScalar();
+
+                    if (toResult == null)
+                        throw new ArgumentException("The selected profile does not exist.");
+
+                    toUserID = Convert.ToInt32(toResult);
+                }
+
                 // Save a new decision or update an existing one
                 string saveDecision = @"
-                    If EXISTS (
-                        SELECT 1 FROM dbo.LikeDecisions 
-                        WHERE FromProfileID = @FromID AND ToProfileID = @ToID
+                     IF EXISTS (
+                        SELECT 1 FROM dbo.MatchActions
+                        WHERE UserID = @FromID AND TargetUserID = @ToID
                     )
-                    
-                        UPDATE dbo.LikeDecisions SET Decision = @Decision
-                        WHERE FROMProfileID = @FromID AND ToProfileID = @ToID
-                    
-                    ELSE 
-                        INSERT INTO dbo.LikeDecisions (FROMProfileID, ToProfileID, Decision)
+                        UPDATE dbo.MatchActions
+                        SET Action = @Decision, ActionAt = GETDATE()
+                        WHERE UserID = @FromID AND TargetUserID = @ToID
+                    ELSE
+                        INSERT INTO dbo.MatchActions (UserID, TargetUserID, Action)
                         VALUES (@FromID, @ToID, @Decision)";
 
 
                 using (SqlCommand command = new SqlCommand(saveDecision, connection, transaction))
                 {
-                    command.Parameters.AddWithValue("@FromID", fromProfileID);
-                    command.Parameters.AddWithValue("@ToID", toProfileID);
+                    command.Parameters.AddWithValue("@FromID", fromUserID);
+                    command.Parameters.AddWithValue("@ToID", toUserID);
                     command.Parameters.AddWithValue("@Decision", decision);
                     command.ExecuteNonQuery();
                 }
 
                 bool mutualMatch = false;
 
-                if (decision == "Like")
+                if (decision == "LIKE")
                 {
                     // Check whether the other user has also liked this profile
                     string checkQuery = @"
-                        SELECT COUNT(*) FROM dbo.LikeDecisions 
-                        WHERE FromProfileID = @ToID AND ToProfileID = @FromID AND Decision = 'Like'";
+                        SELECT COUNT(*) FROM dbo.MatchActions
+                        WHERE UserID = @ToID
+                        AND TargetUserID = @FromID
+                        AND Action = 'LIKE'";
 
                     using (SqlCommand checkCommand = new SqlCommand(checkQuery, connection, transaction))
                     {
-                        checkCommand.Parameters.AddWithValue("@FromID", fromProfileID);
-                        checkCommand.Parameters.AddWithValue("@ToID", toProfileID);
+                        checkCommand.Parameters.AddWithValue("@FromID", fromUserID);
+                        checkCommand.Parameters.AddWithValue("@ToID", toUserID);
 
                         mutualMatch = (int)checkCommand.ExecuteScalar()! > 0;
                     }
