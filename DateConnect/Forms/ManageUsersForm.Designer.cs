@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
             panelHeader = new Panel();
             pictureBoxManageUsers2 = new PictureBox();
@@ -45,9 +46,6 @@
             labelSearchResult = new Label();
             panelUsers = new Panel();
             dataGridViewUsers = new DataGridView();
-            panelRegistrationChart = new Panel();
-            panel1 = new Panel();
-            labelRegistrationChartTitle = new Label();
             panelHeader.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBoxManageUsers2).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pictureBoxManageUsers1).BeginInit();
@@ -55,8 +53,6 @@
             panelBottomBar.SuspendLayout();
             panelUsers.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewUsers).BeginInit();
-            panelRegistrationChart.SuspendLayout();
-            panel1.SuspendLayout();
             SuspendLayout();
             // 
             // panelHeader
@@ -147,6 +143,7 @@
             buttonShowAllUsers.TabIndex = 4;
             buttonShowAllUsers.Text = "Show all users";
             buttonShowAllUsers.UseVisualStyleBackColor = false;
+            buttonShowAllUsers.Click += buttonShowAllUsers_Click;
             // 
             // comboBoxSort
             // 
@@ -158,6 +155,7 @@
             comboBoxSort.Name = "comboBoxSort";
             comboBoxSort.Size = new Size(153, 31);
             comboBoxSort.TabIndex = 3;
+            comboBoxSort.SelectedIndexChanged += comboBoxSort_SelectedIndexChanged;
             // 
             // labelSortBy
             // 
@@ -181,6 +179,7 @@
             buttonSearch.TabIndex = 1;
             buttonSearch.Text = "Search";
             buttonSearch.UseVisualStyleBackColor = false;
+            buttonSearch.Click += buttonSearch_Click;
             // 
             // textBoxSearch
             // 
@@ -215,6 +214,7 @@
             buttonDeleteUser.TabIndex = 1;
             buttonDeleteUser.Text = "Delete selected user";
             buttonDeleteUser.UseVisualStyleBackColor = false;
+            buttonDeleteUser.Click += buttonDeleteUser_Click;
             // 
             // labelSearchResult
             // 
@@ -234,7 +234,7 @@
             panelUsers.Location = new Point(0, 215);
             panelUsers.Name = "panelUsers";
             panelUsers.Padding = new Padding(12, 10, 20, 10);
-            panelUsers.Size = new Size(662, 618);
+            panelUsers.Size = new Size(1182, 618);
             panelUsers.TabIndex = 4;
             // 
             // dataGridViewUsers
@@ -246,16 +246,24 @@
             dataGridViewUsers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dataGridViewUsers.BackgroundColor = Color.White;
             dataGridViewUsers.BorderStyle = BorderStyle.None;
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.FromArgb(225, 245, 238);
-            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
-            dataGridViewCellStyle2.ForeColor = Color.FromArgb(8, 80, 65);
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(255, 209, 220);
-            dataGridViewCellStyle2.SelectionForeColor = Color.Black;
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-            dataGridViewUsers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(255, 133, 166);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 10F);
+            dataGridViewCellStyle1.ForeColor = Color.White;
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(196, 47, 102);
+            dataGridViewCellStyle1.SelectionForeColor = Color.White;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewUsers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dataGridViewUsers.ColumnHeadersHeight = 36;
             dataGridViewUsers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9F);
+            dataGridViewCellStyle2.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(255, 190, 152);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(113, 43, 19);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewUsers.DefaultCellStyle = dataGridViewCellStyle2;
             dataGridViewUsers.Dock = DockStyle.Fill;
             dataGridViewUsers.EnableHeadersVisualStyles = false;
             dataGridViewUsers.Location = new Point(12, 10);
@@ -266,41 +274,9 @@
             dataGridViewUsers.RowHeadersWidth = 51;
             dataGridViewUsers.RowTemplate.Height = 30;
             dataGridViewUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dataGridViewUsers.Size = new Size(630, 598);
+            dataGridViewUsers.Size = new Size(1150, 598);
             dataGridViewUsers.TabIndex = 4;
-            // 
-            // panelRegistrationChart
-            // 
-            panelRegistrationChart.BackColor = Color.Transparent;
-            panelRegistrationChart.Controls.Add(panel1);
-            panelRegistrationChart.Dock = DockStyle.Right;
-            panelRegistrationChart.Location = new Point(662, 215);
-            panelRegistrationChart.Name = "panelRegistrationChart";
-            panelRegistrationChart.Padding = new Padding(0, 10, 20, 10);
-            panelRegistrationChart.Size = new Size(520, 618);
-            panelRegistrationChart.TabIndex = 5;
-            // 
-            // panel1
-            // 
-            panel1.AutoSize = true;
-            panel1.BackColor = Color.White;
-            panel1.Controls.Add(labelRegistrationChartTitle);
-            panel1.Dock = DockStyle.Fill;
-            panel1.Location = new Point(0, 10);
-            panel1.Margin = new Padding(10);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(500, 598);
-            panel1.TabIndex = 0;
-            // 
-            // labelRegistrationChartTitle
-            // 
-            labelRegistrationChartTitle.AutoSize = true;
-            labelRegistrationChartTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelRegistrationChartTitle.Location = new Point(15, 15);
-            labelRegistrationChartTitle.Name = "labelRegistrationChartTitle";
-            labelRegistrationChartTitle.Size = new Size(208, 23);
-            labelRegistrationChartTitle.TabIndex = 0;
-            labelRegistrationChartTitle.Text = "User registration growth";
+            dataGridViewUsers.CellDoubleClick += dataGridViewUsers_CellDoubleClick;
             // 
             // ManageUsersForm
             // 
@@ -309,7 +285,6 @@
             BackColor = Color.Beige;
             ClientSize = new Size(1182, 903);
             Controls.Add(panelUsers);
-            Controls.Add(panelRegistrationChart);
             Controls.Add(panelBottomBar);
             Controls.Add(panelSearchBar);
             Controls.Add(panelHeader);
@@ -326,10 +301,6 @@
             panelBottomBar.PerformLayout();
             panelUsers.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dataGridViewUsers).EndInit();
-            panelRegistrationChart.ResumeLayout(false);
-            panelRegistrationChart.PerformLayout();
-            panel1.ResumeLayout(false);
-            panel1.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -350,9 +321,6 @@
         private Label labelSearchResult;
         private Button buttonDeleteUser;
         private Panel panelUsers;
-        private Panel panelRegistrationChart;
         private DataGridView dataGridViewUsers;
-        private Panel panel1;
-        private Label labelRegistrationChartTitle;
     }
 }
