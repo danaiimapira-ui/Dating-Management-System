@@ -50,5 +50,11 @@ namespace DateConnect
                 messaging.ShowDialog(this);
             }
         }
+
+        private void buttonAskCupid_Click(object sender, EventArgs e)
+        {
+            ChatbotForm chatbotForm = new ChatbotForm(userID);
+            chatbotForm.ShowDialog(this);
+        }
     }
 }

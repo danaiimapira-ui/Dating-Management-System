@@ -32,6 +32,7 @@
             buttonLogout = new Button();
             buttonMyProfile = new Button();
             buttonMessage = new Button();
+            buttonAskCupid = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -48,7 +49,7 @@
             // buttonLogout
             // 
             buttonLogout.Location = new Point(474, 10);
-            buttonLogout.Margin = new Padding(1, 1, 1, 1);
+            buttonLogout.Margin = new Padding(1);
             buttonLogout.Name = "buttonLogout";
             buttonLogout.Size = new Size(88, 28);
             buttonLogout.TabIndex = 1;
@@ -78,16 +79,27 @@
             buttonMessage.UseVisualStyleBackColor = true;
             buttonMessage.Click += buttonMessage_Click;
             // 
+            // buttonAskCupid
+            // 
+            buttonAskCupid.Location = new Point(472, 121);
+            buttonAskCupid.Name = "buttonAskCupid";
+            buttonAskCupid.Size = new Size(94, 29);
+            buttonAskCupid.TabIndex = 4;
+            buttonAskCupid.Text = "Ask Cupid";
+            buttonAskCupid.UseVisualStyleBackColor = true;
+            buttonAskCupid.Click += buttonAskCupid_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(572, 385);
+            Controls.Add(buttonAskCupid);
             Controls.Add(buttonMessage);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
-            Margin = new Padding(1, 1, 1, 1);
+            Margin = new Padding(1);
             Name = "MainForm";
             Text = "MainForm";
             Load += MainForm_Load;
@@ -101,5 +113,6 @@
         private Button buttonLogout;
         private Button buttonMyProfile;
         private Button buttonMessage;
+        private Button buttonAskCupid;
     }
 }
