@@ -6,7 +6,6 @@ using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 using DateConnect.Models;
 using DateConnect.DataStructures;
 using System.Diagnostics;
@@ -45,14 +44,14 @@ namespace DateConnect
             dataGridViewUsers.Columns.Add("Location", "Location");
             dataGridViewUsers.Columns.Add("Joined", "Joined");
 
-            dataGridViewUsers.Columns["ProfileID"].FillWeight = 50;
-            dataGridViewUsers.Columns["Username"].FillWeight = 120;
-            dataGridViewUsers.Columns["Name"].FillWeight = 120;
-            dataGridViewUsers.Columns["Email"].FillWeight = 160;
-            dataGridViewUsers.Columns["Age"].FillWeight = 50;
-            dataGridViewUsers.Columns["Gender"].FillWeight = 80;
-            dataGridViewUsers.Columns["Location"].FillWeight = 120;
-            dataGridViewUsers.Columns["Joined"].FillWeight = 90;
+            dataGridViewUsers.Columns["ProfileID"]!.FillWeight = 50;
+            dataGridViewUsers.Columns["Username"]!.FillWeight = 120;
+            dataGridViewUsers.Columns["Name"]!.FillWeight = 120;
+            dataGridViewUsers.Columns["Email"]!.FillWeight = 160;
+            dataGridViewUsers.Columns["Age"]!.FillWeight = 50;
+            dataGridViewUsers.Columns["Gender"]!.FillWeight = 80;
+            dataGridViewUsers.Columns["Location"]!.FillWeight = 120;
+            dataGridViewUsers.Columns["Joined"]!.FillWeight = 90;
 
             foreach (DataGridViewColumn column in dataGridViewUsers.Columns)
             {

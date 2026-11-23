@@ -31,7 +31,8 @@
             labelWelcome = new Label();
             buttonLogout = new Button();
             buttonMyProfile = new Button();
-            buttonMessage = new Button();
+            buttonMutualMatches = new Button();
+            buttonMessaging = new Button();
             buttonAskCupid = new Button();
             SuspendLayout();
             // 
@@ -39,19 +40,19 @@
             // 
             labelWelcome.AutoSize = true;
             labelWelcome.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelWelcome.Location = new Point(222, 52);
-            labelWelcome.Margin = new Padding(1, 0, 1, 0);
+            labelWelcome.Location = new Point(472, 107);
+            labelWelcome.Margin = new Padding(2, 0, 2, 0);
             labelWelcome.Name = "labelWelcome";
-            labelWelcome.Size = new Size(122, 25);
+            labelWelcome.Size = new Size(237, 48);
             labelWelcome.TabIndex = 0;
             labelWelcome.Text = "DateConnect";
             // 
             // buttonLogout
             // 
-            buttonLogout.Location = new Point(474, 10);
-            buttonLogout.Margin = new Padding(1);
+            buttonLogout.Location = new Point(1007, 20);
+            buttonLogout.Margin = new Padding(2);
             buttonLogout.Name = "buttonLogout";
-            buttonLogout.Size = new Size(88, 28);
+            buttonLogout.Size = new Size(187, 57);
             buttonLogout.TabIndex = 1;
             buttonLogout.Text = "Logout";
             buttonLogout.UseVisualStyleBackColor = true;
@@ -60,46 +61,58 @@
             // buttonMyProfile
             // 
             buttonMyProfile.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonMyProfile.Location = new Point(476, 47);
+            buttonMyProfile.Location = new Point(1012, 96);
+            buttonMyProfile.Margin = new Padding(6);
             buttonMyProfile.Name = "buttonMyProfile";
-            buttonMyProfile.Size = new Size(94, 29);
+            buttonMyProfile.Size = new Size(200, 59);
             buttonMyProfile.TabIndex = 2;
             buttonMyProfile.Text = "My Profile";
             buttonMyProfile.UseVisualStyleBackColor = true;
             buttonMyProfile.Click += buttonMyProfile_Click;
             // 
-            // buttonMessage
+            // buttonMutualMatches
             // 
-            buttonMessage.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonMessage.Location = new Point(468, 82);
-            buttonMessage.Name = "buttonMessage";
-            buttonMessage.Size = new Size(94, 29);
-            buttonMessage.TabIndex = 3;
-            buttonMessage.Text = "Messages";
-            buttonMessage.UseVisualStyleBackColor = true;
-            buttonMessage.Click += buttonMessage_Click;
+            buttonMutualMatches.Location = new Point(910, 320);
+            buttonMutualMatches.Margin = new Padding(6);
+            buttonMutualMatches.Name = "buttonMutualMatches";
+            buttonMutualMatches.Size = new Size(302, 79);
+            buttonMutualMatches.TabIndex = 3;
+            buttonMutualMatches.Text = "My mutual matches";
+            buttonMutualMatches.UseVisualStyleBackColor = true;
+            buttonMutualMatches.Click += buttonMutualMatches_Click;
+            // 
+            // buttonMessaging
+            // 
+            buttonMessaging.Location = new Point(982, 208);
+            buttonMessaging.Name = "buttonMessaging";
+            buttonMessaging.Size = new Size(230, 58);
+            buttonMessaging.TabIndex = 4;
+            buttonMessaging.Text = "Messages";
+            buttonMessaging.UseVisualStyleBackColor = true;
+            buttonMessaging.Click += buttonMessaging_Click;
             // 
             // buttonAskCupid
             // 
-            buttonAskCupid.Location = new Point(472, 121);
+            buttonAskCupid.Location = new Point(982, 440);
             buttonAskCupid.Name = "buttonAskCupid";
-            buttonAskCupid.Size = new Size(94, 29);
-            buttonAskCupid.TabIndex = 4;
+            buttonAskCupid.Size = new Size(230, 58);
+            buttonAskCupid.TabIndex = 5;
             buttonAskCupid.Text = "Ask Cupid";
             buttonAskCupid.UseVisualStyleBackColor = true;
             buttonAskCupid.Click += buttonAskCupid_Click;
             // 
             // MainForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(572, 385);
+            ClientSize = new Size(2584, 1617);
             Controls.Add(buttonAskCupid);
-            Controls.Add(buttonMessage);
+            Controls.Add(buttonMessaging);
+            Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
-            Margin = new Padding(1);
+            Margin = new Padding(2);
             Name = "MainForm";
             Text = "MainForm";
             Load += MainForm_Load;
@@ -112,7 +125,8 @@
         private Label labelWelcome;
         private Button buttonLogout;
         private Button buttonMyProfile;
-        private Button buttonMessage;
+        private Button buttonMutualMatches;
+        private Button buttonMessaging;
         private Button buttonAskCupid;
     }
 }
