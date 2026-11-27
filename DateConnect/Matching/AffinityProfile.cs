@@ -35,8 +35,6 @@ namespace DateConnect.Matching
 
         /// Set of interest keys the user has liked or passed on, with weights.
         public StringHashTable Interests { get { return interests; } }
-
-        // Set of interest keys the user has liked or passed on, with weights.
         public StringHashTable Keywords { get { return keywords; } }
 
         /// Learns from a profile that the user liked or passed on. Liked profiles are weighted more heavily.

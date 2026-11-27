@@ -49,7 +49,6 @@ namespace DateConnect.Matching
             set { bio = value ?? ""; bioWords = null; }
         }
 
-        ///Set of interest keys, used for comparing and learning.
         public StringHashTable InterestSet
         {
             get { EnsureInterests(); return interestSet; }
