@@ -202,7 +202,7 @@
             // 
             textBoxLocation.BorderStyle = BorderStyle.FixedSingle;
             textBoxLocation.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBoxLocation.Location = new Point(789, 542);
+            textBoxLocation.Location = new Point(789, 538);
             textBoxLocation.Margin = new Padding(1);
             textBoxLocation.Name = "textBoxLocation";
             textBoxLocation.Size = new Size(206, 30);

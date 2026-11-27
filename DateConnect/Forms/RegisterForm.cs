@@ -4,24 +4,41 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
 using Microsoft.Data.SqlClient;
+using DateConnect.Database;
+using DateConnect.Matching;
 
 namespace DateConnect
 {
     public partial class RegisterForm : Form
     {
+        // Location search box (created in code, it takes the place of textBoxLocation)
+        private ComboBox comboBoxLocation = new ComboBox();
+
         public RegisterForm(LoginForm loginForm)
         {
             InitializeComponent();
             this.loginForm = loginForm;
 
-            textBoxName.TextChanged += RegisterField_Changed;
-            textBoxUsername.TextChanged += RegisterField_Changed;
-            textBoxPassword.TextChanged += RegisterField_Changed;
-            textBoxConfirmPassword.TextChanged += RegisterField_Changed;
-            textBoxEmail.TextChanged += RegisterField_Changed;
-            textBoxAge.TextChanged += RegisterField_Changed;
-            comboBoxGender.TextChanged += RegisterField_Changed;
-            textBoxLocation.TextChanged += RegisterField_Changed;
+            // Replace the old location text box with a search box: type a place, press Find, choose a result
+            Control locationParent = textBoxLocation.Parent ?? this;
+            comboBoxLocation.Location = textBoxLocation.Location;
+            comboBoxLocation.Width = textBoxLocation.Width;
+            comboBoxLocation.Font = textBoxLocation.Font;
+            comboBoxLocation.Anchor = textBoxLocation.Anchor;
+            comboBoxLocation.TabIndex = textBoxLocation.TabIndex;
+            textBoxLocation.Visible = false;
+            locationParent.Controls.Add(comboBoxLocation);
+            LocationHelpers.Attach(comboBoxLocation, LocationHelpers.CreateService());
+
+            // When the user types in any field, hide the old error message
+            textBoxName.TextChanged += ClearErrorMessage;
+            textBoxUsername.TextChanged += ClearErrorMessage;
+            textBoxPassword.TextChanged += ClearErrorMessage;
+            textBoxConfirmPassword.TextChanged += ClearErrorMessage;
+            textBoxEmail.TextChanged += ClearErrorMessage;
+            textBoxAge.TextChanged += ClearErrorMessage;
+            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
+            comboBoxLocation.SelectedIndexChanged += ClearErrorMessage;
         }
 
         private LoginForm loginForm;
@@ -37,12 +54,14 @@ namespace DateConnect
             string email = textBoxEmail.Text.Trim();
             string ageText = textBoxAge.Text.Trim();
             string gender = comboBoxGender.Text.Trim();
-            string location = textBoxLocation.Text.Trim();
-            
+
+            // The place the user chose from the search results (null if none was chosen)
+            PlaceResult place = LocationHelpers.GetSelected(comboBoxLocation);
+
 
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
-                gender == "" )
+                gender == "")
             {
                 labelMessage.Text = "Please fill in all required fields.";
                 return;
@@ -77,12 +96,9 @@ namespace DateConnect
             }
 
 
-            if (location.Length < 2 || location.Length > 100 ||
-                !location.Any(char.IsLetter))
+            if (place == null)
             {
-                labelMessage.Text = "Location must contain 2 to 100 characters and at least one letter.";
-                textBoxLocation.BackColor = errorColour;
-                textBoxLocation.Focus();
+                labelMessage.Text = "Please enter your location.";
                 return;
             }
 
@@ -183,8 +199,11 @@ namespace DateConnect
                                 userID = Convert.ToInt32(command.ExecuteScalar());
                             }
 
-                            query = @"INSERT INTO Profiles (Name, Age, Gender, Location, Interests, Bio, UserID) VALUES
-                                    (@Name, @Age, @Gender, @Location, @Interests, @Bio, @UserID);";
+                            // Save the chosen place in the Locations table (or reuse it) and get its ID
+                            int locationId = LocationHelpers.GetOrCreateLocationId(connection, place, transaction);
+
+                            query = @"INSERT INTO Profiles (Name, Age, Gender, Location, LocationID, Interests, Bio, UserID) VALUES
+                                    (@Name, @Age, @Gender, @Location, @LocationID, @Interests, @Bio, @UserID);";
 
                             using (SqlCommand command = new SqlCommand(query, connection, transaction))
                             {
@@ -194,7 +213,9 @@ namespace DateConnect
 
                                 command.Parameters.AddWithValue("@Gender", gender);
 
-                                command.Parameters.AddWithValue("@Location", location);
+                                command.Parameters.AddWithValue("@Location", place.Display);
+
+                                command.Parameters.AddWithValue("@LocationID", locationId);
 
                                 command.Parameters.AddWithValue("@Interests", "");
 
@@ -208,7 +229,6 @@ namespace DateConnect
                             transaction.Commit();
                             isClearingForm = true;
                             textBoxName.Clear();
-                            textBoxName.Clear();
                             textBoxUsername.Clear();
                             textBoxPassword.Clear();
                             textBoxConfirmPassword.Clear();
@@ -216,8 +236,8 @@ namespace DateConnect
                             textBoxAge.Clear();
                             comboBoxGender.SelectedIndex = -1;
                             comboBoxGender.Text = "";
-                            textBoxLocation.Clear();
-                            isClearingForm = false;
+                            comboBoxLocation.Items.Clear();
+                            comboBoxLocation.Text = "";
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch

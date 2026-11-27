@@ -2,6 +2,10 @@
 using Microsoft.Data.SqlClient;
 using System;
 using System.Windows.Forms;
+using System.Drawing;
+using Microsoft.Data.SqlClient;
+using DateConnect.Database;
+using DateConnect.Matching;
 
 namespace DateConnect
 {
@@ -16,6 +20,14 @@ namespace DateConnect
             this.loginForm = loginForm;
 
             labelWelcome.Text = "Welcome!";
+
+            Button buttonStartMatching = new Button();
+            buttonStartMatching.Text = "Start Matching";
+            buttonStartMatching.Size = new Size(140, 35);
+            buttonStartMatching.Location = new Point(20, 100);   // change if it overlaps another control
+            buttonStartMatching.Click += buttonStartMatching_Click;
+            Controls.Add(buttonStartMatching);
+            buttonStartMatching.BringToFront();
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -27,6 +39,30 @@ namespace DateConnect
             loginForm.Show();
             loginForm.ClearLoginFields();
             this.Close();
+        }
+
+        // Opens the matching test screen
+        private void buttonStartMatching_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // Reuse the connection string that DatabaseManager already uses
+                DatabaseManager db = new DatabaseManager();
+                string cs;
+                using (SqlConnection connection = db.GetConnection())
+                {
+                    cs = connection.ConnectionString;
+                }
+
+                using (MatchTestForm matchForm = new MatchTestForm(userID, new MatchRepository(cs)))
+                {
+                    matchForm.ShowDialog(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Unable to open matching: " + ex.Message);
+            }
         }
 
         // Open the profile of the logged-in user
