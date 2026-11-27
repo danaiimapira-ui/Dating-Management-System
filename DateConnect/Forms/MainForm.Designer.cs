@@ -31,6 +31,9 @@
             labelWelcome = new Label();
             buttonLogout = new Button();
             buttonMyProfile = new Button();
+            buttonMutualMatches = new Button();
+            buttonMessaging = new Button();
+            buttonAskCupid = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -67,11 +70,45 @@
             buttonMyProfile.UseVisualStyleBackColor = true;
             buttonMyProfile.Click += buttonMyProfile_Click;
             // 
+            // buttonMutualMatches
+            // 
+            buttonMutualMatches.Location = new Point(910, 320);
+            buttonMutualMatches.Margin = new Padding(6);
+            buttonMutualMatches.Name = "buttonMutualMatches";
+            buttonMutualMatches.Size = new Size(302, 79);
+            buttonMutualMatches.TabIndex = 3;
+            buttonMutualMatches.Text = "My mutual matches";
+            buttonMutualMatches.UseVisualStyleBackColor = true;
+            buttonMutualMatches.Click += buttonMutualMatches_Click;
+            // 
+            // buttonMessaging
+            // 
+            buttonMessaging.Location = new Point(982, 208);
+            buttonMessaging.Name = "buttonMessaging";
+            buttonMessaging.Size = new Size(230, 58);
+            buttonMessaging.TabIndex = 4;
+            buttonMessaging.Text = "Messages";
+            buttonMessaging.UseVisualStyleBackColor = true;
+            buttonMessaging.Click += buttonMessaging_Click;
+            // 
+            // buttonAskCupid
+            // 
+            buttonAskCupid.Location = new Point(982, 440);
+            buttonAskCupid.Name = "buttonAskCupid";
+            buttonAskCupid.Size = new Size(230, 58);
+            buttonAskCupid.TabIndex = 5;
+            buttonAskCupid.Text = "Ask Cupid";
+            buttonAskCupid.UseVisualStyleBackColor = true;
+            buttonAskCupid.Click += buttonAskCupid_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1216, 789);
+            ClientSize = new Size(2584, 1617);
+            Controls.Add(buttonAskCupid);
+            Controls.Add(buttonMessaging);
+            Controls.Add(buttonMutualMatches);
             Controls.Add(buttonMyProfile);
             Controls.Add(buttonLogout);
             Controls.Add(labelWelcome);
@@ -88,5 +125,8 @@
         private Label labelWelcome;
         private Button buttonLogout;
         private Button buttonMyProfile;
+        private Button buttonMutualMatches;
+        private Button buttonMessaging;
+        private Button buttonAskCupid;
     }
 }

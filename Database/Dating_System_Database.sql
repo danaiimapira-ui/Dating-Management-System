@@ -17,6 +17,16 @@ CREATE TABLE Locations (
 	Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
 	Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180)
 );
+IF COL_LENGTH('dbo.UserAccounts', 'Role') IS NULL
+ALTER TABLE UserAccounts
+ADD Role VARCHAR(10) NOT NULL
+	CONSTRAINT DF_UserAccounts_Role DEFAULT 'User' WITH VALUES;
+
+IF COL_LENGTH('dbo.UserAccounts', 'RegisteredAt') IS NULL
+ALTER TABLE UserAccounts
+ADD RegisteredAt DATETIME NOT NULL
+	CONSTRAINT DF_UserAccounts_RegisteredAt DEFAULT GETDATE() WITH VALUES;
+GO
 
 IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
 CREATE TABLE Profiles (
@@ -34,6 +44,7 @@ CREATE TABLE Profiles (
 	UserID INT NOT NULL UNIQUE,
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
 	CONSTRAINT FK_Profiles_Locations FOREIGN KEY (LocationID) REFERENCES Locations(LocationID)
+	CONSTRAINT CK_Profiles_PreferredAge CHECK (MinPreferredAge <= MaxPreferredAge)
 );
 
 IF OBJECT_ID('dbo.ProfilePhotos', 'U') IS NULL
@@ -43,6 +54,19 @@ CREATE TABLE ProfilePhotos (
 	UploadedAt DATETIME NOT NULL DEFAULT GETDATE(),
 	UserID INT NOT NULL,
 	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+
+IF OBJECT_ID('dbo.Matches', 'U') IS NULL
+CREATE TABLE Matches (
+	MatchID INT IDENTITY(1,1) PRIMARY KEY,
+	Profile1ID INT NOT NULL,
+	Profile2ID INT NOT NULL,
+
+	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
+		CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+
+	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
+	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
 );
 
 IF OBJECT_ID('dbo.Messages', 'U') IS NULL
@@ -65,6 +89,17 @@ CREATE TABLE MatchActions (
 	UserID INT NOT NULL,
 	TargetUserID INT NOT NULL,
 	CONSTRAINT UQ_MatchActions UNIQUE (UserID, TargetUserID),
-	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+	CONSTRAINT FK_MatchActions_TargetUserAccounts FOREIGN KEY (TargetUserID) REFERENCES UserAccounts(UserID)
 );
 
+IF OBJECT_ID('dbo.ChatbotMessages', 'U') IS NULL
+CREATE TABLE ChatbotMessages (
+	ChatbotMessageID INT IDENTITY(1,1) PRIMARY KEY,
+	MessageText NVARCHAR(MAX) NOT NULL,
+	MessageType VARCHAR(10) NOT NULL,
+	AnswerSource NVARCHAR(50) NOT NULL DEFAULT '',
+	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
+	UserID INT NOT NULL,
+	CONSTRAINT FK_ChatbotMessages_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
