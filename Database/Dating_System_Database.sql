@@ -33,8 +33,8 @@ CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
 	Name VARCHAR(100) NOT NULL,
 	Age INT NOT NULL CHECK (Age >= 18 AND Age <= 100),
-	Gender VARCHAR(20),
-	Location VARCHAR(100),
+	Gender VARCHAR(20) NOT NULL,
+	Location VARCHAR(100) NOT NULL,
 	LocationID INT NOT NULL,
 	Interests VARCHAR(500),
 	Bio VARCHAR(500),
@@ -43,7 +43,7 @@ CREATE TABLE Profiles (
 	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
-	CONSTRAINT FK_Profiles_Locations FOREIGN KEY (LocationID) REFERENCES Locations(LocationID)
+	CONSTRAINT FK_Profiles_Locations FOREIGN KEY (LocationID) REFERENCES Locations(LocationID),
 	CONSTRAINT CK_Profiles_PreferredAge CHECK (MinPreferredAge <= MaxPreferredAge)
 );
 

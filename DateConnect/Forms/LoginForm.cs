@@ -12,6 +12,8 @@ namespace DateConnect
         public LoginForm()
         {
             InitializeComponent();
+            this.KeyPreview = true;
+            this.KeyDown += LoginForm_KeyDown;
         }
 
         public void ClearLoginFields()
@@ -102,6 +104,15 @@ namespace DateConnect
             catch
             {
                 labelMessage.Text = "Login failed. Please try again.";
+            }
+        }
+
+        private void LoginForm_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                buttonLogin.PerformClick();
             }
         }
 

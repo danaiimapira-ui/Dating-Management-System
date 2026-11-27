@@ -86,8 +86,7 @@ namespace DateConnect.DataStructures
 
                 ProfileNode successor = FindMinimum(node.Right);
                 node.Profile = successor.Profile;
-                node.Right = DeleteNode(
-                    node.Right, successor.Profile.ProfileID);
+                node.Right = DeleteNode(node.Right, successor.Profile.ProfileID);
             }
             return node;
         }

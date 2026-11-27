@@ -7,7 +7,7 @@ namespace DateConnect.DataStructures
     {
         private class Node
         {
-            public string Key;
+            public string Key = "";
             public double Value;
             public Node Next;
         }
