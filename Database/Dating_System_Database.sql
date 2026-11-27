@@ -9,6 +9,15 @@ CREATE TABLE UserAccounts (
 	Password VARCHAR(255) NOT NULL
 );
 
+IF OBJECT_ID('dbo.Locations', 'U') IS NULL
+CREATE TABLE Locations (
+	LocationID INT IDENTITY(1,1) PRIMARY KEY,
+	Name VARCHAR(100) NOT NULL UNIQUE,
+	District VARCHAR(50) NOT NULL,
+	Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
+	Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180)
+);
+
 IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
 CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
@@ -16,13 +25,15 @@ CREATE TABLE Profiles (
 	Age INT NOT NULL CHECK (Age >= 18 AND Age <= 100),
 	Gender VARCHAR(20),
 	Location VARCHAR(100),
+	LocationID INT NOT NULL,
 	Interests VARCHAR(500),
 	Bio VARCHAR(500),
 	ProfilePicture VARBINARY(MAX) NULL,
 	MinPreferredAge INT NOT NULL DEFAULT 18 CHECK (MinPreferredAge >= 18),
 	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
-	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
+	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
+	CONSTRAINT FK_Profiles_Locations FOREIGN KEY (LocationID) REFERENCES Locations(LocationID)
 );
 
 IF OBJECT_ID('dbo.ProfilePhotos', 'U') IS NULL
@@ -49,22 +60,11 @@ CREATE TABLE Messages (
 IF OBJECT_ID('dbo.MatchActions', 'U') IS NULL
 CREATE TABLE MatchActions (
 	ActionID INT IDENTITY(1,1) PRIMARY KEY,
-	Action VARCHAR(4) NOT NULL CHECK (Action IN ('LIKE', 'DISLIKE')),
+	Action VARCHAR(7) NOT NULL CHECK (Action IN ('LIKE', 'DISLIKE')),
 	ActionAt DATETIME NOT NULL DEFAULT GETDATE(),
 	UserID INT NOT NULL,
 	TargetUserID INT NOT NULL,
 	CONSTRAINT UQ_MatchActions UNIQUE (UserID, TargetUserID),
 	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
-
-IF OBJECT_ID('dbo.Locations', 'U') IS NULL
-CREATE TABLE Locations (
-	LocationID INT IDENTITY(1,1) PRIMARY KEY,
-	Name VARCHAR(100) NOT NULL UNIQUE,
-	District VARCHAR(50) NOT NULL,
-	Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
-	Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180)
-);
-
-
 
