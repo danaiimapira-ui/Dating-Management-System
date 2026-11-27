@@ -73,6 +73,36 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap admin_bottom_waves {
+            get {
+                object obj = ResourceManager.GetObject("admin_bottom_waves", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap AdminDashboardHeart {
+            get {
+                object obj = ResourceManager.GetObject("AdminDashboardHeart", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap AdminDashboardHeart1 {
+            get {
+                object obj = ResourceManager.GetObject("AdminDashboardHeart1", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap change_password_panel {
             get {
                 object obj = ResourceManager.GetObject("change_password_panel", resourceCulture);
@@ -86,6 +116,36 @@ namespace DateConnect.Properties {
         internal static System.Drawing.Bitmap ChangePassword_sky_background {
             get {
                 object obj = ResourceManager.GetObject("ChangePassword_sky_background", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap chatbot_pink_waves {
+            get {
+                object obj = ResourceManager.GetObject("chatbot_pink_waves", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Chatbot_send_message_icon {
+            get {
+                object obj = ResourceManager.GetObject("Chatbot_send_message_icon", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Cupid_Chatbot {
+            get {
+                object obj = ResourceManager.GetObject("Cupid_Chatbot", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -233,6 +293,56 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap ManageUserHeart {
+            get {
+                object obj = ResourceManager.GetObject("ManageUserHeart", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Message_Icon {
+            get {
+                object obj = ResourceManager.GetObject("Message_Icon", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Messages_heart_left {
+            get {
+                object obj = ResourceManager.GetObject("Messages_heart_left", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Messages_heart_right {
+            get {
+                object obj = ResourceManager.GetObject("Messages_heart_right", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap messages_waves {
+            get {
+                object obj = ResourceManager.GetObject("messages_waves", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap profile_placeholder {
             get {
                 object obj = ResourceManager.GetObject("profile_placeholder", resourceCulture);
@@ -263,6 +373,16 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap settings_bottom_waves1 {
+            get {
+                object obj = ResourceManager.GetObject("settings_bottom_waves1", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap settings_lock_icon {
             get {
                 object obj = ResourceManager.GetObject("settings_lock_icon", resourceCulture);
@@ -276,6 +396,16 @@ namespace DateConnect.Properties {
         internal static System.Drawing.Bitmap Sunset_Stroll_by_the_Sea {
             get {
                 object obj = ResourceManager.GetObject("Sunset Stroll by the Sea", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap User_Details__Profile {
+            get {
+                object obj = ResourceManager.GetObject("User_Details _Profile", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

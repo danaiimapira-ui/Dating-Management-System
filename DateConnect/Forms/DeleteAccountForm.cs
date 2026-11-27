@@ -6,7 +6,6 @@ using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 
 namespace DateConnect
 {
@@ -131,6 +130,17 @@ namespace DateConnect
                                             "Account information has changed. Please try again.");
                                         return;
                                     }
+                                }
+
+                                // Delete the user's messages 
+                                string deleteMessagesQuery =
+                                    "DELETE FROM Messages WHERE SenderID = @UserID OR ReceiverID = @UserID";
+
+                                using (SqlCommand messagesCommand =
+                                    new SqlCommand(deleteMessagesQuery, connection, transaction))
+                                {
+                                    messagesCommand.Parameters.AddWithValue("@UserID", userID);
+                                    messagesCommand.ExecuteNonQuery();
                                 }
 
                                 // Delete the user's profile 
