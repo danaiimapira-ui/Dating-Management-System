@@ -8,6 +8,8 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
+using DateConnect.Database;
+using DateConnect.Matching;
 
 namespace DateConnect
 {
@@ -16,11 +18,15 @@ namespace DateConnect
         private string originalName = "";
         private string originalAge = "";
         private string originalGender = "";
-        private string originalLocation = "";
         private string originalInterests = "";
         private string originalBio = "";
         private string originalMinAge = "";
         private string originalMaxAge = "";
+
+        // Location search box
+        private ComboBox comboLocation = new ComboBox();
+        private PlaceResult originalPlace = null;
+        private string originalLocationText = "";
 
         private Image? originalProfilePicture = null;
 
@@ -33,6 +39,19 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
+
+            // Location search box
+            Control locationParent = textLocation.Parent ?? this;
+            comboLocation.Location = textLocation.Location;
+            comboLocation.Width = textLocation.Width;
+            comboLocation.Font = textLocation.Font;
+            comboLocation.Anchor = textLocation.Anchor;
+            comboLocation.TabIndex = textLocation.TabIndex;
+            textLocation.Visible = false;
+            locationParent.Controls.Add(comboLocation);
+            LocationHelpers.Attach(comboLocation, LocationHelpers.CreateService());
+            comboLocation.Enabled = false;
+
             using (GraphicsPath circle = new GraphicsPath())
             {
                 circle.AddEllipse(0, 0, pictureBoxProfile.Width, pictureBoxProfile.Height);
@@ -54,10 +73,12 @@ namespace DateConnect
                 {
                     connection.Open();
                     string query = @"
-                SELECT Name, Age, Gender, Location, Interests, Bio,
-                       MinPreferredAge, MaxPreferredAge, ProfilePicture
-                FROM Profiles
-                WHERE UserID = @UserID";
+                SELECT p.Name, p.Age, p.Gender, p.Location, p.Interests, p.Bio,
+                       p.MinPreferredAge, p.MaxPreferredAge, p.ProfilePicture,
+                       l.Name AS PlaceName, l.District, l.Latitude, l.Longitude
+                FROM Profiles p
+                LEFT JOIN Locations l ON l.LocationID = p.LocationID
+                WHERE p.UserID = @UserID";
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
@@ -71,11 +92,27 @@ namespace DateConnect
                                 textName.Text = reader["Name"].ToString();
                                 textAge.Text = reader["Age"].ToString();
                                 comboGender.Text = reader["Gender"].ToString();
-                                textLocation.Text = reader["Location"].ToString();
                                 textInterests.Text = reader["Interests"].ToString();
                                 textBio.Text = reader["Bio"].ToString();
                                 textMinAge.Text = reader["MinPreferredAge"].ToString();
                                 textMaxAge.Text = reader["MaxPreferredAge"].ToString();
+
+                                // Show the saved place
+                                if (reader["Latitude"] != DBNull.Value && reader["Longitude"] != DBNull.Value)
+                                {
+                                    PlaceResult saved = new PlaceResult();
+                                    saved.Name = reader["PlaceName"].ToString() ?? "";
+                                    saved.Region = reader["District"].ToString() ?? "";
+                                    saved.Latitude = Convert.ToDouble(reader["Latitude"]);
+                                    saved.Longitude = Convert.ToDouble(reader["Longitude"]);
+                                    LocationHelpers.SetSaved(comboLocation, saved);
+                                }
+                                else
+                                {
+                                    // Older profile with typed text only
+                                    comboLocation.Items.Clear();
+                                    comboLocation.Text = reader["Location"].ToString() ?? "";
+                                }
 
                                 if (reader["ProfilePicture"] != DBNull.Value)
                                 {
@@ -400,7 +437,8 @@ namespace DateConnect
             originalName = textName.Text;
             originalAge = textAge.Text;
             originalGender = comboGender.Text;
-            originalLocation = textLocation.Text;
+            originalPlace = LocationHelpers.GetSelected(comboLocation);
+            originalLocationText = comboLocation.Text;
             originalInterests = textInterests.Text;
             originalBio = textBio.Text;
             originalMinAge = textMinAge.Text;
@@ -413,7 +451,7 @@ namespace DateConnect
             textName.ReadOnly = false;
             textAge.ReadOnly = false;
             comboGender.Enabled = true;
-            textLocation.ReadOnly = false;
+            comboLocation.Enabled = true;
             textInterests.ReadOnly = false;
             textBio.ReadOnly = false;
             textMinAge.ReadOnly = false;
@@ -433,7 +471,15 @@ namespace DateConnect
             textName.Text = originalName;
             textAge.Text = originalAge;
             comboGender.Text = originalGender;
-            textLocation.Text = originalLocation;
+            if (originalPlace != null)
+            {
+                LocationHelpers.SetSaved(comboLocation, originalPlace);
+            }
+            else
+            {
+                comboLocation.Items.Clear();
+                comboLocation.Text = originalLocationText;
+            }
             textInterests.Text = originalInterests;
             textBio.Text = originalBio;
             textMinAge.Text = originalMinAge;
@@ -452,7 +498,7 @@ namespace DateConnect
             textName.ReadOnly = true;
             textAge.ReadOnly = true;
             comboGender.Enabled = false;
-            textLocation.ReadOnly = true;
+            comboLocation.Enabled = false;
             textInterests.ReadOnly = true;
             textBio.ReadOnly = true;
             textMinAge.ReadOnly = true;
@@ -512,12 +558,15 @@ namespace DateConnect
             labelProfileError.Text = "";
             labelProfileError.Visible = false;
 
-            // Check whether the Location field is empty
-            if (string.IsNullOrWhiteSpace(textLocation.Text))
+            // The place the user chose from the search results (null if none was chosen)
+            PlaceResult place = LocationHelpers.GetSelected(comboLocation);
+
+            // Check that a place was chosen
+            if (place == null)
             {
-                labelProfileError.Text = "Please enter your location.";
+                labelProfileError.Text = "Please search for your location and choose a place from the list.";
                 labelProfileError.Visible = true;
-                textLocation.Focus();
+                comboLocation.Focus();
                 return;
             }
 
@@ -587,7 +636,6 @@ namespace DateConnect
 
             if (textName.Text.Length > 100 ||
                 comboGender.Text.Length > 20 ||
-                textLocation.Text.Length > 100 ||
                 textInterests.Text.Length > 500 ||
                 textBio.Text.Length > 500)
             {
@@ -608,6 +656,9 @@ namespace DateConnect
                 {
                     connection.Open();
 
+                    // Save the chosen place in the Locations table (or reuse it) and get its ID
+                    int locationId = LocationHelpers.GetOrCreateLocationId(connection, place);
+
                     // Update the profile belonging to the logged-in user
                     string query = @"
             UPDATE Profiles
@@ -615,6 +666,7 @@ namespace DateConnect
                 Age = @Age,
                 Gender = @Gender,
                 Location = @Location,
+                LocationID = @LocationID,
                 Interests = @Interests,
                 Bio = @Bio,
                 MinPreferredAge = @MinAge,
@@ -627,7 +679,8 @@ namespace DateConnect
                         command.Parameters.AddWithValue("@Name", textName.Text.Trim());
                         command.Parameters.AddWithValue("@Age", age);
                         command.Parameters.AddWithValue("@Gender", comboGender.Text.Trim());
-                        command.Parameters.AddWithValue("@Location", textLocation.Text.Trim());
+                        command.Parameters.AddWithValue("@Location", place.Display);
+                        command.Parameters.AddWithValue("@LocationID", locationId);
                         command.Parameters.AddWithValue("@Interests", textInterests.Text.Trim());
                         command.Parameters.AddWithValue("@Bio", textBio.Text.Trim());
                         command.Parameters.AddWithValue("@MinAge", minAge);
@@ -682,7 +735,7 @@ namespace DateConnect
                 textName.ReadOnly = true;
                 textAge.ReadOnly = true;
                 comboGender.Enabled = false;
-                textLocation.ReadOnly = true;
+                comboLocation.Enabled = false;
                 textInterests.ReadOnly = true;
                 textBio.ReadOnly = true;
                 textMinAge.ReadOnly = true;

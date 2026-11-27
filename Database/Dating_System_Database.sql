@@ -9,6 +9,14 @@ CREATE TABLE UserAccounts (
 	Password VARCHAR(255) NOT NULL
 );
 
+IF OBJECT_ID('dbo.Locations', 'U') IS NULL
+CREATE TABLE Locations (
+	LocationID INT IDENTITY(1,1) PRIMARY KEY,
+	Name VARCHAR(100) NOT NULL UNIQUE,
+	District VARCHAR(50) NOT NULL,
+	Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
+	Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180)
+);
 IF COL_LENGTH('dbo.UserAccounts', 'Role') IS NULL
 ALTER TABLE UserAccounts
 ADD Role VARCHAR(10) NOT NULL
@@ -25,8 +33,9 @@ CREATE TABLE Profiles (
 	ProfileID INT IDENTITY(1,1) PRIMARY KEY,
 	Name VARCHAR(100) NOT NULL,
 	Age INT NOT NULL CHECK (Age >= 18 AND Age <= 100),
-	Gender VARCHAR(20) NOT NULL,
-	Location VARCHAR(100) NOT NULL,
+	Gender VARCHAR(20),
+	Location VARCHAR(100),
+	LocationID INT NOT NULL,
 	Interests VARCHAR(500),
 	Bio VARCHAR(500),
 	ProfilePicture VARBINARY(MAX) NULL,
@@ -34,6 +43,7 @@ CREATE TABLE Profiles (
 	MaxPreferredAge INT NOT NULL DEFAULT 100 CHECK (MaxPreferredAge <= 100),
 	UserID INT NOT NULL UNIQUE,
 	CONSTRAINT FK_Profiles_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
+	CONSTRAINT FK_Profiles_Locations FOREIGN KEY (LocationID) REFERENCES Locations(LocationID)
 	CONSTRAINT CK_Profiles_PreferredAge CHECK (MinPreferredAge <= MaxPreferredAge)
 );
 
