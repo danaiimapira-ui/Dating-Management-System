@@ -1,23 +1,21 @@
 ﻿using System;
 using DateConnect.DataStructures;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient; 
+
 
 namespace DateConnect.Matching
 {
-    ///One past like/pass, used to rebuild the learning when the user comes back.<
     public class MatchAction
     {
         public int TargetUserId;
         public bool Liked;
     }
 
-    /// The repository handles all database access for the matching engine, including reading profiles and past actions, and saving new actions.
+    // Reads and writes profiles and like/pass actions in SQL Server for the matching engine.
     public class MatchRepository
     {
-        // Connection string to the database, used for all queries.
         private readonly string connectionString;
 
-        /// Initializes the repository with a connection string to the database.
         public MatchRepository(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -25,118 +23,118 @@ namespace DateConnect.Matching
             this.connectionString = connectionString;
         }
 
-        /// SQL query to read the public profile columns, plus location name and coordinates if available.
         private const string ProfileColumns =
-            "SELECT p.UserID, p.Name, p.Age, p.Interests, p.Bio, p.MinPreferredAge, p.MaxPreferredAge, " +
-            "l.Name, l.Latitude, l.Longitude " +
-            "FROM Profiles p LEFT JOIN Locations l ON l.LocationID = p.LocationID";
+            "SELECT ProfileTable.UserID, ProfileTable.Name, ProfileTable.Age, ProfileTable.Interests, ProfileTable.Bio, " + 
+            "ProfileTable.MinPreferredAge, ProfileTable.MaxPreferredAge, " +  
+            "COALESCE(LocationTable.Name, NULLIF(ProfileTable.Location, '')), LocationTable.Latitude, LocationTable.Longitude " + 
+            "FROM Profiles AS ProfileTable LEFT JOIN Locations AS LocationTable ON LocationTable.LocationID = ProfileTable.LocationID";
 
-        /// Reads a profile from the current row of a SqlDataReader. Returns null if the row is empty.
-        private static MatchProfile ReadProfile(SqlDataReader r)
+        // Turns the current row of the reader into a MatchProfile, using safe defaults for NULL columns.
+        private static MatchProfile ReadProfile(SqlDataReader reader)  
         {
-            MatchProfile p = new MatchProfile();
-            p.UserId = r.GetInt32(0);
-            p.Name = r.IsDBNull(1) ? "" : r.GetString(1);
-            p.Age = r.IsDBNull(2) ? 0 : r.GetInt32(2);
-            p.Interests = r.IsDBNull(3) ? "" : r.GetString(3);
-            p.Bio = r.IsDBNull(4) ? "" : r.GetString(4);
-            p.MinAgePref = r.IsDBNull(5) ? 0 : r.GetInt32(5);
-            p.MaxAgePref = r.IsDBNull(6) ? 0 : r.GetInt32(6);
-            p.IsActive = true;                   
-            p.LastActive = DateTime.MinValue;    D
-            p.LocationName = r.IsDBNull(7) ? "" : r.GetString(7);
-            if (!r.IsDBNull(8) && !r.IsDBNull(9))
+            MatchProfile profile = new MatchProfile(); 
+            profile.UserId = reader.GetInt32(0);
+            profile.Name = reader.IsDBNull(1) ? "" : reader.GetString(1);
+            profile.Age = reader.IsDBNull(2) ? 0 : reader.GetInt32(2);
+            profile.Interests = reader.IsDBNull(3) ? "" : reader.GetString(3);
+            profile.Bio = reader.IsDBNull(4) ? "" : reader.GetString(4);
+            profile.MinAgePref = reader.IsDBNull(5) ? 0 : reader.GetInt32(5);
+            profile.MaxAgePref = reader.IsDBNull(6) ? 0 : reader.GetInt32(6);
+            profile.IsActive = true;                  
+            profile.LastActive = DateTime.MinValue;    
+            profile.LocationName = reader.IsDBNull(7) ? "" : reader.GetString(7);
+            if (!reader.IsDBNull(8) && !reader.IsDBNull(9))
             {
-                p.Latitude = Convert.ToDouble(r.GetDecimal(8));
-                p.Longitude = Convert.ToDouble(r.GetDecimal(9));
+                profile.Latitude = Convert.ToDouble(reader.GetDecimal(8));
+                profile.Longitude = Convert.ToDouble(reader.GetDecimal(9));
             }
-            return p;
+            return profile;
         }
 
-        ///The logged-in user's profile, or null if they have not created one.
-        public MatchProfile LoadProfile(int userId)
+        // Returns the logged-in user's profile, or null if they have not created one.
+        public MatchProfile? LoadProfile(int userId)
         {
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(ProfileColumns + " WHERE p.UserID = @u", conn))
+            using (SqlConnection connection = new SqlConnection(connectionString))  
+            using (SqlCommand command = new SqlCommand(ProfileColumns + " WHERE ProfileTable.UserID = @UserId", connection))  
             {
-                cmd.Parameters.AddWithValue("@u", userId);
-                conn.Open();
-                using (SqlDataReader r = cmd.ExecuteReader())
+                command.Parameters.AddWithValue("@UserId", userId);  
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())  
                 {
-                    return r.Read() ? ReadProfile(r) : null;
+                    return reader.Read() ? ReadProfile(reader) : null;
                 }
             }
         }
 
-        ///Every profile (the engine itself removes the viewer, already-seen users, etc.).
+        // Returns every profile; the engine itself removes the viewer and already-seen users.
         public DynamicArray<MatchProfile> LoadAllProfiles()
         {
-            DynamicArray<MatchProfile> all = new DynamicArray<MatchProfile>();
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(ProfileColumns, conn))
+            DynamicArray<MatchProfile> allProfiles = new DynamicArray<MatchProfile>(); 
+            using (SqlConnection connection = new SqlConnection(connectionString)) 
+            using (SqlCommand command = new SqlCommand(ProfileColumns, connection))  
             {
-                conn.Open();
-                using (SqlDataReader r = cmd.ExecuteReader())
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())  
                 {
-                    while (r.Read()) all.Add(ReadProfile(r));
+                    while (reader.Read()) allProfiles.Add(ReadProfile(reader));
                 }
             }
-            return all;
+            return allProfiles;
         }
 
-        ///Past likes/passes of this user, oldest first.
+        // Returns the past likes/passes of this user, oldest first.
         public DynamicArray<MatchAction> LoadActions(int userId)
         {
-            DynamicArray<MatchAction> list = new DynamicArray<MatchAction>();
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(
-                "SELECT TargetUserID, Action FROM MatchActions WHERE UserID = @u ORDER BY ActionAt, ActionID", conn))
+            DynamicArray<MatchAction> actions = new DynamicArray<MatchAction>();  
+            using (SqlConnection connection = new SqlConnection(connectionString))  
+            using (SqlCommand command = new SqlCommand(  
+                "SELECT TargetUserID, Action FROM MatchActions WHERE UserID = @UserId ORDER BY ActionAt, ActionID", connection))  
             {
-                cmd.Parameters.AddWithValue("@u", userId);
-                conn.Open();
-                using (SqlDataReader r = cmd.ExecuteReader())
+                command.Parameters.AddWithValue("@UserId", userId);  
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())  
                 {
-                    while (r.Read())
+                    while (reader.Read())
                     {
-                        MatchAction a = new MatchAction();
-                        a.TargetUserId = r.GetInt32(0);
-                        a.Liked = r.GetString(1) == "LIKE";
-                        list.Add(a);
+                        MatchAction action = new MatchAction();  
+                        action.TargetUserId = reader.GetInt32(0);
+                        action.Liked = reader.GetString(1) == "LIKE";
+                        actions.Add(action);
                     }
                 }
             }
-            return list;
+            return actions;
         }
 
-        /// Saves a like or pass for the user. If they already acted on that target, it is updated.
+        // Saves a like or pass, updating the existing row if this user already acted on the target.
         public void SaveAction(int userId, int targetUserId, bool liked)
         {
             if (userId == targetUserId) throw new ArgumentException("Cannot act on yourself.");
-            const string sql =
-                "IF EXISTS (SELECT 1 FROM MatchActions WHERE UserID = @u AND TargetUserID = @t) " +
-                "  UPDATE MatchActions SET Action = @a, ActionAt = GETDATE() WHERE UserID = @u AND TargetUserID = @t " +
+            const string saveQuery =  
+                "IF EXISTS (SELECT 1 FROM MatchActions WHERE UserID = @UserId AND TargetUserID = @TargetUserId) " +  
+                "  UPDATE MatchActions SET Action = @Action, ActionAt = GETDATE() WHERE UserID = @UserId AND TargetUserID = @TargetUserId " +  
                 "ELSE " +
-                "  INSERT INTO MatchActions (UserID, TargetUserID, Action) VALUES (@u, @t, @a)";
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(sql, conn))
+                "  INSERT INTO MatchActions (UserID, TargetUserID, Action) VALUES (@UserId, @TargetUserId, @Action)"; 
+            using (SqlConnection connection = new SqlConnection(connectionString))  
+            using (SqlCommand command = new SqlCommand(saveQuery, connection))  
             {
-                cmd.Parameters.AddWithValue("@u", userId);
-                cmd.Parameters.AddWithValue("@t", targetUserId);
-                cmd.Parameters.AddWithValue("@a", liked ? "LIKE" : "PASS");
-                conn.Open();
-                cmd.ExecuteNonQuery();
+                command.Parameters.AddWithValue("@UserId", userId);  
+                command.Parameters.AddWithValue("@TargetUserId", targetUserId);  
+                command.Parameters.AddWithValue("@Action", liked ? "LIKE" : "PASS");  
+                connection.Open();
+                command.ExecuteNonQuery();
             }
         }
 
-        /// Used by the Start / Reset button so you can demo the learning again.
+        // Deletes all of this user's likes/passes; used by the Start / Reset button so the learning can be demoed again.
         public void ClearActions(int userId)
         {
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand("DELETE FROM MatchActions WHERE UserID = @u", conn))
+            using (SqlConnection connection = new SqlConnection(connectionString)) 
+            using (SqlCommand command = new SqlCommand("DELETE FROM MatchActions WHERE UserID = @UserId", connection))  
             {
-                cmd.Parameters.AddWithValue("@u", userId);
-                conn.Open();
-                cmd.ExecuteNonQuery();
+                command.Parameters.AddWithValue("@UserId", userId);  
+                connection.Open();
+                command.ExecuteNonQuery();
             }
         }
     }

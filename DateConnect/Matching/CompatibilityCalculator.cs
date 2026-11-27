@@ -3,163 +3,148 @@ using DateConnect.DataStructures;
 
 namespace DateConnect.Matching
 {
-    ///Compatibility result between two profiles, with scores for each factor and a base score.
+    // Represents the result of a compatibility calculation between two profiles.
     public class CompatibilityResult
     {
-        public double? InterestScore;      // 0..1, null when it cannot be computed
-        public double? AgeScore;           // 0..1
-        public double? BioScore;           // 0..1
-        public double? LocationScore;      // 0..1, null when either user has no location
-        public double? DistanceKm;         // straight-line distance, null when no location
-        public double BaseScore;           // 0..100
+        public double? InterestScore;      
+        public double? AgeScore;           
+        public double? BioScore;          
+        public double? LocationScore;      
+        public double? DistanceKm;         
+        public double BaseScore;           
         public int SharedInterestCount;
         public string SharedInterests = "";
     }
 
-    ///Computes a compatibility score between two profiles, based on interests, age, bio, and location.
+    // Provides methods to calculate the compatibility between two MatchProfile instances.
     public static class CompatibilityCalculator
     {
-        // Keep the weights in one place so they can be tuned and shown in the report. They add up to 1.
         public const double WInterests = 0.35;
-
-        // Weight for age compatibility. If either user has no valid age, this factor is treated as missing.
         public const double WAge = 0.20;
-
-        // Weight for bio compatibility. If either user has no bio, this factor is treated as missing.
         public const double WBio = 0.25;
-
-        // Weight for location compatibility. If either user has no location, this factor is treated as missing.
         public const double WLocation = 0.20;
-
-        // Maximum age difference in years for compatibility. Beyond this, the score is 0.
         public const double AgeToleranceYears = 10.0;
-
-        // Maximum distance in kilometers for location compatibility. Beyond this, the score is 0.
         public const double MaxDistanceKm = 50.0;
-
-        // When a factor is missing (e.g. no interests, no location), treat it as this value in the weighted average.
         public const double MissingFactorValue = 0.2;
 
-        /// Returns a compatibility result for two profiles, with scores for each factor and a base score.
-        public static CompatibilityResult Calculate(MatchProfile a, MatchProfile b)
+        // Calculates the compatibility between two profiles, returning a CompatibilityResult with detailed scores.
+        public static CompatibilityResult Calculate(MatchProfile firstProfile, MatchProfile secondProfile) 
         {
-            if (a == null || b == null) throw new ArgumentNullException();
-            CompatibilityResult r = new CompatibilityResult();
-            r.InterestScore = Jaccard(a, b, r);
-            r.AgeScore = AgeCompatibility(a, b);
-            r.BioScore = Cosine(a.BioWords, b.BioWords);
-            r.LocationScore = LocationCompatibility(a, b, r);
+            if (firstProfile == null || secondProfile == null) throw new ArgumentNullException();
+            CompatibilityResult result = new CompatibilityResult();  
+            result.InterestScore = Jaccard(firstProfile, secondProfile, result);
+            result.AgeScore = AgeCompatibility(firstProfile, secondProfile);
+            result.BioScore = Cosine(firstProfile.BioWords, secondProfile.BioWords);
+            result.LocationScore = LocationCompatibility(firstProfile, secondProfile, result);
 
-            // Compute the weighted average of the scores, treating missing factors as MissingFactorValue.
-            double sum = 0, weight = 0;
-            if (r.InterestScore.HasValue) { sum += WInterests * r.InterestScore.Value; weight += WInterests; }
-            if (r.AgeScore.HasValue) { sum += WAge * r.AgeScore.Value; weight += WAge; }
-            if (r.BioScore.HasValue) { sum += WBio * r.BioScore.Value; weight += WBio; }
-            if (r.LocationScore.HasValue) { sum += WLocation * r.LocationScore.Value; weight += WLocation; }
+            double weightedSum = 0, availableWeight = 0;  
+            if (result.InterestScore.HasValue) { weightedSum += WInterests * result.InterestScore.Value; availableWeight += WInterests; }
+            if (result.AgeScore.HasValue) { weightedSum += WAge * result.AgeScore.Value; availableWeight += WAge; }
+            if (result.BioScore.HasValue) { weightedSum += WBio * result.BioScore.Value; availableWeight += WBio; }
+            if (result.LocationScore.HasValue) { weightedSum += WLocation * result.LocationScore.Value; availableWeight += WLocation; }
 
-            // Compute the base score as a percentage, treating missing factors as MissingFactorValue.
             double totalWeight = WInterests + WAge + WBio + WLocation;
-            r.BaseScore = weight > 0
-                ? (sum + (totalWeight - weight) * MissingFactorValue) / totalWeight * 100.0
+            result.BaseScore = availableWeight > 0
+                ? (weightedSum + (totalWeight - availableWeight) * MissingFactorValue) / totalWeight * 100.0
                 : 0.0;
-            return r;
+            return result;
         }
 
-        // Returns the Jaccard similarity of the interest sets of two profiles, or null if either set is empty.
-        private static double? Jaccard(MatchProfile a, MatchProfile b, CompatibilityResult r)
+        // Computes the Jaccard similarity between the interest sets of two profiles, updating the CompatibilityResult with shared interest information.
+        private static double? Jaccard(MatchProfile firstProfile, MatchProfile secondProfile, CompatibilityResult result) 
         {
-            StringHashTable setA = a.InterestSet;
-            StringHashTable setB = b.InterestSet;
-            if (setA.Count == 0 || setB.Count == 0) return null;
-            DynamicArray<string> keysA = a.InterestKeys;
-            DynamicArray<string> labelsA = a.InterestLabels;
-            int shared = 0;
-            string names = "";
-            for (int i = 0; i < keysA.Count; i++)
+            StringHashTable firstInterestSet = firstProfile.InterestSet;  
+            StringHashTable secondInterestSet = secondProfile.InterestSet; 
+            if (firstInterestSet.Count == 0 || secondInterestSet.Count == 0) return null;
+            DynamicArray<string> firstInterestKeys = firstProfile.InterestKeys;  
+            DynamicArray<string> firstInterestLabels = firstProfile.InterestLabels;  
+            int sharedCount = 0;  
+            string sharedNames = ""; 
+            for (int interestIndex = 0; interestIndex < firstInterestKeys.Count; interestIndex++) 
             {
-                if (setB.ContainsKey(keysA[i]))
+                if (secondInterestSet.ContainsKey(firstInterestKeys[interestIndex]))
                 {
-                    shared++;
-                    names += (names.Length > 0 ? ", " : "") + labelsA[i];
+                    sharedCount++;
+                    sharedNames += (sharedNames.Length > 0 ? ", " : "") + firstInterestLabels[interestIndex];
                 }
             }
-            r.SharedInterestCount = shared;
-            r.SharedInterests = names;
-            int union = setA.Count + setB.Count - shared;
-            return (double)shared / union;
+            result.SharedInterestCount = sharedCount;
+            result.SharedInterests = sharedNames;
+            int unionCount = firstInterestSet.Count + secondInterestSet.Count - sharedCount; 
+            return (double)sharedCount / unionCount;
         }
 
-        // Returns a score from 0 to 1 based on how well the age of one profile fits within the age range of the other profile, or null if neither profile has a valid age.
-        private static double? AgeFit(int age, int min, int max)
+        // Computes the age fit score for a given age against a specified minimum and maximum age preference.
+        private static double? AgeFit(int age, int minimumAge, int maximumAge) 
         {
             if (age < 18) return null;
-            if (min <= 0 || max < min) return null;
-            if (age >= min && age <= max) return 1.0;
-            int distance = age < min ? min - age : age - max;
-            double v = 1.0 - distance / AgeToleranceYears;
-            return v < 0 ? 0 : v;
+            if (minimumAge <= 0 || maximumAge < minimumAge) return null;
+            if (age >= minimumAge && age <= maximumAge) return 1.0;
+            int ageDistance = age < minimumAge ? minimumAge - age : age - maximumAge;  
+            double score = 1.0 - ageDistance / AgeToleranceYears; 
+            return score < 0 ? 0 : score;
         }
 
-        /// Returns the compatibility score based on the age ranges of two profiles, or null if neither profile has a valid age.
-        private static double? AgeCompatibility(MatchProfile a, MatchProfile b)
+        // Computes the average of two nullable double values, returning null if both are null.
+        private static double? AgeCompatibility(MatchProfile firstProfile, MatchProfile secondProfile)  
         {
-            double? f1 = AgeFit(b.Age, a.MinAgePref, a.MaxAgePref);  // is B inside A's range?
-            double? f2 = AgeFit(a.Age, b.MinAgePref, b.MaxAgePref);  // is A inside B's range?
-            if (!f1.HasValue && !f2.HasValue) return null;
-            if (!f1.HasValue) return f2;
-            if (!f2.HasValue) return f1;
-            return (f1.Value + f2.Value) / 2.0;
+            double? secondFitsFirst = AgeFit(secondProfile.Age, firstProfile.MinAgePref, firstProfile.MaxAgePref);  
+            double? firstFitsSecond = AgeFit(firstProfile.Age, secondProfile.MinAgePref, secondProfile.MaxAgePref); 
+            if (!secondFitsFirst.HasValue && !firstFitsSecond.HasValue) return null;
+            if (!secondFitsFirst.HasValue) return firstFitsSecond;
+            if (!firstFitsSecond.HasValue) return secondFitsFirst;
+            return (secondFitsFirst.Value + firstFitsSecond.Value) / 2.0;
         }
 
-        /// Returns the cosine similarity of two term-weight tables, or null if either table is empty.
-        private static double? Cosine(StringHashTable a, StringHashTable b)
+        // Computes the cosine similarity between two StringHashTable instances, returning null if either is empty.
+        private static double? Cosine(StringHashTable firstTable, StringHashTable secondTable)  
         {
-            if (a.Count == 0 || b.Count == 0) return null;
-            double dot = 0, na = 0, nb = 0;
-            DynamicArray<string> ka = a.Keys();
-            for (int i = 0; i < ka.Count; i++)
+            if (firstTable.Count == 0 || secondTable.Count == 0) return null;
+            double dotProduct = 0, firstSquaredLength = 0, secondSquaredLength = 0;  
+            DynamicArray<string> firstKeys = firstTable.Keys(); 
+            for (int keyIndex = 0; keyIndex < firstKeys.Count; keyIndex++)  
             {
-                double va = a.GetOrDefault(ka[i]);
-                na += va * va;
-                double vb;
-                if (b.TryGet(ka[i], out vb)) dot += va * vb;
+                double firstValue = firstTable.GetOrDefault(firstKeys[keyIndex]);  
+                firstSquaredLength += firstValue * firstValue;
+                double secondValue; 
+                if (secondTable.TryGet(firstKeys[keyIndex], out secondValue)) dotProduct += firstValue * secondValue;
             }
-            DynamicArray<string> kb = b.Keys();
-            for (int i = 0; i < kb.Count; i++)
+            DynamicArray<string> secondKeys = secondTable.Keys(); 
+            for (int keyIndex = 0; keyIndex < secondKeys.Count; keyIndex++)  
             {
-                double vb = b.GetOrDefault(kb[i]);
-                nb += vb * vb;
+                double secondValue = secondTable.GetOrDefault(secondKeys[keyIndex]);  
+                secondSquaredLength += secondValue * secondValue;
             }
-            return dot / (Math.Sqrt(na) * Math.Sqrt(nb));
+            return dotProduct / (Math.Sqrt(firstSquaredLength) * Math.Sqrt(secondSquaredLength));
         }
 
-        /// Returns the straight-line distance in kilometers between two points on the Earth specified by latitude and longitude.
-        public static double DistanceBetweenKm(double lat1, double lon1, double lat2, double lon2)
+        // Computes the geographical distance between two sets of latitude and longitude coordinates using the Haversine formula, returning the distance in kilometers.
+        public static double DistanceBetweenKm(double firstLatitude, double firstLongitude, double secondLatitude, double secondLongitude)  
         {
             const double EarthRadiusKm = 6371.0;
-            double dLat = ToRadians(lat2 - lat1);
-            double dLon = ToRadians(lon2 - lon1);
-            double h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
-                     + Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2))
-                     * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-            if (h > 1) h = 1;
-            return 2 * EarthRadiusKm * Math.Asin(Math.Sqrt(h));
+            double latitudeDifference = ToRadians(secondLatitude - firstLatitude); 
+            double longitudeDifference = ToRadians(secondLongitude - firstLongitude);  
+            double haversineValue = Math.Sin(latitudeDifference / 2) * Math.Sin(latitudeDifference / 2)  
+                     + Math.Cos(ToRadians(firstLatitude)) * Math.Cos(ToRadians(secondLatitude))
+                     * Math.Sin(longitudeDifference / 2) * Math.Sin(longitudeDifference / 2);
+            if (haversineValue > 1) haversineValue = 1;
+            return 2 * EarthRadiusKm * Math.Asin(Math.Sqrt(haversineValue));
         }
 
-        /// Converts degrees to radians. O(1).
+        // Converts degrees to radians.
         private static double ToRadians(double degrees)
         {
             return degrees * Math.PI / 180.0;
         }
 
-        /// Returns a score based on the distance between two profiles' locations, or null if either profile has no location.
-        private static double? LocationCompatibility(MatchProfile a, MatchProfile b, CompatibilityResult r)
+        // Computes the location compatibility score between two profiles based on their geographical distance, returning null if either profile lacks location data.
+        private static double? LocationCompatibility(MatchProfile firstProfile, MatchProfile secondProfile, CompatibilityResult result)  
         {
-            if (!a.Latitude.HasValue || !a.Longitude.HasValue || !b.Latitude.HasValue || !b.Longitude.HasValue)
+            if (!firstProfile.Latitude.HasValue || !firstProfile.Longitude.HasValue || !secondProfile.Latitude.HasValue || !secondProfile.Longitude.HasValue)
                 return null;
-            double km = DistanceBetweenKm(a.Latitude.Value, a.Longitude.Value, b.Latitude.Value, b.Longitude.Value);
-            r.DistanceKm = km;
-            double score = 1.0 - km / MaxDistanceKm;
+            double distanceKm = DistanceBetweenKm(firstProfile.Latitude.Value, firstProfile.Longitude.Value, secondProfile.Latitude.Value, secondProfile.Longitude.Value);  
+            result.DistanceKm = distanceKm;
+            double score = 1.0 - distanceKm / MaxDistanceKm;
             return score < 0 ? 0 : score;
         }
     }

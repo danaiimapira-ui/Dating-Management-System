@@ -3,17 +3,8 @@ using DateConnect.DataStructures;
 
 namespace DateConnect.Matching
 {
-    /// <summary>
-    /// Turns free text into comparable keywords, using only our own code (no libraries):
-    ///   1. split into lowercase words,
-    ///   2. drop stop words (the, and, love ...),
-    ///   3. reduce each word to a stem so "travel", "travels" and "travelling" become the same keyword,
-    ///   4. map related words to one concept so "hike", "trekking" and "mountains" count as "hiking".
-    /// Cost: O(m) for a text of m characters (hash table look-ups are O(1) on average).
-    /// </summary>
     public static class TextHelper
     {
-        // The first word of each group is the keyword the whole group is reduced to.
         private static readonly string[][] SynonymGroups = new string[][]
         {
             new string[] { "hiking", "hike", "hiker", "trek", "trekking", "trail", "trails", "mountain", "mountains" },
@@ -45,7 +36,7 @@ namespace DateConnect.Matching
         };
 
         private static readonly StringHashTable StopWords;
-        private static readonly StringHashTable SynonymIndex;   
+        private static readonly StringHashTable SynonymIndex;
 
         static TextHelper()
         {
@@ -53,7 +44,7 @@ namespace DateConnect.Matching
             SynonymIndex = BuildSynonymIndex();
         }
 
-        ///Set of common words that are ignored when comparing text.
+        // Set of common words that are ignored when comparing text.
         private static StringHashTable BuildStopWords()
         {
             string[] words =
@@ -65,81 +56,78 @@ namespace DateConnect.Matching
                 "like","love","loves","loved","loving","enjoy","enjoys","enjoying","really","looking","someone","person",
                 "together","would","could","want","wants","need","needs","good","great","nice","something","anything","everything"
             };
-            StringHashTable t = new StringHashTable(128);
-            for (int i = 0; i < words.Length; i++) t.Put(words[i], 1);
-            return t;
+            StringHashTable stopWordTable = new StringHashTable(128); 
+            for (int wordIndex = 0; wordIndex < words.Length; wordIndex++) stopWordTable.Put(words[wordIndex], 1);  
+            return stopWordTable;
         }
 
-        /// Synonym group index: keyword -> group number. Used to reduce related words to the same concept.
+        // Synonym group index: keyword -> group number. Used to reduce related words to the same concept.
         private static StringHashTable BuildSynonymIndex()
         {
             StringHashTable index = new StringHashTable(512);
-            for (int g = 0; g < SynonymGroups.Length; g++)
+            for (int groupIndex = 0; groupIndex < SynonymGroups.Length; groupIndex++) 
             {
-                for (int i = 0; i < SynonymGroups[g].Length; i++)
+                for (int wordIndex = 0; wordIndex < SynonymGroups[groupIndex].Length; wordIndex++)  
                 {
-                    string w = SynonymGroups[g][i];
-                    index.Put(w, g);          // the word itself
-                    index.Put(Stem(w), g);    // and its stem, so other forms of it are found too
+                    string synonymWord = SynonymGroups[groupIndex][wordIndex];  
+                    index.Put(synonymWord, groupIndex);         
+                    index.Put(Stem(synonymWord), groupIndex);   
                 }
             }
             return index;
         }
 
-        
-        /// Simple suffix stripping (plurals, -ing, -ed, trailing e/y) so related word forms look the same"(travelling", "travelled", "travels" -> "travel"; "hike", "hikes" -> "hik").
+        // Simple suffix stripping (plurals, -ing, -ed, trailing e/y) so related word forms look the same ("travelling", "travelled", "travels" -> "travel"; "hike", "hikes" -> "hik").
         public static string Stem(string word)
         {
             if (word == null) return "";
             if (word.Length <= 3) return word;
-            string w = word;
+            string stemmedWord = word; 
 
-            // plurals
-            if (w.Length > 4 && w.EndsWith("ies", StringComparison.Ordinal))
-                w = w.Substring(0, w.Length - 3) + "i";
-            else if (w.Length > 4 && (w.EndsWith("ches", StringComparison.Ordinal) || w.EndsWith("shes", StringComparison.Ordinal)
-                  || w.EndsWith("xes", StringComparison.Ordinal) || w.EndsWith("sses", StringComparison.Ordinal)
-                  || w.EndsWith("zes", StringComparison.Ordinal)))
-                w = w.Substring(0, w.Length - 2);
-            else if (w.EndsWith("s", StringComparison.Ordinal) && !w.EndsWith("ss", StringComparison.Ordinal)
-                  && !w.EndsWith("us", StringComparison.Ordinal) && !w.EndsWith("is", StringComparison.Ordinal))
-                w = w.Substring(0, w.Length - 1);
+            if (stemmedWord.Length > 4 && stemmedWord.EndsWith("ies", StringComparison.Ordinal))
+                stemmedWord = stemmedWord.Substring(0, stemmedWord.Length - 3) + "i";
+            else if (stemmedWord.Length > 4 && (stemmedWord.EndsWith("ches", StringComparison.Ordinal) || stemmedWord.EndsWith("shes", StringComparison.Ordinal)
+                  || stemmedWord.EndsWith("xes", StringComparison.Ordinal) || stemmedWord.EndsWith("sses", StringComparison.Ordinal)
+                  || stemmedWord.EndsWith("zes", StringComparison.Ordinal)))
+                stemmedWord = stemmedWord.Substring(0, stemmedWord.Length - 2);
+            else if (stemmedWord.EndsWith("s", StringComparison.Ordinal) && !stemmedWord.EndsWith("ss", StringComparison.Ordinal)
+                  && !stemmedWord.EndsWith("us", StringComparison.Ordinal) && !stemmedWord.EndsWith("is", StringComparison.Ordinal))
+                stemmedWord = stemmedWord.Substring(0, stemmedWord.Length - 1);
 
-            // verb endings
-            if (w.Length > 5 && w.EndsWith("ing", StringComparison.Ordinal))
-                w = RemoveDoubleEnd(w.Substring(0, w.Length - 3));
-            else if (w.Length > 4 && w.EndsWith("ed", StringComparison.Ordinal))
-                w = RemoveDoubleEnd(w.Substring(0, w.Length - 2));
+            if (stemmedWord.Length > 5 && stemmedWord.EndsWith("ing", StringComparison.Ordinal))
+                stemmedWord = RemoveDoubleEnd(stemmedWord.Substring(0, stemmedWord.Length - 3));
+            else if (stemmedWord.Length > 4 && stemmedWord.EndsWith("ed", StringComparison.Ordinal))
+                stemmedWord = RemoveDoubleEnd(stemmedWord.Substring(0, stemmedWord.Length - 2));
 
-            // trailing e / y so "hike" = "hiking", "hobby" = "hobbies"
-            if (w.Length > 3 && w.EndsWith("e", StringComparison.Ordinal))
-                w = w.Substring(0, w.Length - 1);
-            else if (w.Length > 3 && w.EndsWith("y", StringComparison.Ordinal))
-                w = w.Substring(0, w.Length - 1) + "i";
+            if (stemmedWord.Length > 3 && stemmedWord.EndsWith("e", StringComparison.Ordinal))
+                stemmedWord = stemmedWord.Substring(0, stemmedWord.Length - 1);
+            else if (stemmedWord.Length > 3 && stemmedWord.EndsWith("y", StringComparison.Ordinal))
+                stemmedWord = stemmedWord.Substring(0, stemmedWord.Length - 1) + "i";
 
-            return w;
+            return stemmedWord;
         }
 
         /// Removes a double letter at the end of a word, except for vowels and s/z. So "hiking" -> "hik", but "hobby" -> "hobbi".
-        private static string RemoveDoubleEnd(string w)
+        private static string RemoveDoubleEnd(string word)  
         {
-            int n = w.Length;
-            if (n >= 3 && w[n - 1] == w[n - 2])
+            int wordLength = word.Length;  
+            if (wordLength >= 3 && word[wordLength - 1] == word[wordLength - 2])
             {
-                char c = w[n - 1];
-                if (c != 'a' && c != 'e' && c != 'i' && c != 'o' && c != 'u' && c != 's' && c != 'z')
-                    return w.Substring(0, n - 1);
+                char lastCharacter = word[wordLength - 1];  
+                if (lastCharacter != 'a' && lastCharacter != 'e' && lastCharacter != 'i' && lastCharacter != 'o'
+                    && lastCharacter != 'u' && lastCharacter != 's' && lastCharacter != 'z')
+                    return word.Substring(0, wordLength - 1);
             }
-            return w;
+            return word;
         }
 
         ///The keyword used for comparing: the concept of its synonym group, otherwise its stem.
         public static string Normalise(string word)
         {
-            double group;
-            if (SynonymIndex.TryGet(word, out group)) return SynonymGroups[(int)group][0];
+            double groupNumber;  
+            if (SynonymIndex.TryGet(word, out groupNumber)) return SynonymGroups[(int)groupNumber][0];
             string stem = Stem(word);
-            if (SynonymIndex.TryGet(stem, out group)) return SynonymGroups[(int)group][0];
+            if (SynonymIndex.TryGet(stem, out groupNumber)) return SynonymGroups[(int)groupNumber][0];
             return stem;
         }
 
@@ -148,65 +136,65 @@ namespace DateConnect.Matching
         {
             StringHashTable words = new StringHashTable();
             if (string.IsNullOrWhiteSpace(text)) return words;
-            int start = -1;
-            for (int i = 0; i <= text.Length; i++)
+            int wordStart = -1;  
+            for (int characterIndex = 0; characterIndex <= text.Length; characterIndex++) 
             {
-                bool isWord = i < text.Length && char.IsLetterOrDigit(text[i]);
-                if (isWord)
+                bool isWordCharacter = characterIndex < text.Length && char.IsLetterOrDigit(text[characterIndex]);  
+                if (isWordCharacter)
                 {
-                    if (start < 0) start = i;
+                    if (wordStart < 0) wordStart = characterIndex;
                 }
-                else if (start >= 0)
+                else if (wordStart >= 0)
                 {
-                    string w = text.Substring(start, i - start).ToLowerInvariant();
-                    start = -1;
-                    if (w.Length >= 3 && !StopWords.ContainsKey(w)) words.Add(Normalise(w), 1);
+                    string currentWord = text.Substring(wordStart, characterIndex - wordStart).ToLowerInvariant();  
+                    wordStart = -1;
+                    if (currentWord.Length >= 3 && !StopWords.ContainsKey(currentWord)) words.Add(Normalise(currentWord), 1);
                 }
             }
             return words;
         }
 
         /// Parses a comma-separated list of interest labels into a set of interest keys, and optionally fills the labels and keys arrays for showing on screen.
-        public static StringHashTable ParseInterests(string csv, DynamicArray<string> labels, DynamicArray<string> keys)
+        public static StringHashTable ParseInterests(string commaSeparatedInterests, DynamicArray<string> labels, DynamicArray<string> keys)  
         {
-            StringHashTable set = new StringHashTable();
-            if (string.IsNullOrWhiteSpace(csv)) return set;
-            string[] parts = csv.Split(new char[] { ',', ';' });
-            for (int i = 0; i < parts.Length; i++)
+            StringHashTable interestSet = new StringHashTable();  
+            if (string.IsNullOrWhiteSpace(commaSeparatedInterests)) return interestSet;
+            string[] parts = commaSeparatedInterests.Split(new char[] { ',', ';' });
+            for (int partIndex = 0; partIndex < parts.Length; partIndex++)  
             {
-                string label = parts[i].Trim().ToLowerInvariant();
+                string label = parts[partIndex].Trim().ToLowerInvariant();
                 if (label.Length == 0) continue;
                 string key = InterestKey(label);
-                if (key.Length == 0 || set.ContainsKey(key)) continue;
-                set.Put(key, 1);
+                if (key.Length == 0 || interestSet.ContainsKey(key)) continue;
+                interestSet.Put(key, 1);
                 if (labels != null) labels.Add(label);
                 if (keys != null) keys.Add(key);
             }
-            return set;
+            return interestSet;
         }
 
-        public static StringHashTable ParseInterests(string csv)
+        public static StringHashTable ParseInterests(string commaSeparatedInterests)  
         {
-            return ParseInterests(csv, null, null);
+            return ParseInterests(commaSeparatedInterests, null, null);
         }
 
         // "board games" -> "board game"; "hike" -> "hiking" (synonym group); words are joined back with a space.
         private static string InterestKey(string label)
         {
             string key = "";
-            int start = -1;
-            for (int i = 0; i <= label.Length; i++)
+            int wordStart = -1;  
+            for (int characterIndex = 0; characterIndex <= label.Length; characterIndex++)  
             {
-                bool isWord = i < label.Length && char.IsLetterOrDigit(label[i]);
-                if (isWord)
+                bool isWordCharacter = characterIndex < label.Length && char.IsLetterOrDigit(label[characterIndex]);  
+                if (isWordCharacter)
                 {
-                    if (start < 0) start = i;
+                    if (wordStart < 0) wordStart = characterIndex;
                 }
-                else if (start >= 0)
+                else if (wordStart >= 0)
                 {
-                    string w = label.Substring(start, i - start);
-                    start = -1;
-                    key += (key.Length > 0 ? " " : "") + Normalise(w);
+                    string currentWord = label.Substring(wordStart, characterIndex - wordStart);  
+                    wordStart = -1;
+                    key += (key.Length > 0 ? " " : "") + Normalise(currentWord);
                 }
             }
             return key;

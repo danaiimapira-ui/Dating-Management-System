@@ -5,17 +5,21 @@ using System.Windows.Forms;
 using System.Linq;
 using Microsoft.Data.SqlClient;
 using DateConnect.Database;
+using DateConnect.Matching;
 
 namespace DateConnect
 {
     public partial class RegisterForm : Form
     {
+        // Location search box (created in code, it takes the place of textBoxLocation)
+        private ComboBox comboBoxLocation = new ComboBox();
+
         public RegisterForm(LoginForm loginForm)
         {
             InitializeComponent();
             this.loginForm = loginForm;
 
-            //location drop-down setup: hide the text box and add a ComboBox in its place, with the same size and location. Fill it with locations from the database.
+            // Replace the old location text box with a search box: type a place, press Find, choose a result
             Control locationParent = textBoxLocation.Parent ?? this;
             comboBoxLocation.Location = textBoxLocation.Location;
             comboBoxLocation.Width = textBoxLocation.Width;
@@ -24,7 +28,7 @@ namespace DateConnect
             comboBoxLocation.TabIndex = textBoxLocation.TabIndex;
             textBoxLocation.Visible = false;
             locationParent.Controls.Add(comboBoxLocation);
-            LocationHelper.FillComboBox(comboBoxLocation);
+            LocationHelpers.Attach(comboBoxLocation, LocationHelpers.CreateService());
 
             // When the user types in any field, hide the old error message
             textBoxName.TextChanged += ClearErrorMessage;
@@ -38,7 +42,6 @@ namespace DateConnect
         }
 
         private LoginForm loginForm;
-        private ComboBox comboBoxLocation = new ComboBox();
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -49,13 +52,14 @@ namespace DateConnect
             string email = textBoxEmail.Text.Trim();
             string ageText = textBoxAge.Text.Trim();
             string gender = comboBoxGender.Text.Trim();
-            int? locationId = LocationHelper.GetSelectedId(comboBoxLocation);
-            string location = comboBoxLocation.Text;
+
+            // The place the user chose from the search results (null if none was chosen)
+            PlaceResult place = LocationHelpers.GetSelected(comboBoxLocation);
 
 
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
-                gender == "" )
+                gender == "")
             {
                 labelMessage.Text = "Please fill in all required fields.";
                 return;
@@ -84,9 +88,9 @@ namespace DateConnect
             }
 
 
-            if (locationId == null)
+            if (place == null)
             {
-                labelMessage.Text = "Please choose your location.";
+                labelMessage.Text = "Please enter your location.";
                 return;
             }
 
@@ -179,8 +183,11 @@ namespace DateConnect
                                 userID = Convert.ToInt32(command.ExecuteScalar());
                             }
 
+                            // Save the chosen place in the Locations table (or reuse it) and get its ID
+                            int locationId = LocationHelpers.GetOrCreateLocationId(connection, place, transaction);
+
                             query = @"INSERT INTO Profiles (Name, Age, Gender, Location, LocationID, Interests, Bio, UserID) VALUES
-                                    (@Name, @Age, @Gender, @Location, @LocationID , @Interests, @Bio, @UserID);";
+                                    (@Name, @Age, @Gender, @Location, @LocationID, @Interests, @Bio, @UserID);";
 
                             using (SqlCommand command = new SqlCommand(query, connection, transaction))
                             {
@@ -190,9 +197,9 @@ namespace DateConnect
 
                                 command.Parameters.AddWithValue("@Gender", gender);
 
-                                command.Parameters.AddWithValue("@Location", location);
+                                command.Parameters.AddWithValue("@Location", place.Display);
 
-                                command.Parameters.AddWithValue("@LocationID", locationId.Value);
+                                command.Parameters.AddWithValue("@LocationID", locationId);
 
                                 command.Parameters.AddWithValue("@Interests", "");
 
@@ -206,8 +213,6 @@ namespace DateConnect
                             transaction.Commit();
 
                             textBoxName.Clear();
-
-                            textBoxName.Clear();
                             textBoxUsername.Clear();
                             textBoxPassword.Clear();
                             textBoxConfirmPassword.Clear();
@@ -215,7 +220,8 @@ namespace DateConnect
                             textBoxAge.Clear();
                             comboBoxGender.SelectedIndex = -1;
                             comboBoxGender.Text = "";
-                            comboBoxLocation.SelectedIndex = -1;
+                            comboBoxLocation.Items.Clear();
+                            comboBoxLocation.Text = "";
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch

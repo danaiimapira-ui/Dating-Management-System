@@ -7,7 +7,6 @@ namespace DateConnect.DataStructures
     public class ProfileTree
     {
         private ProfileNode? root;
-
         // Insert a new dating profile into the tree
         public void Insert(DatingProfile profile)
         {
@@ -79,20 +78,14 @@ namespace DateConnect.DataStructures
 
             else
             {
-                // Replace the node if it has no left child
                 if (node.Left == null)
                     return node.Right;
 
-                // Replace the node if it has no right child
                 if (node.Right == null)
                     return node.Left;
 
-                // Find the smallest node in the right subtree
                 ProfileNode successor = FindMinimum(node.Right);
-
-                // Replace the deleted profile with its successor
                 node.Profile = successor.Profile;
-
                 node.Right = DeleteNode(
                     node.Right, successor.Profile.ProfileID);
             }

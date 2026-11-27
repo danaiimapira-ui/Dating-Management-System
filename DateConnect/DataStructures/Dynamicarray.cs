@@ -2,21 +2,21 @@
 
 namespace DateConnect.DataStructures
 {
-    /// <summary>Resizable array written from scratch. Add is amortised O(1), index access is O(1).</summary>
-    public class DynamicArray<T>
+    // A dynamic array that automatically resizes as elements are added.
+    public class DynamicArray<ItemType>
     {
-        private T[] items;
+        private ItemType[] items;
         private int count;
 
         public DynamicArray(int capacity = 8)
         {
             if (capacity < 1) capacity = 1;
-            items = new T[capacity];
+            items = new ItemType[capacity];
         }
 
         public int Count { get { return count; } }
 
-        public T this[int index]
+        public ItemType this[int index]
         {
             get
             {
@@ -30,7 +30,7 @@ namespace DateConnect.DataStructures
             }
         }
 
-        public void Add(T item)
+        public void Add(ItemType item)
         {
             if (count == items.Length) Grow();
             items[count] = item;
@@ -39,7 +39,7 @@ namespace DateConnect.DataStructures
 
         private void Grow()
         {
-            T[] bigger = new T[items.Length * 2];
+            ItemType[] bigger = new ItemType[items.Length * 2];
             for (int i = 0; i < count; i++) bigger[i] = items[i];
             items = bigger;
         }
