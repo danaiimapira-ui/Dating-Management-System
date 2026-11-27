@@ -3,111 +3,91 @@ using DateConnect.DataStructures;
 
 namespace DateConnect.Matching
 {
-    /// <summary>
-    /// What one user has "taught" the system through likes/passes.
-    /// Interest and keyword weights are clamped to [-5, 5] so results cannot collapse onto one narrow type.
-    /// </summary>
+    // A user's affinity profile, which is learned from their actions on other profiles.
     public class AffinityProfile
     {
-        /// Maximum absolute weight for interests and keywords. Weights are clamped to [-MaxWeight, MaxWeight].
         private const double MaxWeight = 5.0;
-
-        /// Set of interest keys the user has liked or passed on, with weights.
         private readonly StringHashTable interests = new StringHashTable();
-
-        // Index of the interest keys the user has liked or passed on, so they can be shown later.
         private readonly StringHashTable keywords = new StringHashTable();
-
-        // Index of the labels the user typed for the interest keys, so they can be shown later.
         private readonly StringHashTable labelIndex = new StringHashTable();
-
-        /// Labels the user typed for the interest keys, in the same order as labelIndex.
         private readonly DynamicArray<string> labels = new DynamicArray<string>();
-
-        // Number of profiles the user has liked that have an age >= 18, and the sum of their ages.
         private double likedAgeSum;
-
-        // Number of profiles the user has liked that have an age >= 18, and the sum of their ages.
         private int likedCount;
-
-        /// Number of profiles the user has liked or passed on.
         public int ActionCount { get; private set; }
-
-        /// Set of interest keys the user has liked or passed on, with weights.
         public StringHashTable Interests { get { return interests; } }
         public StringHashTable Keywords { get { return keywords; } }
 
-        /// Learns from a profile that the user liked or passed on. Liked profiles are weighted more heavily.
-        public void Learn(MatchProfile p, bool liked)
+        // Learns from the viewer's actions on a candidate profile, updating the affinity profile accordingly.
+        public void Learn(MatchProfile profile, bool liked)  
         {
-            if (p == null) throw new ArgumentNullException("p");
-            RememberLabels(p);
-            Nudge(interests, p.InterestSet, liked ? 1.0 : -0.3);
-            Nudge(keywords, p.BioWords, liked ? 0.5 : -0.2);
-            if (liked && p.Age >= 18) { likedAgeSum += p.Age; likedCount++; }
+            if (profile == null) throw new ArgumentNullException("profile");
+            RememberLabels(profile);
+            Nudge(interests, profile.InterestSet, liked ? 1.0 : -0.3);
+            Nudge(keywords, profile.BioWords, liked ? 0.5 : -0.2);
+            if (liked && profile.Age >= 18) { likedAgeSum += profile.Age; likedCount++; }
             ActionCount++;
         }
 
-        // Returns the label the user typed for an interest key, or the key itself if not found.
+        // Returns the label for a given interest key, or the key itself if no label is found.
         public string LabelFor(string key)
         {
-            double index;
-            if (labelIndex.TryGet(key, out index)) return labels[(int)index];
+            double labelPosition;
+            if (labelIndex.TryGet(key, out labelPosition)) return labels[(int)labelPosition];
             return key;
         }
 
-        ///Score of how well the profile matches the affinity profile, 0..100.
-        public double Score(MatchProfile p)
+        // Computes the affinity score for a given candidate profile, based on the learned interests, keywords, and age preferences.
+        public double Score(MatchProfile profile)  
         {
-            double iAff = Average(interests, p.InterestSet) / MaxWeight;   ///-1..1
-            double kAff = Average(keywords, p.BioWords) / MaxWeight;       // -1..1
-            double aAff = 0;
-            if (likedCount > 0 && p.Age >= 18)
+            double interestAffinity = Average(interests, profile.InterestSet) / MaxWeight;   
+            double keywordAffinity = Average(keywords, profile.BioWords) / MaxWeight;        
+            double ageAffinity = 0;
+            if (likedCount > 0 && profile.Age >= 18)
             {
-                double avg = likedAgeSum / likedCount;
-                double closeness = 1.0 - Math.Abs(p.Age - avg) / 10.0;
+                double averageLikedAge = likedAgeSum / likedCount;  
+                double closeness = 1.0 - Math.Abs(profile.Age - averageLikedAge) / 10.0;
                 if (closeness < 0) closeness = 0;
-                aAff = closeness * 2 - 1;
+                ageAffinity = closeness * 2 - 1;
             }
-            double combined = 0.60 * iAff + 0.25 * kAff + 0.15 * aAff;
-            return (combined + 1.0) / 2.0 * 100.0;
+            double combinedAffinity = 0.60 * interestAffinity + 0.25 * keywordAffinity + 0.15 * ageAffinity; 
+            return (combinedAffinity + 1.0) / 2.0 * 100.0;
         }
 
-        /// Remembers the labels for the interest keys in the profile, so they can be shown later.
-        private void RememberLabels(MatchProfile p)
+        // Remembers the labels for the interest keys in the given profile, so they can be used for display purposes.
+        private void RememberLabels(MatchProfile profile) 
         {
-            DynamicArray<string> keys = p.InterestSet.Keys();
-            for (int i = 0; i < keys.Count; i++)
+            DynamicArray<string> interestKeys = profile.InterestSet.Keys(); 
+            for (int keyIndex = 0; keyIndex < interestKeys.Count; keyIndex++)  
             {
-                if (!labelIndex.ContainsKey(keys[i]))
+                if (!labelIndex.ContainsKey(interestKeys[keyIndex]))
                 {
-                    labelIndex.Put(keys[i], labels.Count);
-                    labels.Add(p.InterestLabel(keys[i]));
+                    labelIndex.Put(interestKeys[keyIndex], labels.Count);
+                    labels.Add(profile.InterestLabel(interestKeys[keyIndex]));
                 }
             }
         }
 
-        /// Adds or subtracts a step to the weights of the terms in the table, clamped to [-MaxWeight, MaxWeight].
+        // Nudges the weights in the given table based on the terms in the given profile, increasing or decreasing them by the specified step.
         private static void Nudge(StringHashTable table, StringHashTable terms, double step)
         {
-            DynamicArray<string> keys = terms.Keys();
-            for (int i = 0; i < keys.Count; i++)
+            DynamicArray<string> termKeys = terms.Keys();  
+            for (int keyIndex = 0; keyIndex < termKeys.Count; keyIndex++)  
             {
-                double v = table.GetOrDefault(keys[i]) + step;
-                if (v > MaxWeight) v = MaxWeight;
-                if (v < -MaxWeight) v = -MaxWeight;
-                table.Put(keys[i], v);
+                double updatedWeight = table.GetOrDefault(termKeys[keyIndex]) + step; 
+                if (updatedWeight > MaxWeight) updatedWeight = MaxWeight;
+                if (updatedWeight < -MaxWeight) updatedWeight = -MaxWeight;
+                table.Put(termKeys[keyIndex], updatedWeight);
             }
         }
 
-        ///Average weight of the terms in the table, or 0 if there are no terms.
+        // Computes the average weight of the terms in the given profile, based on the weights in the given table.
         private static double Average(StringHashTable weights, StringHashTable terms)
         {
             if (terms.Count == 0) return 0;
-            DynamicArray<string> keys = terms.Keys();
-            double sum = 0;
-            for (int i = 0; i < keys.Count; i++) sum += weights.GetOrDefault(keys[i]);
-            return sum / keys.Count;
+            DynamicArray<string> termKeys = terms.Keys();  
+            double weightSum = 0;  
+            for (int keyIndex = 0; keyIndex < termKeys.Count; keyIndex++) weightSum += weights.GetOrDefault(termKeys[keyIndex]);  
+            return weightSum / termKeys.Count;
         }
     }
 }

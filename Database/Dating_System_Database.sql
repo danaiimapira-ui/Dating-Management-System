@@ -33,9 +33,6 @@ CREATE TABLE ProfilePhotos (
 	UserID INT NOT NULL,
 	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
-<<<<<<< Updated upstream
-=======
-
 
 IF OBJECT_ID('dbo.Messages', 'U') IS NULL
 CREATE TABLE Messages (
@@ -52,7 +49,7 @@ CREATE TABLE Messages (
 IF OBJECT_ID('dbo.MatchActions', 'U') IS NULL
 CREATE TABLE MatchActions (
 	ActionID INT IDENTITY(1,1) PRIMARY KEY,
-	Action VARCHAR(4) NOT NULL CHECK (Action IN ('LIKE', 'PASS')),
+	Action VARCHAR(4) NOT NULL CHECK (Action IN ('LIKE', 'DISLIKE')),
 	ActionAt DATETIME NOT NULL DEFAULT GETDATE(),
 	UserID INT NOT NULL,
 	TargetUserID INT NOT NULL,
@@ -60,4 +57,14 @@ CREATE TABLE MatchActions (
 	CONSTRAINT FK_MatchActions_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
 
->>>>>>> Stashed changes
+IF OBJECT_ID('dbo.Locations', 'U') IS NULL
+CREATE TABLE Locations (
+	LocationID INT IDENTITY(1,1) PRIMARY KEY,
+	Name VARCHAR(100) NOT NULL UNIQUE,
+	District VARCHAR(50) NOT NULL,
+	Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
+	Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180)
+);
+
+
+
