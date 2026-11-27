@@ -38,24 +38,29 @@ namespace DateConnect.Matching
 
         public StringHashTable InterestSet
         {
-            get { EnsureInterests(); return interestSet; }
+            get { EnsureInterests(); return interestSet!; }
         }
 
         public DynamicArray<string> InterestKeys
         {
-            get { EnsureInterests(); return interestKeys; }
+            get { EnsureInterests(); return interestKeys!; }
         }
 
         public DynamicArray<string> InterestLabels
         {
-            get { EnsureInterests(); return interestLabels; }
+            get { EnsureInterests(); return interestLabels!; }
         }
 
         public string InterestLabel(string key)
         {
             EnsureInterests();
-            for (int keyIndex = 0; keyIndex < interestKeys.Count; keyIndex++)  
-                if (interestKeys[keyIndex] == key) return interestLabels[keyIndex];
+
+            for (int keyIndex = 0; keyIndex < interestKeys!.Count; keyIndex++)
+            {
+                if (interestKeys[keyIndex] == key)
+                    return interestLabels![keyIndex];
+            }
+
             return key;
         }
 

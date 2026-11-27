@@ -155,7 +155,7 @@ namespace DateConnect.Matching
         }
 
         /// Parses a comma-separated list of interest labels into a set of interest keys, and optionally fills the labels and keys arrays for showing on screen.
-        public static StringHashTable ParseInterests(string commaSeparatedInterests, DynamicArray<string> labels, DynamicArray<string> keys)  
+        public static StringHashTable ParseInterests(string commaSeparatedInterests, DynamicArray<string>? labels, DynamicArray<string>? keys)  
         {
             StringHashTable interestSet = new StringHashTable();  
             if (string.IsNullOrWhiteSpace(commaSeparatedInterests)) return interestSet;

@@ -3,8 +3,6 @@ using Microsoft.Data.SqlClient;
 using System;
 using System.Windows.Forms;
 using System.Drawing;
-using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 using DateConnect.Matching;
 
 namespace DateConnect

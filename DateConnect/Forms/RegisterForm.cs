@@ -4,7 +4,6 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 using DateConnect.Matching;
 
 namespace DateConnect
@@ -18,6 +17,8 @@ namespace DateConnect
         {
             InitializeComponent();
             this.loginForm = loginForm;
+            this.KeyPreview = true;
+            this.KeyDown += RegisterForm_KeyDown;
 
             // Replace the old location text box with a search box: type a place, press Find, choose a result
             Control locationParent = textBoxLocation.Parent ?? this;
@@ -31,14 +32,14 @@ namespace DateConnect
             LocationHelpers.Attach(comboBoxLocation, LocationHelpers.CreateService());
 
             // When the user types in any field, hide the old error message
-            textBoxName.TextChanged += ClearErrorMessage;
-            textBoxUsername.TextChanged += ClearErrorMessage;
-            textBoxPassword.TextChanged += ClearErrorMessage;
-            textBoxConfirmPassword.TextChanged += ClearErrorMessage;
-            textBoxEmail.TextChanged += ClearErrorMessage;
-            textBoxAge.TextChanged += ClearErrorMessage;
-            comboBoxGender.SelectedIndexChanged += ClearErrorMessage;
-            comboBoxLocation.SelectedIndexChanged += ClearErrorMessage;
+            textBoxName.TextChanged += RegisterField_Changed;
+            textBoxUsername.TextChanged += RegisterField_Changed;
+            textBoxPassword.TextChanged += RegisterField_Changed;
+            textBoxConfirmPassword.TextChanged += RegisterField_Changed;
+            textBoxEmail.TextChanged += RegisterField_Changed;
+            textBoxAge.TextChanged += RegisterField_Changed;
+            comboBoxGender.TextChanged += RegisterField_Changed;
+            textBoxLocation.TextChanged += RegisterField_Changed;
         }
 
         private LoginForm loginForm;
@@ -56,7 +57,7 @@ namespace DateConnect
             string gender = comboBoxGender.Text.Trim();
 
             // The place the user chose from the search results (null if none was chosen)
-            PlaceResult place = LocationHelpers.GetSelected(comboBoxLocation);
+            PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
 
 
             if (name == "" || username == "" || password == "" ||
@@ -252,6 +253,15 @@ namespace DateConnect
             catch (Exception ex)
             {
                 labelMessage.Text = "Registration failed: " + ex.Message;
+            }
+        }
+
+        private void RegisterForm_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                buttonRegister.PerformClick();
             }
         }
 

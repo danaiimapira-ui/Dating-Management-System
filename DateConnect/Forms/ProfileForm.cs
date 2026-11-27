@@ -8,7 +8,6 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 using DateConnect.Matching;
 
 namespace DateConnect
@@ -25,7 +24,7 @@ namespace DateConnect
 
         // Location search box
         private ComboBox comboLocation = new ComboBox();
-        private PlaceResult originalPlace = null;
+        private PlaceResult? originalPlace = null;
         private string originalLocationText = "";
 
         private Image? originalProfilePicture = null;
@@ -559,7 +558,7 @@ namespace DateConnect
             labelProfileError.Visible = false;
 
             // The place the user chose from the search results (null if none was chosen)
-            PlaceResult place = LocationHelpers.GetSelected(comboLocation);
+            PlaceResult? place = LocationHelpers.GetSelected(comboLocation);
 
             // Check that a place was chosen
             if (place == null)

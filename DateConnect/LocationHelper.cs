@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
-using DateConnect.Database;
 using DateConnect.DataStructures;
 using DateConnect.Matching;
 
@@ -45,7 +44,7 @@ namespace DateConnect
         }
 
         // Gets the ID of a place in the database, creating it if it doesn't exist.
-        public static int GetOrCreateLocationId(SqlConnection connection, PlaceResult place, SqlTransaction transaction = null)
+        public static int GetOrCreateLocationId(SqlConnection connection, PlaceResult place, SqlTransaction? transaction = null)
         {
             if (place == null) throw new ArgumentNullException("place");
             string name = place.Name.Trim();
@@ -184,7 +183,7 @@ namespace DateConnect
         }
 
         // Gets the selected PlaceResult from a ComboBox, returning null if none is selected or if the selected item is not a PlaceResult.
-        public static PlaceResult GetSelected(ComboBox combo)
+        public static PlaceResult? GetSelected(ComboBox combo)
         {
             return combo.SelectedItem as PlaceResult;
         }
