@@ -28,297 +28,412 @@
         /// </summary>
         private void InitializeComponent()
         {
-            labelUsername = new Label();
-            textBoxUsername = new TextBox();
-            buttonLogin = new Button();
-            labelTitle = new Label();
-            labelSubtitle = new Label();
-            labelRegisterPrompt = new Label();
-            labelPassword = new Label();
-            textBoxPassword = new TextBox();
-            labelMessage = new Label();
-            linkRegister = new LinkLabel();
-            checkBoxLoginPassword = new CheckBox();
-            panelPicture2 = new SmoothPanel();
-            WelcomeLabel = new Label();
-            Subtitlelabel = new Label();
-            panelLoginCard = new Panel();
+            tableLayoutMain = new TableLayoutPanel();
+            roundedPanelPhoto = new RoundedPanel();
+            labelPhotoQuote = new Label();
+            labelPhotoTitle = new Label();
+            panelLoginArea = new Panel();
+            panelLoginContent = new Panel();
             pictureBox1 = new PictureBox();
-            panelPicture2.SuspendLayout();
-            panelLoginCard.SuspendLayout();
+            buttonRegister = new RoundedButton();
+            labelRegisterPrompt = new Label();
+            panelDividerRight = new Panel();
+            labelDividerHeart = new Label();
+            panelDividerLeft = new Panel();
+            buttonLogin = new RoundedButton();
+            labelMessage = new Label();
+            roundedPanelPassword = new RoundedPanel();
+            labelShowPassword = new Label();
+            textBoxPassword = new TextBox();
+            labelLockIcon = new Label();
+            labelPassword = new Label();
+            roundedPanelUsername = new RoundedPanel();
+            textBoxUsername = new TextBox();
+            labelUserIcon = new Label();
+            labelUsername = new Label();
+            labelSubtitle = new Label();
+            labelWelcome = new Label();
+            tableLayoutMain.SuspendLayout();
+            roundedPanelPhoto.SuspendLayout();
+            panelLoginArea.SuspendLayout();
+            panelLoginContent.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
+            roundedPanelPassword.SuspendLayout();
+            roundedPanelUsername.SuspendLayout();
             SuspendLayout();
             // 
-            // labelUsername
+            // tableLayoutMain
             // 
-            labelUsername.Anchor = AnchorStyles.None;
-            labelUsername.AutoSize = true;
-            labelUsername.BackColor = Color.Wheat;
-            labelUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelUsername.Location = new Point(521, 192);
-            labelUsername.Margin = new Padding(1, 0, 1, 0);
-            labelUsername.Name = "labelUsername";
-            labelUsername.Size = new Size(160, 23);
-            labelUsername.TabIndex = 0;
-            labelUsername.Text = "Username or Email";
+            tableLayoutMain.ColumnCount = 2;
+            tableLayoutMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutMain.Controls.Add(roundedPanelPhoto, 0, 0);
+            tableLayoutMain.Controls.Add(panelLoginArea, 1, 0);
+            tableLayoutMain.Dock = DockStyle.Fill;
+            tableLayoutMain.Location = new Point(24, 16);
+            tableLayoutMain.Name = "tableLayoutMain";
+            tableLayoutMain.RowCount = 1;
+            tableLayoutMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutMain.Size = new Size(1094, 813);
+            tableLayoutMain.TabIndex = 1;
             // 
-            // textBoxUsername
+            // roundedPanelPhoto
             // 
-            textBoxUsername.Anchor = AnchorStyles.None;
-            textBoxUsername.BorderStyle = BorderStyle.FixedSingle;
-            textBoxUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBoxUsername.Location = new Point(521, 233);
-            textBoxUsername.Margin = new Padding(1);
-            textBoxUsername.Name = "textBoxUsername";
-            textBoxUsername.Size = new Size(222, 30);
-            textBoxUsername.TabIndex = 1;
-            textBoxUsername.TextChanged += textBoxUsername_TextChanged;
+            roundedPanelPhoto.BackgroundImage = Properties.Resources.Sunset_Stroll_by_the_Sea;
+            roundedPanelPhoto.Controls.Add(labelPhotoQuote);
+            roundedPanelPhoto.Controls.Add(labelPhotoTitle);
+            roundedPanelPhoto.CornerRadius = 24;
+            roundedPanelPhoto.Dock = DockStyle.Fill;
+            roundedPanelPhoto.Location = new Point(0, 0);
+            roundedPanelPhoto.Margin = new Padding(0, 0, 12, 0);
+            roundedPanelPhoto.Name = "roundedPanelPhoto";
+            roundedPanelPhoto.ShadeBottom = true;
+            roundedPanelPhoto.Size = new Size(535, 813);
+            roundedPanelPhoto.TabIndex = 0;
             // 
-            // buttonLogin
+            // labelPhotoQuote
             // 
-            buttonLogin.Anchor = AnchorStyles.None;
-            buttonLogin.BackColor = Color.Coral;
-            buttonLogin.FlatStyle = FlatStyle.Popup;
-            buttonLogin.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonLogin.ForeColor = Color.White;
-            buttonLogin.Location = new Point(521, 442);
-            buttonLogin.Margin = new Padding(1);
-            buttonLogin.Name = "buttonLogin";
-            buttonLogin.Size = new Size(368, 45);
-            buttonLogin.TabIndex = 2;
-            buttonLogin.Text = "Login";
-            buttonLogin.UseVisualStyleBackColor = false;
-            buttonLogin.Click += buttonLogin_Click;
+            labelPhotoQuote.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            labelPhotoQuote.BackColor = Color.Transparent;
+            labelPhotoQuote.Font = new Font("Georgia", 20F, FontStyle.Italic, GraphicsUnit.Point, 0);
+            labelPhotoQuote.ForeColor = Color.White;
+            labelPhotoQuote.Location = new Point(10, 690);
+            labelPhotoQuote.Name = "labelPhotoQuote";
+            labelPhotoQuote.Size = new Size(515, 90);
+            labelPhotoQuote.TabIndex = 1;
+            labelPhotoQuote.Text = "Love begins with\r\na little hello.";
+            labelPhotoQuote.TextAlign = ContentAlignment.TopCenter;
             // 
-            // labelTitle
+            // labelPhotoTitle
             // 
-            labelTitle.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            labelTitle.AutoSize = true;
-            labelTitle.BackColor = Color.Transparent;
-            labelTitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTitle.ForeColor = Color.White;
-            labelTitle.Location = new Point(10, 441);
-            labelTitle.Margin = new Padding(1, 0, 1, 0);
-            labelTitle.Name = "labelTitle";
-            labelTitle.Size = new Size(152, 31);
-            labelTitle.TabIndex = 3;
-            labelTitle.Text = "DateConnect";
-            labelTitle.Click += label2_Click;
+            labelPhotoTitle.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            labelPhotoTitle.BackColor = Color.Transparent;
+            labelPhotoTitle.Font = new Font("Georgia", 34F, FontStyle.Italic, GraphicsUnit.Point, 0);
+            labelPhotoTitle.ForeColor = Color.White;
+            labelPhotoTitle.Location = new Point(10, 615);
+            labelPhotoTitle.Name = "labelPhotoTitle";
+            labelPhotoTitle.Size = new Size(515, 70);
+            labelPhotoTitle.TabIndex = 0;
+            labelPhotoTitle.Text = "DateConnect";
+            labelPhotoTitle.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // labelSubtitle
+            // panelLoginArea
             // 
-            labelSubtitle.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            labelSubtitle.AutoSize = true;
-            labelSubtitle.BackColor = Color.Transparent;
-            labelSubtitle.Font = new Font("Segoe UI Semibold", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelSubtitle.ForeColor = Color.White;
-            labelSubtitle.Location = new Point(10, 488);
-            labelSubtitle.Margin = new Padding(1, 0, 1, 0);
-            labelSubtitle.Name = "labelSubtitle";
-            labelSubtitle.Size = new Size(356, 38);
-            labelSubtitle.TabIndex = 4;
-            labelSubtitle.Text = "Your love story starts here.";
-            labelSubtitle.Click += label3_Click;
+            panelLoginArea.Controls.Add(panelLoginContent);
+            panelLoginArea.Dock = DockStyle.Fill;
+            panelLoginArea.Location = new Point(559, 0);
+            panelLoginArea.Margin = new Padding(12, 0, 0, 0);
+            panelLoginArea.Name = "panelLoginArea";
+            panelLoginArea.Size = new Size(535, 813);
+            panelLoginArea.TabIndex = 1;
+            // 
+            // panelLoginContent
+            // 
+            panelLoginContent.Anchor = AnchorStyles.None;
+            panelLoginContent.Controls.Add(pictureBox1);
+            panelLoginContent.Controls.Add(buttonRegister);
+            panelLoginContent.Controls.Add(labelRegisterPrompt);
+            panelLoginContent.Controls.Add(panelDividerRight);
+            panelLoginContent.Controls.Add(labelDividerHeart);
+            panelLoginContent.Controls.Add(panelDividerLeft);
+            panelLoginContent.Controls.Add(buttonLogin);
+            panelLoginContent.Controls.Add(labelMessage);
+            panelLoginContent.Controls.Add(roundedPanelPassword);
+            panelLoginContent.Controls.Add(labelPassword);
+            panelLoginContent.Controls.Add(roundedPanelUsername);
+            panelLoginContent.Controls.Add(labelUsername);
+            panelLoginContent.Controls.Add(labelSubtitle);
+            panelLoginContent.Controls.Add(labelWelcome);
+            panelLoginContent.Location = new Point(57, 101);
+            panelLoginContent.Name = "panelLoginContent";
+            panelLoginContent.Size = new Size(420, 610);
+            panelLoginContent.TabIndex = 0;
+            // 
+            // pictureBox1
+            // 
+            pictureBox1.BackgroundImage = Properties.Resources.Orbiting_Burgundy_Hearts;
+            pictureBox1.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureBox1.Location = new Point(0, 0);
+            pictureBox1.Name = "pictureBox1";
+            pictureBox1.Size = new Size(420, 100);
+            pictureBox1.TabIndex = 14;
+            pictureBox1.TabStop = false;
+            // 
+            // buttonRegister
+            // 
+            buttonRegister.BackColor = Color.FromArgb(242, 212, 221);
+            buttonRegister.BorderColor = Color.FromArgb(139, 30, 63);
+            buttonRegister.CornerRadius = 14;
+            buttonRegister.FlatStyle = FlatStyle.Flat;
+            buttonRegister.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRegister.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonRegister.HoverBackColor = Color.FromArgb(249, 233, 236);
+            buttonRegister.Location = new Point(0, 550);
+            buttonRegister.Name = "buttonRegister";
+            buttonRegister.Size = new Size(420, 50);
+            buttonRegister.TabIndex = 4;
+            buttonRegister.Text = "Register";
+            buttonRegister.UseVisualStyleBackColor = false;
+            buttonRegister.Click += buttonRegister_Click;
             // 
             // labelRegisterPrompt
             // 
-            labelRegisterPrompt.Anchor = AnchorStyles.None;
-            labelRegisterPrompt.AutoSize = true;
-            labelRegisterPrompt.BackColor = Color.Wheat;
-            labelRegisterPrompt.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelRegisterPrompt.Location = new Point(559, 513);
-            labelRegisterPrompt.Margin = new Padding(1, 0, 1, 0);
+            labelRegisterPrompt.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelRegisterPrompt.ForeColor = Color.FromArgb(112, 64, 77);
+            labelRegisterPrompt.Location = new Point(0, 516);
             labelRegisterPrompt.Name = "labelRegisterPrompt";
-            labelRegisterPrompt.Size = new Size(203, 25);
-            labelRegisterPrompt.TabIndex = 6;
-            labelRegisterPrompt.Text = "Don't have an account?";
-            labelRegisterPrompt.Click += label2_Click;
+            labelRegisterPrompt.Size = new Size(420, 28);
+            labelRegisterPrompt.TabIndex = 13;
+            labelRegisterPrompt.Text = "Your story hasn't started yet?";
+            labelRegisterPrompt.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelDividerRight
+            // 
+            panelDividerRight.BackColor = Color.FromArgb(223, 197, 204);
+            panelDividerRight.Location = new Point(240, 497);
+            panelDividerRight.Name = "panelDividerRight";
+            panelDividerRight.Size = new Size(180, 1);
+            panelDividerRight.TabIndex = 12;
+            // 
+            // labelDividerHeart
+            // 
+            labelDividerHeart.Font = new Font("Segoe MDL2 Assets", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelDividerHeart.ForeColor = Color.FromArgb(139, 30, 63);
+            labelDividerHeart.Location = new Point(190, 485);
+            labelDividerHeart.Name = "labelDividerHeart";
+            labelDividerHeart.Size = new Size(40, 26);
+            labelDividerHeart.TabIndex = 11;
+            labelDividerHeart.Text = "";
+            labelDividerHeart.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelDividerLeft
+            // 
+            panelDividerLeft.BackColor = Color.FromArgb(223, 197, 204);
+            panelDividerLeft.Location = new Point(0, 497);
+            panelDividerLeft.Name = "panelDividerLeft";
+            panelDividerLeft.Size = new Size(180, 1);
+            panelDividerLeft.TabIndex = 10;
+            // 
+            // buttonLogin
+            // 
+            buttonLogin.BackColor = Color.FromArgb(139, 30, 63);
+            buttonLogin.CornerRadius = 14;
+            buttonLogin.FlatStyle = FlatStyle.Flat;
+            buttonLogin.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonLogin.ForeColor = Color.White;
+            buttonLogin.HoverBackColor = Color.FromArgb(112, 22, 50);
+            buttonLogin.Location = new Point(0, 414);
+            buttonLogin.Name = "buttonLogin";
+            buttonLogin.Size = new Size(420, 54);
+            buttonLogin.TabIndex = 3;
+            buttonLogin.Text = "Log in";
+            buttonLogin.UseVisualStyleBackColor = false;
+            buttonLogin.Click += buttonLogin_Click;
+            // 
+            // labelMessage
+            // 
+            labelMessage.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMessage.ForeColor = Color.Firebrick;
+            labelMessage.Location = new Point(0, 380);
+            labelMessage.Name = "labelMessage";
+            labelMessage.Size = new Size(420, 28);
+            labelMessage.TabIndex = 9;
+            labelMessage.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // roundedPanelPassword
+            // 
+            roundedPanelPassword.BackColor = Color.White;
+            roundedPanelPassword.BorderColor = Color.FromArgb(223, 197, 204);
+            roundedPanelPassword.Controls.Add(labelShowPassword);
+            roundedPanelPassword.Controls.Add(textBoxPassword);
+            roundedPanelPassword.Controls.Add(labelLockIcon);
+            roundedPanelPassword.CornerRadius = 14;
+            roundedPanelPassword.Cursor = Cursors.IBeam;
+            roundedPanelPassword.Location = new Point(0, 326);
+            roundedPanelPassword.Name = "roundedPanelPassword";
+            roundedPanelPassword.Size = new Size(420, 48);
+            roundedPanelPassword.TabIndex = 2;
+            roundedPanelPassword.Click += roundedPanelPassword_Click;
+            // 
+            // labelShowPassword
+            // 
+            labelShowPassword.BackColor = Color.White;
+            labelShowPassword.Cursor = Cursors.Hand;
+            labelShowPassword.Font = new Font("Segoe MDL2 Assets", 15F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelShowPassword.ForeColor = Color.FromArgb(139, 30, 63);
+            labelShowPassword.Location = new Point(376, 9);
+            labelShowPassword.Name = "labelShowPassword";
+            labelShowPassword.Size = new Size(34, 30);
+            labelShowPassword.TabIndex = 2;
+            labelShowPassword.Text = "";
+            labelShowPassword.TextAlign = ContentAlignment.MiddleCenter;
+            labelShowPassword.Click += labelShowPassword_Click;
+            labelShowPassword.Paint += labelShowPassword_Paint;
+            // 
+            // textBoxPassword
+            // 
+            textBoxPassword.BackColor = Color.White;
+            textBoxPassword.BorderStyle = BorderStyle.None;
+            textBoxPassword.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxPassword.Location = new Point(46, 12);
+            textBoxPassword.Name = "textBoxPassword";
+            textBoxPassword.PlaceholderText = "Enter password";
+            textBoxPassword.Size = new Size(326, 25);
+            textBoxPassword.TabIndex = 0;
+            textBoxPassword.UseSystemPasswordChar = true;
+            textBoxPassword.TextChanged += textBoxPassword_TextChanged;
+            textBoxPassword.Enter += textBoxPassword_Enter;
+            textBoxPassword.Leave += textBoxPassword_Leave;
+            // 
+            // labelLockIcon
+            // 
+            labelLockIcon.BackColor = Color.White;
+            labelLockIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelLockIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelLockIcon.Location = new Point(12, 12);
+            labelLockIcon.Name = "labelLockIcon";
+            labelLockIcon.Size = new Size(28, 24);
+            labelLockIcon.TabIndex = 1;
+            labelLockIcon.Text = "";
+            labelLockIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // labelPassword
             // 
-            labelPassword.Anchor = AnchorStyles.None;
             labelPassword.AutoSize = true;
-            labelPassword.BackColor = Color.Wheat;
             labelPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelPassword.Location = new Point(521, 285);
-            labelPassword.Margin = new Padding(1, 0, 1, 0);
+            labelPassword.ForeColor = Color.FromArgb(112, 64, 77);
+            labelPassword.Location = new Point(0, 298);
             labelPassword.Name = "labelPassword";
             labelPassword.Size = new Size(85, 23);
             labelPassword.TabIndex = 8;
             labelPassword.Text = "Password";
-            labelPassword.Click += labelPassword_Click;
             // 
-            // textBoxPassword
+            // roundedPanelUsername
             // 
-            textBoxPassword.Anchor = AnchorStyles.None;
-            textBoxPassword.BorderStyle = BorderStyle.FixedSingle;
-            textBoxPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBoxPassword.Location = new Point(521, 327);
-            textBoxPassword.Margin = new Padding(1);
-            textBoxPassword.Name = "textBoxPassword";
-            textBoxPassword.Size = new Size(221, 30);
-            textBoxPassword.TabIndex = 9;
-            textBoxPassword.UseSystemPasswordChar = true;
-            textBoxPassword.TextChanged += textBoxPassword_TextChanged;
+            roundedPanelUsername.BackColor = Color.White;
+            roundedPanelUsername.BorderColor = Color.FromArgb(223, 197, 204);
+            roundedPanelUsername.Controls.Add(textBoxUsername);
+            roundedPanelUsername.Controls.Add(labelUserIcon);
+            roundedPanelUsername.CornerRadius = 14;
+            roundedPanelUsername.Cursor = Cursors.IBeam;
+            roundedPanelUsername.Location = new Point(0, 234);
+            roundedPanelUsername.Name = "roundedPanelUsername";
+            roundedPanelUsername.Size = new Size(420, 48);
+            roundedPanelUsername.TabIndex = 1;
+            roundedPanelUsername.Click += roundedPanelUsername_Click;
             // 
-            // labelMessage
+            // textBoxUsername
             // 
-            labelMessage.Anchor = AnchorStyles.None;
-            labelMessage.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelMessage.ForeColor = Color.Firebrick;
-            labelMessage.Location = new Point(522, 382);
-            labelMessage.Margin = new Padding(1, 0, 1, 0);
-            labelMessage.Name = "labelMessage";
-            labelMessage.Size = new Size(368, 34);
-            labelMessage.TabIndex = 22;
-            labelMessage.Click += labelMessage_Click;
+            textBoxUsername.BackColor = Color.White;
+            textBoxUsername.BorderStyle = BorderStyle.None;
+            textBoxUsername.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBoxUsername.Location = new Point(46, 12);
+            textBoxUsername.Name = "textBoxUsername";
+            textBoxUsername.PlaceholderText = "Enter username or email";
+            textBoxUsername.Size = new Size(360, 25);
+            textBoxUsername.TabIndex = 0;
+            textBoxUsername.TextChanged += textBoxUsername_TextChanged;
+            textBoxUsername.Enter += textBoxUsername_Enter;
+            textBoxUsername.Leave += textBoxUsername_Leave;
             // 
-            // linkRegister
+            // labelUserIcon
             // 
-            linkRegister.ActiveLinkColor = Color.SaddleBrown;
-            linkRegister.Anchor = AnchorStyles.None;
-            linkRegister.AutoSize = true;
-            linkRegister.BackColor = Color.Wheat;
-            linkRegister.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            linkRegister.LinkColor = Color.Tomato;
-            linkRegister.Location = new Point(764, 515);
-            linkRegister.Margin = new Padding(1, 0, 1, 0);
-            linkRegister.Name = "linkRegister";
-            linkRegister.Size = new Size(76, 23);
-            linkRegister.TabIndex = 23;
-            linkRegister.TabStop = true;
-            linkRegister.Text = "Register";
-            linkRegister.LinkClicked += linkRegister_LinkClicked;
+            labelUserIcon.BackColor = Color.White;
+            labelUserIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelUserIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelUserIcon.Location = new Point(12, 12);
+            labelUserIcon.Name = "labelUserIcon";
+            labelUserIcon.Size = new Size(28, 24);
+            labelUserIcon.TabIndex = 1;
+            labelUserIcon.Text = "";
+            labelUserIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // checkBoxLoginPassword
+            // labelUsername
             // 
-            checkBoxLoginPassword.Anchor = AnchorStyles.None;
-            checkBoxLoginPassword.AutoSize = true;
-            checkBoxLoginPassword.BackColor = Color.Wheat;
-            checkBoxLoginPassword.Location = new Point(757, 330);
-            checkBoxLoginPassword.Margin = new Padding(1);
-            checkBoxLoginPassword.Name = "checkBoxLoginPassword";
-            checkBoxLoginPassword.Size = new Size(132, 24);
-            checkBoxLoginPassword.TabIndex = 24;
-            checkBoxLoginPassword.Text = "Show Password";
-            checkBoxLoginPassword.UseVisualStyleBackColor = false;
-            checkBoxLoginPassword.CheckedChanged += checkBoxLoginPassword_CheckedChanged;
+            labelUsername.AutoSize = true;
+            labelUsername.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelUsername.ForeColor = Color.FromArgb(112, 64, 77);
+            labelUsername.Location = new Point(0, 206);
+            labelUsername.Name = "labelUsername";
+            labelUsername.Size = new Size(160, 23);
+            labelUsername.TabIndex = 7;
+            labelUsername.Text = "Username or email";
             // 
-            // panelPicture2
+            // labelSubtitle
             // 
-            panelPicture2.Anchor = AnchorStyles.None;
-            panelPicture2.BackgroundImage = Properties.Resources.Sunset_Stroll_by_the_Sea;
-            panelPicture2.BackgroundImageLayout = ImageLayout.Stretch;
-            panelPicture2.Controls.Add(labelSubtitle);
-            panelPicture2.Controls.Add(labelTitle);
-            panelPicture2.Location = new Point(69, 59);
-            panelPicture2.Name = "panelPicture2";
-            panelPicture2.Size = new Size(390, 553);
-            panelPicture2.TabIndex = 25;
+            labelSubtitle.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelSubtitle.ForeColor = Color.FromArgb(148, 102, 117);
+            labelSubtitle.Location = new Point(0, 158);
+            labelSubtitle.Name = "labelSubtitle";
+            labelSubtitle.Size = new Size(420, 30);
+            labelSubtitle.TabIndex = 6;
+            labelSubtitle.Text = "Log in to see your matches.";
+            labelSubtitle.TextAlign = ContentAlignment.MiddleCenter;
+            labelSubtitle.Click += labelSubtitle_Click;
             // 
-            // WelcomeLabel
+            // labelWelcome
             // 
-            WelcomeLabel.Anchor = AnchorStyles.None;
-            WelcomeLabel.AutoSize = true;
-            WelcomeLabel.BackColor = Color.Wheat;
-            WelcomeLabel.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            WelcomeLabel.ForeColor = Color.Coral;
-            WelcomeLabel.Location = new Point(522, 59);
-            WelcomeLabel.Name = "WelcomeLabel";
-            WelcomeLabel.Size = new Size(277, 50);
-            WelcomeLabel.TabIndex = 26;
-            WelcomeLabel.Text = "Welcome Back";
-            // 
-            // Subtitlelabel
-            // 
-            Subtitlelabel.Anchor = AnchorStyles.None;
-            Subtitlelabel.AutoSize = true;
-            Subtitlelabel.BackColor = Color.Wheat;
-            Subtitlelabel.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            Subtitlelabel.ForeColor = Color.Tomato;
-            Subtitlelabel.Location = new Point(522, 120);
-            Subtitlelabel.Name = "Subtitlelabel";
-            Subtitlelabel.Size = new Size(221, 23);
-            Subtitlelabel.TabIndex = 27;
-            Subtitlelabel.Text = "Log in to see your matches.";
-            Subtitlelabel.Click += Subtitlelabel_Click;
-            // 
-            // panelLoginCard
-            // 
-            panelLoginCard.Anchor = AnchorStyles.None;
-            panelLoginCard.BackColor = Color.Transparent;
-            panelLoginCard.BackgroundImage = Properties.Resources.login_card;
-            panelLoginCard.BackgroundImageLayout = ImageLayout.Stretch;
-            panelLoginCard.Controls.Add(pictureBox1);
-            panelLoginCard.Controls.Add(panelPicture2);
-            panelLoginCard.Controls.Add(buttonLogin);
-            panelLoginCard.Controls.Add(linkRegister);
-            panelLoginCard.Controls.Add(checkBoxLoginPassword);
-            panelLoginCard.Controls.Add(labelRegisterPrompt);
-            panelLoginCard.Controls.Add(textBoxPassword);
-            panelLoginCard.Controls.Add(labelMessage);
-            panelLoginCard.Controls.Add(labelPassword);
-            panelLoginCard.Controls.Add(textBoxUsername);
-            panelLoginCard.Controls.Add(labelUsername);
-            panelLoginCard.Controls.Add(WelcomeLabel);
-            panelLoginCard.Controls.Add(Subtitlelabel);
-            panelLoginCard.Location = new Point(92, 96);
-            panelLoginCard.Name = "panelLoginCard";
-            panelLoginCard.Size = new Size(958, 672);
-            panelLoginCard.TabIndex = 28;
-            // 
-            // pictureBox1
-            // 
-            pictureBox1.BackgroundImage = Properties.Resources.heart_divider1;
-            pictureBox1.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBox1.Location = new Point(521, 562);
-            pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(360, 50);
-            pictureBox1.TabIndex = 28;
-            pictureBox1.TabStop = false;
-            pictureBox1.Click += pictureBox1_Click;
+            labelWelcome.Font = new Font("Segoe UI", 26F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelWelcome.ForeColor = Color.FromArgb(139, 30, 63);
+            labelWelcome.Location = new Point(0, 100);
+            labelWelcome.Name = "labelWelcome";
+            labelWelcome.Size = new Size(420, 58);
+            labelWelcome.TabIndex = 5;
+            labelWelcome.Text = "Welcome back.";
+            labelWelcome.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // LoginForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.Beige;
-            BackgroundImage = Properties.Resources.login_sky_background;
-            BackgroundImageLayout = ImageLayout.Stretch;
+            BackColor = Color.FromArgb(255, 248, 245);
             ClientSize = new Size(1142, 853);
-            Controls.Add(panelLoginCard);
+            Controls.Add(tableLayoutMain);
             DoubleBuffered = true;
             Margin = new Padding(1);
             MinimumSize = new Size(1000, 740);
             Name = "LoginForm";
+            Padding = new Padding(24, 16, 24, 24);
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Welcome Back";
-            Load += LoginForm_Load;
-            panelPicture2.ResumeLayout(false);
-            panelPicture2.PerformLayout();
-            panelLoginCard.ResumeLayout(false);
-            panelLoginCard.PerformLayout();
+            Text = "DateConnect - Log in";
+            tableLayoutMain.ResumeLayout(false);
+            roundedPanelPhoto.ResumeLayout(false);
+            panelLoginArea.ResumeLayout(false);
+            panelLoginContent.ResumeLayout(false);
+            panelLoginContent.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
+            roundedPanelPassword.ResumeLayout(false);
+            roundedPanelPassword.PerformLayout();
+            roundedPanelUsername.ResumeLayout(false);
+            roundedPanelUsername.PerformLayout();
             ResumeLayout(false);
         }
 
         #endregion
-
-        private Label labelUsername;
-        private TextBox textBoxUsername;
-        private Button buttonLogin;
-        private Label labelTitle;
+        private TableLayoutPanel tableLayoutMain;
+        private RoundedPanel roundedPanelPhoto;
+        private Label labelPhotoTitle;
+        private Label labelPhotoQuote;
+        private Panel panelLoginArea;
+        private Panel panelLoginContent;
+        private Label labelWelcome;
         private Label labelSubtitle;
-        private Label labelRegisterPrompt;
-        private LinkLabel linkRegister;
+        private Label labelUsername;
+        private RoundedPanel roundedPanelUsername;
+        private Label labelUserIcon;
+        private TextBox textBoxUsername;
         private Label labelPassword;
+        private RoundedPanel roundedPanelPassword;
+        private Label labelLockIcon;
         private TextBox textBoxPassword;
+        private Label labelShowPassword;
         private Label labelMessage;
-        private CheckBox checkBoxLoginPassword;
-        private SmoothPanel panelPicture2;
-        private Label WelcomeLabel;
-        private Label Subtitlelabel;
-        private Panel panelLoginCard;
+        private RoundedButton buttonLogin;
+        private Panel panelDividerLeft;
+        private Label labelDividerHeart;
+        private Panel panelDividerRight;
+        private Label labelRegisterPrompt;
+        private RoundedButton buttonRegister;
         private PictureBox pictureBox1;
     }
 }
