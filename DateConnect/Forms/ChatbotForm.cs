@@ -1,16 +1,16 @@
-﻿using System;
+﻿using DateConnect.Data;
+using DateConnect.Models;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
-using DateConnect.Models;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace DateConnect
 {
@@ -65,22 +65,14 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    DatingProfile? profile = databaseContext.Profiles
+                        .FirstOrDefault(profile => profile.UserID == userID);
 
-                    string query = "SELECT Name FROM Profiles WHERE UserID = @UserID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (profile != null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        object result = command.ExecuteScalar();
-
-                        if (result != null)
-                        {
-                            userName = result.ToString() ?? "";
-                        }
+                        userName = profile.Name;
                     }
                 }
             }
@@ -144,22 +136,18 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
-                    string query = @"INSERT INTO ChatbotMessages (MessageText, MessageType, AnswerSource, UserID)
-                                     VALUES (@MessageText, @MessageType, @AnswerSource, @UserID)";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    ChatbotMessage newMessage = new ChatbotMessage
                     {
-                        command.Parameters.AddWithValue("@MessageText", text);
-                        command.Parameters.AddWithValue("@MessageType", messageType);
-                        command.Parameters.AddWithValue("@AnswerSource", answerSource);
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        command.ExecuteNonQuery();
-                    }
+                        MessageText = text,
+                        MessageType = messageType,
+                        AnswerSource = answerSource,
+                        UserID = userID
+                    };
+
+                    databaseContext.ChatbotMessages.Add(newMessage);
+                    databaseContext.SaveChanges();
                 }
             }
             catch (Exception ex)
@@ -174,34 +162,24 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<ChatbotMessage> previousMessages = databaseContext.ChatbotMessages
+                        .Where(message => message.UserID == userID)
+                        .OrderByDescending(message => message.ChatbotMessageID)
+                        .Take(50)
+                        .OrderBy(message => message.ChatbotMessageID)
+                        .ToList();
 
-                    string query = @"SELECT MessageText, MessageType, AnswerSource
-                                     FROM (SELECT TOP 50 ChatbotMessageID, MessageText, MessageType, AnswerSource
-                                           FROM ChatbotMessages
-                                           WHERE UserID = @UserID
-                                           ORDER BY ChatbotMessageID DESC) AS LastMessages
-                                     ORDER BY ChatbotMessageID ASC";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    foreach (ChatbotMessage previousMessage in previousMessages)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        AddBubble(
+                            previousMessage.MessageText,
+                            previousMessage.MessageType,
+                            previousMessage.AnswerSource
+                        );
 
-                        using (SqlDataReader reader = command.ExecuteReader())
-                        {
-                            while (reader.Read())
-                            {
-                                string text = reader["MessageText"].ToString() ?? "";
-                                string messageType = reader["MessageType"].ToString() ?? "";
-                                string answerSource = reader["AnswerSource"].ToString() ?? "";
-
-                                AddBubble(text, messageType, answerSource);
-                                messageCount++;
-                            }
-                        }
+                        messageCount++;
                     }
                 }
             }
@@ -897,43 +875,30 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
-                    string query = @"SELECT Profiles.UserID, Profiles.Name, Profiles.Age, Profiles.Location,
-                                            Profiles.Interests, Profiles.MinPreferredAge, Profiles.MaxPreferredAge,
-                                            UserAccounts.Username
-                                     FROM Profiles
-                                     JOIN UserAccounts ON Profiles.UserID = UserAccounts.UserID
-                                     WHERE UserAccounts.Role = 'User'
-                                       AND (UserAccounts.UserID = @UserID OR UserAccounts.Username = @Username)";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@UserID", searchUserID);
-                        command.Parameters.AddWithValue("@Username", searchUsername);
-
-                        using (SqlDataReader reader = command.ExecuteReader())
+                    DatingProfile? profile = (
+                        from datingProfile in databaseContext.Profiles
+                        join userAccount in databaseContext.UserAccounts
+                            on datingProfile.UserID equals userAccount.UserID
+                        where userAccount.Role == "User" &&
+                              (userAccount.UserID == searchUserID ||
+                               userAccount.Username == searchUsername)
+                        select new DatingProfile
                         {
-                            if (!reader.Read())
-                            {
-                                return null;
-                            }
+                            ProfileID = datingProfile.ProfileID,
+                            UserID = datingProfile.UserID,
+                            Name = datingProfile.Name,
+                            Age = datingProfile.Age,
+                            Location = datingProfile.Location,
+                            Interests = datingProfile.Interests,
+                            MinPreferredAge = datingProfile.MinPreferredAge,
+                            MaxPreferredAge = datingProfile.MaxPreferredAge,
+                            Username = userAccount.Username
+                        })
+                        .FirstOrDefault();
 
-                            DatingProfile profile = new DatingProfile();
-                            profile.UserID = (int)reader["UserID"];
-                            profile.Name = reader["Name"].ToString() ?? "";
-                            profile.Age = (int)reader["Age"];
-                            profile.Location = reader["Location"].ToString() ?? "";
-                            profile.Interests = reader["Interests"].ToString() ?? "";
-                            profile.MinPreferredAge = (int)reader["MinPreferredAge"];
-                            profile.MaxPreferredAge = (int)reader["MaxPreferredAge"];
-                            profile.Username = reader["Username"].ToString() ?? "";
-                            return profile;
-                        }
-                    }
+                    return profile;
                 }
             }
             catch (Exception ex)
@@ -1143,71 +1108,87 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    DatingProfile? profile = databaseContext.Profiles
+                        .FirstOrDefault(profile => profile.UserID == userID);
 
-                    string query = @"SELECT Bio, Interests, Location, ProfilePicture
-                                     FROM Profiles WHERE UserID = @UserID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (profile == null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        return "I couldn't find your profile. Try creating it in My Profile first.";
+                    }
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                    string bio = profile.Bio ?? "";
+                    string interests = profile.Interests ?? "";
+                    string location = profile.Location ?? "";
+                    bool hasPicture = profile.ProfilePictureData != null;
+
+                    int interestCount = 0;
+
+                    foreach (string interest in interests.Split(','))
+                    {
+                        if (interest.Trim() != "")
                         {
-                            if (!reader.Read())
-                            {
-                                return "I couldn't find your profile. Try creating it in My Profile first.";
-                            }
-
-                            string bio = reader["Bio"].ToString() ?? "";
-                            string interests = reader["Interests"].ToString() ?? "";
-                            string location = reader["Location"].ToString() ?? "";
-                            bool hasPicture = reader["ProfilePicture"] != DBNull.Value;
-
-                            int interestCount = 0;
-                            foreach (string interest in interests.Split(','))
-                            {
-                                if (interest.Trim() != "")
-                                {
-                                    interestCount++;
-                                }
-                            }
-
-                            List<string> tips = new List<string>();
-                            int completeParts = 0;
-
-                            if (bio.Length >= 20) { completeParts++; }
-                            else { tips.Add("Write a bio of 2 to 3 friendly sentences about yourself."); }
-
-                            if (interestCount >= 3) { completeParts++; }
-                            else { tips.Add("Add at least 3 interests (you have " + interestCount + ")."); }
-
-                            if (hasPicture) { completeParts++; }
-                            else { tips.Add("Upload a clear, smiling profile picture."); }
-
-                            if (location != "") { completeParts++; }
-                            else { tips.Add("Add your location so people nearby can find you."); }
-
-                            string hint = "\n\nNot getting many matches? Ask me \"why no matches\".";
-
-                            if (tips.Count == 0)
-                            {
-                                return "Your profile looks great, " + userName + "! All 4 parts are complete. " +
-                                       "Keep your bio up to date with new hobbies or recent trips." + hint;
-                            }
-
-                            string answer = "Your profile is " + completeParts + " out of 4 complete. To improve it:\n";
-                            foreach (string tip in tips)
-                            {
-                                answer += "• " + tip + "\n";
-                            }
-
-                            return answer.TrimEnd() + hint;
+                            interestCount++;
                         }
                     }
+
+                    List<string> tips = new List<string>();
+                    int completeParts = 0;
+
+                    if (bio.Length >= 20)
+                    {
+                        completeParts++;
+                    }
+                    else
+                    {
+                        tips.Add("Write a bio of 2 to 3 friendly sentences about yourself.");
+                    }
+
+                    if (interestCount >= 3)
+                    {
+                        completeParts++;
+                    }
+                    else
+                    {
+                        tips.Add("Add at least 3 interests (you have " + interestCount + ").");
+                    }
+
+                    if (hasPicture)
+                    {
+                        completeParts++;
+                    }
+                    else
+                    {
+                        tips.Add("Upload a clear, smiling profile picture.");
+                    }
+
+                    if (location != "")
+                    {
+                        completeParts++;
+                    }
+                    else
+                    {
+                        tips.Add("Add your location so people nearby can find you.");
+                    }
+
+                    string hint = "\n\nNot getting many matches? Ask me \"why no matches\".";
+
+                    if (tips.Count == 0)
+                    {
+                        return "Your profile looks great, " + userName +
+                               "! All 4 parts are complete. Keep your bio up to date with new hobbies or recent trips." + hint;
+                    }
+
+                    string answer = "Your profile is " + completeParts +
+                                    " out of 4 complete. To improve it:\n";
+
+                    foreach (string tip in tips)
+                    {
+                        answer += "• " + tip + "\n";
+                    }
+
+                    return answer.TrimEnd() + hint;
                 }
             }
             catch (Exception ex)
@@ -1229,18 +1210,14 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<ChatbotMessage> messagesToDelete = databaseContext.ChatbotMessages
+                        .Where(message => message.UserID == userID)
+                        .ToList();
 
-                    string query = "DELETE FROM ChatbotMessages WHERE UserID = @UserID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        command.ExecuteNonQuery();
-                    }
+                    databaseContext.ChatbotMessages.RemoveRange(messagesToDelete);
+                    databaseContext.SaveChanges();
                 }
             }
             catch (Exception ex)

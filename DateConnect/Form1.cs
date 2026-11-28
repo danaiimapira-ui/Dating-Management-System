@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Text;
 using System.Windows.Forms;
 using System.Drawing;
+using DateConnect.Data;
+using System.Linq;
 
 namespace DateConnect
 {
@@ -12,7 +14,6 @@ namespace DateConnect
     {
         private ProfileTree profileTree = new ProfileTree();
         private DataGridView dataGridView1 = new DataGridView();
-        private readonly DatabaseManager database = new DatabaseManager();
         public Form1()
         {
             InitializeComponent();
@@ -23,11 +24,14 @@ namespace DateConnect
         {
             profileTree = new ProfileTree();
 
-            var profiles = database.GetAllProfiles();
-
-            foreach (DatingProfile profile in profiles)
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                profileTree.Insert(profile);
+                List<DatingProfile> profiles = databaseContext.Profiles.ToList();
+
+                foreach (DatingProfile profile in profiles)
+                {
+                    profileTree.Insert(profile);
+                }
             }
 
             dataGridView1.DataSource = profileTree.GetAllProfiles();

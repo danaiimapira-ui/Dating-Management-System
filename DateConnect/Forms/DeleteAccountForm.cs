@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using System.Linq;
+using DateConnect.Data;
+using DateConnect.Models;
+
 
 namespace DateConnect
 {
@@ -50,148 +52,141 @@ namespace DateConnect
 
             try
             {
-                // Create the database manager
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
                     // Retrieve the user's stored password hash
-                    string query = @"SELECT Password
-                             FROM UserAccounts
-                             WHERE UserID = @UserID";
+                    UserAccount? userAccount = databaseContext.UserAccounts
+                        .FirstOrDefault(account => account.UserID == userID);
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    // Check whether the account exists
+                    if (userAccount == null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        MessageBox.Show("Account not found.");
+                        return;
+                    }
 
-                        object result = command.ExecuteScalar();
+                    string storedPassword = userAccount.Password;
 
-                        // Check whether the account exists
-                        if (result == null || result == DBNull.Value)
+                    // Verify whether the entered password is correct
+                    if (!PasswordHelper.VerifyPassword(currentPassword, storedPassword))
+                    {
+                        labelDeleteError.Text = "Incorrect password. Please try again.";
+                        labelDeleteError.Visible = true;
+                        textDeletePassword.Clear();
+                        textDeletePassword.Focus();
+                        return;
+                    }
+
+                    // Ask the user for final confirmation
+                    DialogResult confirmation = MessageBox.Show(
+                        "Are you sure you want to permanently delete your account?\n\n" +
+                        "All your data including your profile and photo will be deleted.\n" +
+                        "This action cannot be undone.",
+                        "Confirm Account Deletion",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2
+                    );
+
+                    // Cancel deletion if the user selects No
+                    if (confirmation != DialogResult.Yes)
+                    {
+                        // Close Delete Account form
+                        // Return to Account Settings without deleting anything
+                        this.Close();
+                        return;
+                    }
+
+                    using (var transaction = databaseContext.Database.BeginTransaction())
+                    {
+                        try
                         {
-                            MessageBox.Show("Account not found.");
-                            return;
-                        }
+                            // Check whether the account password has changed
+                            databaseContext.ChangeTracker.Clear();
 
-                        string storedPassword = Convert.ToString(result) ?? "";
+                            UserAccount? currentUserAccount = databaseContext.UserAccounts
+                                .FirstOrDefault(account =>
+                                    account.UserID == userID &&
+                                    account.Password == storedPassword);
 
-                        // Verify whether the entered password is correct
-                        if (!PasswordHelper.VerifyPassword(currentPassword, storedPassword))
-                        {
-                            labelDeleteError.Text = "Incorrect password. Please try again.";
-                            labelDeleteError.Visible = true;
-                            textDeletePassword.Clear();
-                            textDeletePassword.Focus();
-                            return;
-                        }
-
-                        // Ask the user for final confirmation
-                        DialogResult confirmation = MessageBox.Show(
-                            "Are you sure you want to permanently delete your account?\n\n" +
-                            "All your data including your profile and photo will be deleted.\n" +
-                            "This action cannot be undone.",
-                            "Confirm Account Deletion",
-                            MessageBoxButtons.YesNo,
-                            MessageBoxIcon.Warning,
-                            MessageBoxDefaultButton.Button2
-                        );
-
-                        // Cancel deletion if the user selects No
-                        if (confirmation != DialogResult.Yes)
-                        {
-                            // Close Delete Account form
-                            // Return to Account Settings without deleting anything
-                            this.Close();
-                            return;
-                        }
-
-                        using (SqlTransaction transaction = connection.BeginTransaction())
-                        {
-                            try
-                            {
-                                string checkQuery = @"SELECT COUNT(*)
-                                              FROM UserAccounts WITH (UPDLOCK, HOLDLOCK)
-                                              WHERE UserID = @UserID
-                                              AND Password = @StoredPassword";
-
-                                using (SqlCommand checkCommand =
-                                    new SqlCommand(checkQuery, connection, transaction))
-                                {
-                                    checkCommand.Parameters.AddWithValue("@UserID", userID);
-                                    checkCommand.Parameters.AddWithValue("@StoredPassword", storedPassword);
-
-                                    int accountCount = Convert.ToInt32(checkCommand.ExecuteScalar());
-
-                                    if (accountCount != 1)
-                                    {
-                                        transaction.Rollback();
-                                        MessageBox.Show(
-                                            "Account information has changed. Please try again.");
-                                        return;
-                                    }
-                                }
-
-                                // Delete the user's messages 
-                                string deleteMessagesQuery =
-                                    "DELETE FROM Messages WHERE SenderID = @UserID OR ReceiverID = @UserID";
-
-                                using (SqlCommand messagesCommand =
-                                    new SqlCommand(deleteMessagesQuery, connection, transaction))
-                                {
-                                    messagesCommand.Parameters.AddWithValue("@UserID", userID);
-                                    messagesCommand.ExecuteNonQuery();
-                                }
-
-                                // Delete the user's profile 
-                                string deleteProfileQuery =
-                                    "DELETE FROM Profiles WHERE UserID = @UserID";
-
-                                using (SqlCommand profileCommand =
-                                    new SqlCommand(deleteProfileQuery, connection, transaction))
-                                {
-                                    profileCommand.Parameters.AddWithValue("@UserID", userID);
-                                    profileCommand.ExecuteNonQuery();
-                                }
-
-                                // Delete the user's account
-                                string deleteAccountQuery =
-                                    "DELETE FROM UserAccounts WHERE UserID = @UserID";
-
-                                int rowsAffected;
-
-                                using (SqlCommand accountCommand =
-                                    new SqlCommand(deleteAccountQuery, connection, transaction))
-                                {
-                                    accountCommand.Parameters.AddWithValue("@UserID", userID);
-                                    rowsAffected = accountCommand.ExecuteNonQuery();
-                                }
-
-                                if (rowsAffected != 1)
-                                {
-                                    transaction.Rollback();
-                                    MessageBox.Show("Account deletion failed.");
-                                    return;
-                                }
-                                transaction.Commit();
-                            }
-                            catch
+                            if (currentUserAccount == null)
                             {
                                 transaction.Rollback();
-                                throw;
+                                MessageBox.Show(
+                                    "Account information has changed. Please try again.");
+                                return;
                             }
-                        }
 
-                        AccountDeleted = true;
-                        textDeletePassword.Clear();
-                        MessageBox.Show(
-                            "Account deleted successfully!",
-                            "DateConnect",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information
-                        );
-                        this.Close();
+                            // Delete the user's messages
+                            List<DateConnect.Models.Message> messagesToDelete =
+                                databaseContext.Messages
+                                    .Where(message =>
+                                        message.SenderID == userID ||
+                                        message.ReceiverID == userID)
+                                    .ToList();
+
+                            databaseContext.Messages.RemoveRange(messagesToDelete);
+
+                            // Delete the user's profile and related data
+                            DatingProfile? profileToDelete = databaseContext.Profiles
+                                .FirstOrDefault(profile => profile.UserID == userID);
+
+                            if (profileToDelete != null)
+                            {
+                                // Delete the user's profile photos
+                                List<ProfilePhoto> profilePhotosToDelete =
+                                    databaseContext.ProfilePhotos
+                                        .Where(photo => photo.UserID == userID)
+                                        .ToList();
+
+                                databaseContext.ProfilePhotos.RemoveRange(profilePhotosToDelete);
+
+                                // Delete matches involving the user's profile
+                                List<Match> matchesToDelete = databaseContext.Matches
+                                    .Where(match =>
+                                        match.Profile1ID == profileToDelete.ProfileID ||
+                                        match.Profile2ID == profileToDelete.ProfileID)
+                                    .ToList();
+
+                                databaseContext.Matches.RemoveRange(matchesToDelete);
+
+                                // Delete the user's matching decisions
+                                List<LikeDislikeDecision> decisionsToDelete =
+                                    databaseContext.MatchActions
+                                        .Where(action =>
+                                            action.UserID == userID ||
+                                            action.TargetUserID == userID)
+                                        .ToList();
+
+                                databaseContext.MatchActions.RemoveRange(decisionsToDelete);
+
+                                databaseContext.Profiles.Remove(profileToDelete);
+                            }
+
+                            // Delete the user's account
+                            databaseContext.UserAccounts.Remove(currentUserAccount);
+
+                            databaseContext.SaveChanges();
+                            transaction.Commit();
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
+                        }
                     }
+
+                    AccountDeleted = true;
+                    textDeletePassword.Clear();
+
+                    MessageBox.Show(
+                        "Account deleted successfully!",
+                        "DateConnect",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    this.Close();
                 }
             }
             catch (Exception ex)
@@ -204,6 +199,7 @@ namespace DateConnect
                 );
             }
         }
+
         private void buttonGoBackDelete_Click(object sender, EventArgs e)
         {
             this.Close();

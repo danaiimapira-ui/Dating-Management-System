@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using System.Linq;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -30,75 +32,60 @@ namespace DateConnect
 
             if (usernameOrEmail == "" || password == "")
             {
-                labelMessage.Text =
-                    "Please fill all fields.";
+                labelMessage.Text = "Please fill all fields.";
                 return;
             }
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    UserAccount? userAccount = databaseContext.UserAccounts
+                        .FirstOrDefault(userAccount =>
+                            userAccount.Username == usernameOrEmail ||
+                            userAccount.Email == usernameOrEmail);
 
-
-                    string query = @"
-                        SELECT UserID, Password, Role
-                        FROM UserAccounts
-                        WHERE Username = @Login OR Email = @Login";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (userAccount == null)
                     {
-                        command.Parameters.AddWithValue("@Login", usernameOrEmail);
-
-                        using (SqlDataReader reader = command.ExecuteReader())
-                        {
-                            if (!reader.Read())
-                            {
-                                labelMessage.Text = "Username or email does not exist.";
-                                return;
-                            }
-
-                            // Retrieve the saved password hash from SQL Server
-                            string storedPassword = reader["Password"].ToString() ?? "";
-
-                            // Verify the entered password against the saved hash
-                            bool isPasswordCorrect = PasswordHelper.VerifyPassword(
-                                password,
-                                storedPassword
-                            );
-
-                            // Check whether the password is correct
-                            if (!isPasswordCorrect)
-                            {
-                                labelMessage.Text = "Incorrect password.";
-                                return;
-                            }
-
-                            labelMessage.Text = "Login successful!";
-
-                            int userID = Convert.ToInt32(reader["UserID"]);
-
-                            string role = reader["Role"].ToString() ?? "User";
-
-                            reader.Close();
-
-                            if (role == "Admin")
-                            {
-                                AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
-                                adminDashboardForm.Show();
-                            }
-                            else
-                            {
-                                MainForm mainForm = new MainForm(userID, this);
-                                mainForm.Show();
-                            }
-
-                            this.Hide();
-                        }
+                        labelMessage.Text = "Username or email does not exist.";
+                        return;
                     }
+
+                    // Retrieve the saved password hash from SQL Server
+                    string storedPassword = userAccount.Password;
+
+                    // Verify the entered password against the saved hash
+                    bool isPasswordCorrect = PasswordHelper.VerifyPassword(
+                        password,
+                        storedPassword
+                    );
+
+                    // Check whether the password is correct
+                    if (!isPasswordCorrect)
+                    {
+                        labelMessage.Text = "Incorrect password.";
+                        return;
+                    }
+
+                    labelMessage.Text = "Login successful!";
+
+                    int userID = userAccount.UserID;
+                    string role = userAccount.Role;
+
+                    if (role == "Admin")
+                    {
+                        AdminDashboardForm adminDashboardForm =
+                            new AdminDashboardForm(this);
+
+                        adminDashboardForm.Show();
+                    }
+                    else
+                    {
+                        MainForm mainForm = new MainForm(userID, this);
+                        mainForm.Show();
+                    }
+
+                    this.Hide();
                 }
             }
             catch

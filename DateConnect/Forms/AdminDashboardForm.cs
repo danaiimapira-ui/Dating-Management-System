@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
 using DateConnect.DataStructures;
 using System.Drawing.Drawing2D;
+using System.Linq;
+using DateConnect.Data;
 
 namespace DateConnect
 {
@@ -41,29 +40,16 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    int totalUsers = databaseContext.UserAccounts
+                        .Count(user => user.Role == "User");
 
-                    string usersQuery = "SELECT COUNT(*) FROM UserAccounts WHERE Role = 'User'";
+                    labelTotalUsers.Text = totalUsers.ToString();
 
-                    using (SqlCommand command = new SqlCommand(usersQuery, connection))
-                    {
-                        int totalUsers = Convert.ToInt32(command.ExecuteScalar());
-                        labelTotalUsers.Text = totalUsers.ToString();
-                    }
+                    int totalMatches = databaseContext.Matches.Count();
 
-                    string matchesQuery = @"IF OBJECT_ID('dbo.Matches', 'U') IS NOT NULL
-                                                SELECT COUNT(*) FROM Matches
-                                            ELSE
-                                                SELECT 0";
-
-                    using (SqlCommand command = new SqlCommand(matchesQuery, connection))
-                    {
-                        int totalMatches = Convert.ToInt32(command.ExecuteScalar());
-                        labelTotalMatches.Text = totalMatches.ToString();
-                    }
+                    labelTotalMatches.Text = totalMatches.ToString();
                 }
             }
             catch (Exception ex)
@@ -81,30 +67,27 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    DateTime startDate = DateTime.Today.AddDays(-6);
+                    DateTime endDate = DateTime.Today.AddDays(1);
 
-                    string query = @"SELECT CAST(SentAt AS DATE), COUNT(*)
-                                     FROM Messages
-                                     WHERE SentAt >= DATEADD(DAY, -6, CAST(GETDATE() AS DATE))
-                                     GROUP BY CAST(SentAt AS DATE)";
+                    List<DateTime> messageDates = databaseContext.Messages
+                        .Where(message =>
+                            message.SentAt >= startDate &&
+                            message.SentAt < endDate)
+                        .Select(message => message.SentAt)
+                        .ToList();
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    Array.Clear(messageDayCounts, 0, messageDayCounts.Length);
+
+                    foreach (DateTime messageDate in messageDates)
                     {
-                        while (reader.Read())
+                        int daysAgo = (DateTime.Today - messageDate.Date).Days;
+
+                        if (daysAgo >= 0 && daysAgo <= 6)
                         {
-                            DateTime day = reader.GetDateTime(0);
-                            int count = reader.GetInt32(1);
-
-                            int daysAgo = (DateTime.Today - day.Date).Days;
-
-                            if (daysAgo >= 0 && daysAgo <= 6)
-                            {
-                                messageDayCounts[6 - daysAgo] = count;
-                            }
+                            messageDayCounts[6 - daysAgo]++;
                         }
                     }
                 }
@@ -119,25 +102,33 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<string> profileLocations = databaseContext.Profiles
+                        .Where(profile =>
+                            profile.Location != null &&
+                            profile.Location != "")
+                        .Select(profile => profile.Location)
+                        .ToList();
 
-                    string query = @"SELECT TOP 5 Location, COUNT(*) AS Total
-                                     FROM Profiles
-                                     WHERE Location IS NOT NULL AND Location <> ''
-                                     GROUP BY Location
-                                     ORDER BY Total DESC";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    {
-                        while (reader.Read())
+                    var topLocations = profileLocations
+                        .GroupBy(location => location)
+                        .Select(group => new
                         {
-                            locationNames.Add(reader.GetString(0));
-                            locationCounts.Add(reader.GetInt32(1));
-                        }
+                            Location = group.Key,
+                            Total = group.Count()
+                        })
+                        .OrderByDescending(location => location.Total)
+                        .Take(5)
+                        .ToList();
+
+                    locationNames.Clear();
+                    locationCounts.Clear();
+
+                    foreach (var location in topLocations)
+                    {
+                        locationNames.Add(location.Location);
+                        locationCounts.Add(location.Total);
                     }
                 }
             }
@@ -146,41 +137,39 @@ namespace DateConnect
                 MessageBox.Show("Could not load locations: " + ex.Message);
             }
         }
+
         private void LoadGenderSplit()
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<string> profileGenders = databaseContext.Profiles
+                        .Select(profile => profile.Gender)
+                        .ToList();
 
-                    string query = "SELECT Gender, COUNT(*) FROM Profiles GROUP BY Gender";
+                    femaleCount = 0;
+                    maleCount = 0;
+                    otherCount = 0;
+                    preferNotToSayCount = 0;
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    foreach (string gender in profileGenders)
                     {
-                        while (reader.Read())
+                        if (gender == "Female")
                         {
-                            string gender = reader.IsDBNull(0) ? "" : reader.GetString(0);
-                            int count = reader.GetInt32(1);
-
-                            if (gender == "Female")
-                            {
-                                femaleCount += count;
-                            }
-                            else if (gender == "Male")
-                            {
-                                maleCount += count;
-                            }
-                            else if (gender == "Other")
-                            {
-                                otherCount += count;
-                            }
-                            else
-                            {
-                                preferNotToSayCount += count;
-                            }
+                            femaleCount++;
+                        }
+                        else if (gender == "Male")
+                        {
+                            maleCount++;
+                        }
+                        else if (gender == "Other")
+                        {
+                            otherCount++;
+                        }
+                        else
+                        {
+                            preferNotToSayCount++;
                         }
                     }
                 }
@@ -195,40 +184,35 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<int> profileAges = databaseContext.Profiles
+                        .Select(profile => profile.Age)
+                        .ToList();
 
-                    string query = "SELECT Age FROM Profiles";
+                    Array.Clear(ageGroupCounts, 0, ageGroupCounts.Length);
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    foreach (int age in profileAges)
                     {
-                        while (reader.Read())
+                        if (age < 30)
                         {
-                            int age = reader.GetInt32(0);
-
-                            if (age < 30)
-                            {
-                                ageGroupCounts[0]++;
-                            }
-                            else if (age < 40)
-                            {
-                                ageGroupCounts[1]++;
-                            }
-                            else if (age < 50)
-                            {
-                                ageGroupCounts[2]++;
-                            }
-                            else if (age < 60)
-                            {
-                                ageGroupCounts[3]++;
-                            }
-                            else
-                            {
-                                ageGroupCounts[4]++;
-                            }
+                            ageGroupCounts[0]++;
+                        }
+                        else if (age < 40)
+                        {
+                            ageGroupCounts[1]++;
+                        }
+                        else if (age < 50)
+                        {
+                            ageGroupCounts[2]++;
+                        }
+                        else if (age < 60)
+                        {
+                            ageGroupCounts[3]++;
+                        }
+                        else
+                        {
+                            ageGroupCounts[4]++;
                         }
                     }
                 }
