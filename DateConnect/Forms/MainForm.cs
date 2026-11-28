@@ -1,9 +1,11 @@
-﻿using DateConnect.Forms;
-using Microsoft.Data.SqlClient;
-using System;
-using System.Windows.Forms;
-using System.Drawing;
+﻿using DateConnect.Data;
+using DateConnect.Forms;
 using DateConnect.Matching;
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -40,19 +42,12 @@ namespace DateConnect
         }
 
         // Opens the matching test screen
-        private void buttonStartMatching_Click(object sender, EventArgs e)
+        private void buttonStartMatching_Click(object? sender, EventArgs e)
         {
             try
             {
-                // Reuse the connection string that DatabaseManager already uses
-                DatabaseManager db = new DatabaseManager();
-                string cs;
-                using (SqlConnection connection = db.GetConnection())
-                {
-                    cs = connection.ConnectionString;
-                }
-
-                using (MatchTestForm matchForm = new MatchTestForm(userID, new MatchRepository(cs)))
+                using (MatchTestForm matchForm = new MatchTestForm(
+            userID, new MatchRepository()))
                 {
                     matchForm.ShowDialog(this);
                 }
@@ -98,29 +93,18 @@ namespace DateConnect
 
         private int GetProfileID()
         {
-            int profileID = 0;
-
-            string connectionString = @"Server=localhost;Database=DateConnectDB;Integrated Security=True;TrustServerCertificate=True;";
-
-            using (SqlConnection connection = new SqlConnection(connectionString))
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                connection.Open();
+                DatingProfile? profile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.UserID == userID);
 
-                string query = "SELECT ProfileID FROM Profiles WHERE UserID = @UserID";
-
-                using (SqlCommand command = new SqlCommand(query, connection))
+                if (profile != null)
                 {
-                    command.Parameters.AddWithValue("@UserID", userID);
-
-                    object result = command.ExecuteScalar();
-
-                    if (result != null)
-                    {
-                        profileID = Convert.ToInt32(result);
-                    }
+                    return profile.ProfileID;
                 }
             }
-            return profileID;
+
+            return 0;
         }
 
         private void buttonMessaging_Click(object sender, EventArgs e)

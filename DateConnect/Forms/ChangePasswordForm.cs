@@ -1,12 +1,12 @@
-﻿using System;
+﻿using DateConnect.Data;
+using DateConnect.Models;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using System.Linq;
-using Microsoft.Data.SqlClient;
 
 namespace DateConnect
 {
@@ -21,10 +21,10 @@ namespace DateConnect
             InitializeComponent();
             this.userID = userID;
 
-            textCurrentPassword.TextChanged += textCurrentPassword_TextChanged;   // NEW
-            textCurrentPassword.Leave += textCurrentPassword_Leave;               // NEW
-            textNewPassword.TextChanged += NewPasswordField_Changed;              // NEW
-            textConfirmNewPassword.TextChanged += NewPasswordField_Changed;       // NEW
+            textCurrentPassword.TextChanged += textCurrentPassword_TextChanged;   
+            textCurrentPassword.Leave += textCurrentPassword_Leave;               
+            textNewPassword.TextChanged += NewPasswordField_Changed;              
+            textConfirmNewPassword.TextChanged += NewPasswordField_Changed;       
         }
 
         private void buttonGoBackChangePassword_Click(object sender, EventArgs e)
@@ -47,7 +47,7 @@ namespace DateConnect
         private void buttonSaveNewPassword_Click(object sender, EventArgs e)
         {
             // Hide any previous validation error
-            labelErrorMessage.Text = "";         
+            labelErrorMessage.Text = "";
             labelErrorMessage.Visible = false;
 
             // Check whether the current password is empty
@@ -63,8 +63,8 @@ namespace DateConnect
             // Check whether the new password is empty
             if (string.IsNullOrWhiteSpace(textNewPassword.Text))
             {
-                labelErrorMessage.Text = "Please enter a new password.";   
-                labelErrorMessage.Visible = true;                          
+                labelErrorMessage.Text = "Please enter a new password.";
+                labelErrorMessage.Visible = true;
                 textNewPassword.BackColor = errorColour;
                 return;
             }
@@ -72,8 +72,8 @@ namespace DateConnect
             // Check whether the confirmation password is empty
             if (string.IsNullOrWhiteSpace(textConfirmNewPassword.Text))
             {
-                labelErrorMessage.Text = "Please confirm your new password.";   
-                labelErrorMessage.Visible = true;                               
+                labelErrorMessage.Text = "Please confirm your new password.";
+                labelErrorMessage.Visible = true;
                 textConfirmNewPassword.BackColor = errorColour;
                 textConfirmNewPassword.Focus();
                 return;
@@ -82,8 +82,8 @@ namespace DateConnect
             // Check whether the new passwords match
             if (textNewPassword.Text != textConfirmNewPassword.Text)
             {
-                labelErrorMessage.Text = "New passwords do not match.";  
-                labelErrorMessage.Visible = true;                         
+                labelErrorMessage.Text = "New passwords do not match.";
+                labelErrorMessage.Visible = true;
                 textConfirmNewPassword.BackColor = errorColour;
 
                 textConfirmNewPassword.Clear();
@@ -118,46 +118,29 @@ namespace DateConnect
 
             try
             {
-                // Create an object of the DatabaseManager class
-                DatabaseManager dbManager = new DatabaseManager();
-
-                // Get the database connection using that object
-                using (SqlConnection connection = dbManager.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
                     // Retrieve the saved password hash for the logged-in user
-                    string selectQuery =
-                        "SELECT Password FROM UserAccounts WHERE UserID = @UserID";
+                    UserAccount? userAccount = databaseContext.UserAccounts
+                        .FirstOrDefault(account => account.UserID == userID);
 
-                    string storedPassword;
-
-                    using (SqlCommand command = new SqlCommand(selectQuery, connection))
+                    // Check whether the account exists
+                    if (userAccount == null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
-
-                        object result = command.ExecuteScalar();
-
-                        // Check whether the account exists
-                        if (result == null || result == DBNull.Value)
-                        {
-                            MessageBox.Show(
-                                "Account not found.",
-                                "Error",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Error
-                            );
-                            return;
-                        }
-
-                        storedPassword = result.ToString() ?? "";
+                        MessageBox.Show(
+                            "Account not found.",
+                            "Error",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                        return;
                     }
 
                     // Verify that the current password is correct
                     bool isCurrentPasswordCorrect =
                         PasswordHelper.VerifyPassword(
                             textCurrentPassword.Text,
-                            storedPassword
+                            userAccount.Password
                         );
 
                     // Check whether the current password is incorrect
@@ -168,7 +151,6 @@ namespace DateConnect
                         textCurrentPassword.BackColor = errorColour;
 
                         textCurrentPassword.Clear();
-
                         textCurrentPassword.Focus();
 
                         return;
@@ -178,43 +160,22 @@ namespace DateConnect
                     string hashedNewPassword =
                         PasswordHelper.HashPassword(newPassword);
 
-                    // Update the password in SQL Server
-                    string updateQuery =
-                        @"UPDATE UserAccounts
-              SET Password = @NewPassword
-              WHERE UserID = @UserID AND Password = @OldPassword";
+                    // Update the password in the database
+                    userAccount.Password = hashedNewPassword;
 
-                    using (SqlCommand command = new SqlCommand(updateQuery, connection))
-                    {
-                        command.Parameters.AddWithValue("@NewPassword", hashedNewPassword);
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        command.Parameters.AddWithValue("@OldPassword", storedPassword);
+                    databaseContext.SaveChanges();
 
-                        int rowsAffected = command.ExecuteNonQuery();
+                    MessageBox.Show(
+                        "Password changed successfully!",
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
 
-                        if (rowsAffected == 1)
-                        {
-                            MessageBox.Show(
-                                "Password changed successfully!",
-                                "Success",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Information
-                            );
-                            this.Close();
-                        }
-                        else
-                        {
-                            MessageBox.Show(
-                                "Your password could not be updated. Please try again.",
-                                "Update Failed",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning
-                            );
-                        }
-                    }
+                    this.Close();
                 }
             }
-            catch (SqlException)
+            catch (Exception)
             {
                 MessageBox.Show(
                     "A database error occurred. Please try again.",
@@ -279,7 +240,7 @@ namespace DateConnect
                     ShowFieldResult(textCurrentPassword, "Wrong password.");
                 }
             }
-            catch (SqlException)
+            catch (Exception)
             {
                 labelErrorMessage.Text = "Could not check your password. Please try again.";
                 labelErrorMessage.Visible = true;
@@ -359,29 +320,21 @@ namespace DateConnect
 
         private bool IsCurrentPasswordCorrect()
         {
-            DatabaseManager dbManager = new DatabaseManager();
 
-            using (SqlConnection connection = dbManager.GetConnection())
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                connection.Open();
+                UserAccount? userAccount = databaseContext.UserAccounts
+                    .FirstOrDefault(account => account.UserID == userID);
 
-                string query = "SELECT Password FROM UserAccounts WHERE UserID = @UserID";
-
-                using (SqlCommand command = new SqlCommand(query, connection))
+                if (userAccount == null)
                 {
-                    command.Parameters.AddWithValue("@UserID", userID);
-
-                    object result = command.ExecuteScalar();
-
-                    if (result == null || result == DBNull.Value)
-                    {
-                        return false;
-                    }
-
-                    string storedPassword = result.ToString() ?? "";
-
-                    return PasswordHelper.VerifyPassword(textCurrentPassword.Text, storedPassword);
+                    return false;
                 }
+
+                return PasswordHelper.VerifyPassword(
+                    textCurrentPassword.Text,
+                    userAccount.Password
+                );
             }
         }
 

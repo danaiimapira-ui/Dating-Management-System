@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
-using Microsoft.Data.SqlClient;
 using DateConnect.Matching;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -39,7 +40,7 @@ namespace DateConnect
             textBoxEmail.TextChanged += RegisterField_Changed;
             textBoxAge.TextChanged += RegisterField_Changed;
             comboBoxGender.TextChanged += RegisterField_Changed;
-            textBoxLocation.TextChanged += RegisterField_Changed;
+            comboBoxLocation.TextChanged += RegisterField_Changed;
         }
 
         private LoginForm loginForm;
@@ -57,7 +58,7 @@ namespace DateConnect
             string gender = comboBoxGender.Text.Trim();
 
             // The place the user chose from the search results (null if none was chosen)
-            PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
+            DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
 
 
             if (name == "" || username == "" || password == "" ||
@@ -71,14 +72,14 @@ namespace DateConnect
             if (name.Length < 2 || name.Length > 100)
             {
                 labelMessage.Text = "Name must contain 2 to 100 characters.";
-                textBoxName.BackColor = errorColour;  
-                textBoxName.Focus();                   
+                textBoxName.BackColor = errorColour;
+                textBoxName.Focus();
                 return;
             }
 
-            if (username.Length < 3 || username.Length > 100)
+            if (username.Length < 3 || username.Length > 50)
             {
-                labelMessage.Text = "Username must contain 3 to 100 characters.";
+                labelMessage.Text = "Username must contain 3 to 50 characters.";
                 textBoxUsername.BackColor = errorColour;
                 textBoxUsername.Focus();
                 return;
@@ -90,9 +91,9 @@ namespace DateConnect
                 !password.Any(char.IsDigit) ||
                 !password.Any(character => !char.IsLetterOrDigit(character)))
             {
-                labelMessage.Text = GetPasswordError(password);   
-                textBoxPassword.BackColor = errorColour;          
-                textBoxPassword.Focus();                          
+                labelMessage.Text = GetPasswordError(password);
+                textBoxPassword.BackColor = errorColour;
+                textBoxPassword.Focus();
                 return;
             }
 
@@ -107,7 +108,7 @@ namespace DateConnect
             if (password != confirmPassword)
             {
                 labelMessage.Text = "Passwords do not match.";
-                textBoxConfirmPassword.BackColor = errorColour;   
+                textBoxConfirmPassword.BackColor = errorColour;
                 textBoxConfirmPassword.Focus();
                 return;
             }
@@ -115,7 +116,7 @@ namespace DateConnect
             if (!int.TryParse(ageText, out int age) || age < 18 || age > 100)
             {
                 labelMessage.Text = "Please enter a valid age between 18 and 100.";
-                textBoxAge.BackColor = errorColour;   
+                textBoxAge.BackColor = errorColour;
                 textBoxAge.Focus();
                 return;
             }
@@ -123,112 +124,75 @@ namespace DateConnect
             if (!email.Contains("@") || !email.Contains("."))
             {
                 labelMessage.Text = "Please enter a valid email address.";
-                textBoxEmail.BackColor = errorColour;  
+                textBoxEmail.BackColor = errorColour;
                 textBoxEmail.Focus();
                 return;
             }
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    bool usernameExists = databaseContext.UserAccounts
+                        .Any(userAccount => userAccount.Username == username);
 
-                    string usernameQuery = @"
-                        SELECT COUNT(*)
-                        FROM UserAccounts
-                        WHERE Username = @Username";
-
-                    using (SqlCommand command = new SqlCommand(usernameQuery, connection))
+                    if (usernameExists)
                     {
-                        command.Parameters.AddWithValue("@Username", username);
-
-                        int usernameCount = Convert.ToInt32(command.ExecuteScalar());
-
-                        if (usernameCount > 0)
-                        {
-                            labelMessage.Text = "Username already exists.";
-                            textBoxUsername.BackColor = errorColour;
-                            return;
-                        }
+                        labelMessage.Text = "Username already exists.";
+                        textBoxUsername.BackColor = errorColour;
+                        return;
                     }
 
-                    string emailQuery = @"
-                        SELECT COUNT(*)
-                        FROM UserAccounts
-                        WHERE Email = @Email";
+                    bool emailExists = databaseContext.UserAccounts
+                        .Any(userAccount => userAccount.Email == email);
 
-                    using (SqlCommand command = new SqlCommand(emailQuery, connection))
+                    if (emailExists)
                     {
-                        command.Parameters.AddWithValue("@Email", email);
-
-                        int emailCount = Convert.ToInt32(command.ExecuteScalar());
-
-                        if (emailCount > 0)
-                        {
-                            labelMessage.Text = "Email already exists.";
-                            textBoxEmail.BackColor = errorColour;
-                            return;
-                        }
+                        labelMessage.Text = "Email already exists.";
+                        textBoxEmail.BackColor = errorColour;
+                        return;
                     }
 
-                    using (SqlTransaction transaction = connection.BeginTransaction())
+                    using (var transaction = databaseContext.Database.BeginTransaction())
                     {
                         try
                         {
-                            string query = @"INSERT INTO UserAccounts (Username, Email, Password) VALUES 
-                                (@Username, @Email, @Password);
+                            string hashedPassword = PasswordHelper.HashPassword(password);
 
-                                SELECT SCOPE_IDENTITY();";
-
-                            int userID;
-
-                            using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                            UserAccount newUserAccount = new UserAccount
                             {
-                                command.Parameters.AddWithValue("@Username", username);
+                                Username = username,
+                                Email = email,
+                                Password = hashedPassword,
+                                Role = "User",
+                                RegisteredAt = DateTime.Now
+                            };
 
-                                command.Parameters.AddWithValue("@Email", email);
+                            databaseContext.UserAccounts.Add(newUserAccount);
+                            databaseContext.SaveChanges();
 
-                                // Hash the password before saving it to SQL Server
-                                string hashedPassword = PasswordHelper.HashPassword(password);
+                            int locationID = LocationHelpers.GetOrCreateLocationId(
+                                databaseContext, place);
 
-                                // Save the hashed password instead of the original password
-                                command.Parameters.AddWithValue("@Password", hashedPassword);
-
-                                userID = Convert.ToInt32(command.ExecuteScalar());
-                            }
-
-                            // Save the chosen place in the Locations table (or reuse it) and get its ID
-                            int locationId = LocationHelpers.GetOrCreateLocationId(connection, place, transaction);
-
-                            query = @"INSERT INTO Profiles (Name, Age, Gender, Location, LocationID, Interests, Bio, UserID) VALUES
-                                    (@Name, @Age, @Gender, @Location, @LocationID, @Interests, @Bio, @UserID);";
-
-                            using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                            DatingProfile newProfile = new DatingProfile
                             {
-                                command.Parameters.AddWithValue("@Name", name);
+                                Name = name,
+                                Age = age,
+                                Gender = gender,
+                                Location = place.Display,
+                                LocationID = locationID,
+                                Interests = "",
+                                Bio = "",
+                                UserID = newUserAccount.UserID
+                            };
 
-                                command.Parameters.AddWithValue("@Age", age);
-
-                                command.Parameters.AddWithValue("@Gender", gender);
-
-                                command.Parameters.AddWithValue("@Location", place.Display);
-
-                                command.Parameters.AddWithValue("@LocationID", locationId);
-
-                                command.Parameters.AddWithValue("@Interests", "");
-
-                                command.Parameters.AddWithValue("@Bio", "");
-
-                                command.Parameters.AddWithValue("@UserID", userID);
-
-                                command.ExecuteNonQuery();
-                            }
+                            databaseContext.Profiles.Add(newProfile);
+                            databaseContext.SaveChanges();
 
                             transaction.Commit();
+
                             isClearingForm = true;
+
                             textBoxName.Clear();
                             textBoxUsername.Clear();
                             textBoxPassword.Clear();
@@ -239,6 +203,9 @@ namespace DateConnect
                             comboBoxGender.Text = "";
                             comboBoxLocation.Items.Clear();
                             comboBoxLocation.Text = "";
+
+                            isClearingForm = false;
+
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
@@ -249,10 +216,11 @@ namespace DateConnect
                     }
                 }
             }
-
             catch (Exception ex)
             {
-                labelMessage.Text = "Registration failed: " + ex.Message;
+                isClearingForm = false;
+                string errorMessage = ex.InnerException?.Message ?? ex.Message;
+                labelMessage.Text = "Registration failed: " + errorMessage;
             }
         }
 
@@ -405,9 +373,9 @@ namespace DateConnect
             }
             else if (field == textBoxUsername)
             {
-                if (text.Length < 3 || text.Length > 100)
+                if (text.Length < 3 || text.Length > 50)
                 {
-                    return "Username must contain 3 to 100 characters.";
+                    return "Username must contain 3 to 50 characters.";
                 }
             }
             else if (field == textBoxPassword)
@@ -442,7 +410,7 @@ namespace DateConnect
                     return "Please choose your gender.";
                 }
             }
-            else if (field == textBoxLocation)
+            else if (field == comboBoxLocation)
             {
                 if (text.Length < 2 || text.Length > 100 || !text.Any(char.IsLetter))
                 {
