@@ -202,9 +202,6 @@
   <data name="Chatbot_send_message_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Chatbot_send_message_icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="login_card" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\login_card2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
   <data name="delete_bin_icon2" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\delete_bin_icon2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
@@ -234,5 +231,8 @@
   </data>
   <data name="location_pin" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\location_pin.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="Chatbot_Heart" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Chatbot_Heart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
 </root>

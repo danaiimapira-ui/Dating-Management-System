@@ -33,8 +33,7 @@ namespace DateConnect
 
             if (usernameOrEmail == "" || password == "")
             {
-                labelMessage.Text =
-                    "Please fill all fields.";
+                labelMessage.Text = "Please fill all fields.";
                 return;
             }
 
@@ -46,11 +45,14 @@ namespace DateConnect
                 {
                     connection.Open();
 
-
                     string query = @"
-                        SELECT UserID, Password, Role
-                        FROM UserAccounts
-                        WHERE Username = @Login OR Email = @Login";
+                SELECT UserID, Password, Role, AccountStatus
+                FROM UserAccounts
+                WHERE Username = @Login OR Email = @Login";
+
+                    int userID;
+                    string role;
+                    string accountStatus;
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
@@ -64,44 +66,61 @@ namespace DateConnect
                                 return;
                             }
 
-                            // Retrieve the saved password hash from SQL Server
                             string storedPassword = reader["Password"].ToString() ?? "";
 
-                            // Verify the entered password against the saved hash
-                            bool isPasswordCorrect = PasswordHelper.VerifyPassword(
-                                password,
-                                storedPassword
-                            );
-
-                            // Check whether the password is correct
-                            if (!isPasswordCorrect)
+                            if (!PasswordHelper.VerifyPassword(password, storedPassword))
                             {
                                 labelMessage.Text = "Incorrect password.";
                                 return;
                             }
 
-                            labelMessage.Text = "Login successful!";
-
-                            int userID = Convert.ToInt32(reader["UserID"]);
-
-                            string role = reader["Role"].ToString() ?? "User";
-
-                            reader.Close();
-
-                            if (role == "Admin")
-                            {
-                                AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
-                                adminDashboardForm.Show();
-                            }
-                            else
-                            {
-                                MainForm mainForm = new MainForm(userID, this);
-                                mainForm.Show();
-                            }
-
-                            this.Hide();
+                            userID = Convert.ToInt32(reader["UserID"]);
+                            role = reader["Role"].ToString() ?? "User";
+                            accountStatus = reader["AccountStatus"].ToString() ?? "Active";
                         }
                     }
+
+                    if (accountStatus == "Deactivated")
+                    {
+                        DialogResult answer = MessageBox.Show(
+                            "Welcome back! Your account is deactivated.\n\nDo you want to reactivate it and log in?",
+                            "Reactivate account",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Question);
+
+                        if (answer == DialogResult.No)
+                        {
+                            labelMessage.Text = "Your account is still deactivated.";
+                            return;
+                        }
+
+                        string reactivateQuery = @"
+                    UPDATE UserAccounts SET AccountStatus = 'Active' WHERE UserID = @UserID;
+
+                    INSERT INTO ActivityLog (Username, Action)
+                    SELECT Username, 'Reactivated' FROM UserAccounts WHERE UserID = @UserID;";
+
+                        using (SqlCommand command = new SqlCommand(reactivateQuery, connection))
+                        {
+                            command.Parameters.AddWithValue("@UserID", userID);
+                            command.ExecuteNonQuery();
+                        }
+                    }
+
+                    labelMessage.Text = "Login successful!";
+
+                    if (role == "Admin")
+                    {
+                        AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
+                        adminDashboardForm.Show();
+                    }
+                    else
+                    {
+                        MainForm mainForm = new MainForm(userID, this);
+                        mainForm.Show();
+                    }
+
+                    this.Hide();
                 }
             }
             catch

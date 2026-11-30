@@ -205,6 +205,14 @@ namespace DateConnect
                                 userID = Convert.ToInt32(command.ExecuteScalar());
                             }
 
+                            string logQuery = "INSERT INTO ActivityLog (Username, Action) VALUES (@Username, 'Registered')";
+
+                            using (SqlCommand command = new SqlCommand(logQuery, connection, transaction))
+                            {
+                                command.Parameters.AddWithValue("@Username", username);
+                                command.ExecuteNonQuery();
+                            }
+
                             int locationId = LocationHelpers.GetOrCreateLocationId(connection, place, transaction);
 
                             query = @"INSERT INTO Profiles (Name, Age, Gender, Location, LocationID, Interests, Bio, UserID) VALUES

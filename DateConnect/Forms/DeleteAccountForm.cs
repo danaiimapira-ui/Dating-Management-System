@@ -50,13 +50,11 @@ namespace DateConnect
 
             try
             {
-                // Create the database manager
                 DatabaseManager db = new DatabaseManager();
                 using (SqlConnection connection = db.GetConnection())
                 {
                     connection.Open();
 
-                    // Retrieve the user's stored password hash
                     string query = @"SELECT Password
                              FROM UserAccounts
                              WHERE UserID = @UserID";
@@ -67,7 +65,6 @@ namespace DateConnect
 
                         object result = command.ExecuteScalar();
 
-                        // Check whether the account exists
                         if (result == null || result == DBNull.Value)
                         {
                             MessageBox.Show("Account not found.");
@@ -76,7 +73,6 @@ namespace DateConnect
 
                         string storedPassword = Convert.ToString(result) ?? "";
 
-                        // Verify whether the entered password is correct
                         if (!PasswordHelper.VerifyPassword(currentPassword, storedPassword))
                         {
                             labelDeleteError.Text = "Incorrect password. Please try again.";
@@ -86,7 +82,6 @@ namespace DateConnect
                             return;
                         }
 
-                        // Ask the user for final confirmation
                         DialogResult confirmation = MessageBox.Show(
                             "Are you sure you want to permanently delete your account?\n\n" +
                             "All your data including your profile and photo will be deleted.\n" +
@@ -97,11 +92,9 @@ namespace DateConnect
                             MessageBoxDefaultButton.Button2
                         );
 
-                        // Cancel deletion if the user selects No
+
                         if (confirmation != DialogResult.Yes)
                         {
-                            // Close Delete Account form
-                            // Return to Account Settings without deleting anything
                             this.Close();
                             return;
                         }
@@ -132,7 +125,15 @@ namespace DateConnect
                                     }
                                 }
 
-                                // Delete the user's messages 
+                                string logQuery = @"INSERT INTO ActivityLog (Username, Action)
+                                                    SELECT Username, 'Deleted' FROM UserAccounts WHERE UserID = @UserID";
+
+                                using (SqlCommand logCommand = new SqlCommand(logQuery, connection, transaction))
+                                {
+                                    logCommand.Parameters.AddWithValue("@UserID", userID);
+                                    logCommand.ExecuteNonQuery();
+                                }
+
                                 string deleteMessagesQuery =
                                     "DELETE FROM Messages WHERE SenderID = @UserID OR ReceiverID = @UserID";
 
@@ -216,14 +217,12 @@ namespace DateConnect
 
         private void checkBoxDeletePassword_CheckedChanged(object sender, EventArgs e)
         {
-            // Show the password when the checkbox is checked
             if (checkBoxDeletePassword.Checked)
             {
                 textDeletePassword.UseSystemPasswordChar = false;
             }
             else
             {
-                // Hide the password when the checkbox is unchecked
                 textDeletePassword.UseSystemPasswordChar = true;
             }
         }

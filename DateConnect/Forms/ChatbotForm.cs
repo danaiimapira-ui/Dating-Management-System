@@ -36,10 +36,13 @@ namespace DateConnect
         private bool saveMessages = false;
         private Queue<KeyValuePair<string, string>> conversationMemory = new Queue<KeyValuePair<string, string>>();
         private const int MemorySize = 10;
+        private Panel? chatBottomSpace;
         public ChatbotForm(int userID)
         {
             InitializeComponent();
             this.userID = userID;
+            chatScrollBar.Attach(flowLayoutPanelChat);
+            panelChatClip_Resize(null, EventArgs.Empty);
             LoadUserName();
             SetUpAnswers();
             SetUpInterestDateIdeas();
@@ -59,6 +62,7 @@ namespace DateConnect
             }
 
             saveMessages = true;
+            this.Shown += ChatbotForm_Shown;
         }
 
         private void LoadUserName()
@@ -92,16 +96,16 @@ namespace DateConnect
 
         private void AddBubble(string text, string bubbleType, string answerSource)
         {
-            Label bubble = new Label();
+            Label bubble = new RoundedLabel();
             bubble.Text = text;
-            bubble.Font = new Font("Segoe UI", 10.2F);
+            bubble.Font = new Font("Segoe UI", 10.8F);
             bubble.AutoSize = true;
-            bubble.Padding = new Padding(10, 8, 10, 8);
+            bubble.Padding = new Padding(16, 10, 16, 10);
             bubble.Tag = bubbleType;
 
             if (bubbleType == "user")
             {
-                bubble.BackColor = Color.FromArgb(255, 133, 166);
+                bubble.BackColor = Color.FromArgb(139, 30, 63);
                 bubble.ForeColor = Color.White;
             }
             else if (bubbleType == "error")
@@ -111,8 +115,8 @@ namespace DateConnect
             }
             else
             {
-                bubble.BackColor = Color.FromArgb(225, 245, 238);
-                bubble.ForeColor = Color.FromArgb(8, 80, 65);
+                bubble.BackColor = Color.FromArgb(248, 226, 232);
+                bubble.ForeColor = Color.FromArgb(60, 30, 40);
             }
 
             flowLayoutPanelChat.Controls.Add(bubble);
@@ -122,17 +126,16 @@ namespace DateConnect
             {
                 Label sourceLabel = new Label();
                 sourceLabel.Text = answerSource;
-                sourceLabel.Font = new Font("Segoe UI", 8F);
-                sourceLabel.ForeColor = Color.Gray;
+                sourceLabel.Font = new Font("Segoe UI", 8.4F);
+                sourceLabel.ForeColor = Color.FromArgb(150, 110, 125);
                 sourceLabel.AutoSize = true;
-                sourceLabel.Margin = new Padding(6, 0, 3, 8);
+                sourceLabel.Margin = new Padding(10, 2, 3, 8);
                 sourceLabel.Tag = "source";
                 flowLayoutPanelChat.Controls.Add(sourceLabel);
             }
 
 
-            Control lastControl = flowLayoutPanelChat.Controls[flowLayoutPanelChat.Controls.Count - 1];
-            flowLayoutPanelChat.ScrollControlIntoView(lastControl);
+            ScrollToBottom();
 
             if (saveMessages && (bubbleType == "user" || bubbleType == "cupid"))
             {
@@ -213,14 +216,57 @@ namespace DateConnect
             return messageCount;
         }
 
+        private void ScrollToBottom()
+        {
+            KeepSpaceAtBottom();
+            flowLayoutPanelChat.PerformLayout();
+            flowLayoutPanelChat.AutoScrollPosition = new Point(0, flowLayoutPanelChat.DisplayRectangle.Height);
+
+            if (IsHandleCreated)
+            {
+                BeginInvoke(new Action(ScrollToBottomAgain));
+            }
+        }
+
+        private void KeepSpaceAtBottom()
+        {
+            if (chatBottomSpace == null || chatBottomSpace.IsDisposed)
+            {
+                chatBottomSpace = new Panel();
+                chatBottomSpace.Size = new Size(10, 30);
+                chatBottomSpace.Margin = new Padding(0);
+                chatBottomSpace.BackColor = flowLayoutPanelChat.BackColor;
+            }
+
+            flowLayoutPanelChat.Controls.Add(chatBottomSpace);
+        }
+
+        private void ScrollToBottomAgain()
+        {
+            flowLayoutPanelChat.AutoScrollPosition = new Point(0, flowLayoutPanelChat.DisplayRectangle.Height);
+            chatScrollBar.Invalidate();
+        }
+
+        private void panelChatClip_Resize(object? sender, EventArgs e)
+        {
+            flowLayoutPanelChat.Location = new Point(0, 0);
+            flowLayoutPanelChat.Size = new Size(panelChatClip.ClientSize.Width + SystemInformation.VerticalScrollBarWidth,
+                                                panelChatClip.ClientSize.Height);
+        }
+
+        private void ChatbotForm_Shown(object? sender, EventArgs e)
+        {
+            ScrollToBottom();
+        }
+
         private void PositionBubble(Label bubble)
         {
-            int maximumWidth = flowLayoutPanelChat.ClientSize.Width * 65 / 100;
+            int maximumWidth = panelChatClip.ClientSize.Width * 65 / 100;
             bubble.MaximumSize = new Size(maximumWidth, 0);
 
             if (bubble.Tag != null && bubble.Tag.ToString() == "user")
             {
-                int leftGap = flowLayoutPanelChat.ClientSize.Width - bubble.Width - 40;
+                int leftGap = panelChatClip.ClientSize.Width - bubble.Width - 40;
                 bubble.Margin = new Padding(Math.Max(3, leftGap), 6, 3, 6);
             }
             else
@@ -232,6 +278,21 @@ namespace DateConnect
         private void buttonGoBack_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        private void roundedPanelMessage_Click(object sender, EventArgs e)
+        {
+            textBoxMessage.Focus();
+        }
+
+        private void textBoxMessage_Enter(object sender, EventArgs e)
+        {
+            roundedPanelMessage.BorderColor = Color.FromArgb(139, 30, 63);
+        }
+
+        private void textBoxMessage_Leave(object sender, EventArgs e)
+        {
+            roundedPanelMessage.BorderColor = Color.FromArgb(223, 197, 204);
         }
 
         private void LoadApiKey()
@@ -257,12 +318,12 @@ namespace DateConnect
             if (isOnline)
             {
                 labelStatus.Text = "● Online";
-                labelStatus.ForeColor = Color.FromArgb(15, 110, 86);
+                labelStatus.ForeColor = Color.FromArgb(170, 235, 200);
             }
             else
             {
                 labelStatus.Text = "● Offline Mode";
-                labelStatus.ForeColor = Color.Gray;
+                labelStatus.ForeColor = Color.FromArgb(240, 200, 212);
             }
         }
 
@@ -272,7 +333,8 @@ namespace DateConnect
             buttonSend.Enabled = false;
 
             AddBubble("Cupid is typing...", "typing", "");
-            Control typingBubble = flowLayoutPanelChat.Controls[flowLayoutPanelChat.Controls.Count - 1];
+
+            Control typingBubble = flowLayoutPanelChat.Controls[flowLayoutPanelChat.Controls.Count - 2];
 
             string answer = await AskGemini(question);
 
@@ -394,9 +456,11 @@ namespace DateConnect
                 }
                 else if (control is FlowLayoutPanel choicePanel)
                 {
-                    choicePanel.MaximumSize = new Size(flowLayoutPanelChat.ClientSize.Width * 80 / 100, 0);
+                    choicePanel.MaximumSize = new Size(panelChatClip.ClientSize.Width * 80 / 100, 0);
                 }
             }
+
+            ScrollToBottom();
         }
 
         private async void buttonSend_Click(object sender, EventArgs e)
@@ -845,30 +909,31 @@ namespace DateConnect
             choicePanel.AutoSize = true;
             choicePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             choicePanel.WrapContents = true;
-            choicePanel.MaximumSize = new Size(flowLayoutPanelChat.ClientSize.Width * 80 / 100, 0);
-            choicePanel.BackColor = Color.Transparent;
+            choicePanel.MaximumSize = new Size(panelChatClip.ClientSize.Width * 80 / 100, 0);
+            choicePanel.BackColor = flowLayoutPanelChat.BackColor;
             choicePanel.Margin = new Padding(3, 2, 3, 10);
 
             foreach (string topic in topicGroups[group])
             {
-                Button choiceButton = new Button();
+                RoundedButton choiceButton = new RoundedButton();
                 choiceButton.Text = topicLabels[topic];
                 choiceButton.Tag = topic;
                 choiceButton.AutoSize = true;
-                choiceButton.FlatStyle = FlatStyle.Flat;
-                choiceButton.FlatAppearance.BorderColor = Color.FromArgb(93, 202, 165);
+                choiceButton.Padding = new Padding(10, 4, 10, 4);
+                choiceButton.CornerRadius = 16;
                 choiceButton.BackColor = Color.White;
-                choiceButton.ForeColor = Color.FromArgb(8, 80, 65);
-                choiceButton.Font = new Font("Segoe UI", 9F);
-                choiceButton.Cursor = Cursors.Hand;
-                choiceButton.Margin = new Padding(3);
+                choiceButton.BorderColor = Color.FromArgb(223, 170, 185);
+                choiceButton.HoverBackColor = Color.FromArgb(250, 228, 234);
+                choiceButton.ForeColor = Color.FromArgb(139, 30, 63);
+                choiceButton.Font = new Font("Segoe UI", 9.6F);
+                choiceButton.Margin = new Padding(4);
                 choiceButton.Click += QuickButton_Click;
 
                 choicePanel.Controls.Add(choiceButton);
             }
 
             flowLayoutPanelChat.Controls.Add(choicePanel);
-            flowLayoutPanelChat.ScrollControlIntoView(choicePanel);
+            ScrollToBottom();
         }
 
         private void SetUpInterestDateIdeas()

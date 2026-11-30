@@ -24,12 +24,13 @@ namespace DateConnect
         private List<int> locationCounts = new List<int>();
 
         private LoginForm loginForm;
+        private ManageUsersForm? manageUsersForm;
+        private ActivityLogForm? activityLogForm;
 
         public AdminDashboardForm(LoginForm loginForm)
         {
             InitializeComponent();
             this.loginForm = loginForm;
-            // this.Size = new Size(1135, 758); //
             LoadAgeGroups();
             LoadGenderSplit();
             LoadTopLocations();
@@ -245,16 +246,16 @@ namespace DateConnect
 
             Color[] barColours =
             {
-                Color.FromArgb(60, 208, 170),
-                Color.FromArgb(255, 133, 166),
-                Color.FromArgb(255, 190, 152)
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(168, 72, 102),
+                Color.FromArgb(190, 112, 137),
+                Color.FromArgb(210, 152, 171),
+                Color.FromArgb(226, 190, 202)
             };
 
             Color[] numberColours =
             {
-                Color.FromArgb(31, 138, 112),
-                Color.FromArgb(196, 47, 102),
-                Color.FromArgb(200, 100, 46)
+                Color.FromArgb(90, 60, 72)
             };
 
             int left = 30;
@@ -289,8 +290,8 @@ namespace DateConnect
 
             using (Font numberFont = new Font("Segoe UI", 10F, FontStyle.Bold))
             using (Font nameFont = new Font("Segoe UI", 9F))
-            using (Pen axisPen = new Pen(Color.FromArgb(234, 219, 198), 2))
-            using (Brush nameBrush = new SolidBrush(Color.FromArgb(122, 106, 94)))
+            using (Pen axisPen = new Pen(Color.FromArgb(236, 220, 226), 2))
+            using (Brush nameBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
                 graphics.DrawLine(axisPen, left, bottom, right, bottom);
 
@@ -300,7 +301,7 @@ namespace DateConnect
                     int barX = left + index * slotWidth + (slotWidth - barWidth) / 2;
                     int barY = bottom - barHeight;
 
-                    using (Brush barBrush = new SolidBrush(barColours[index % 3]))
+                    using (Brush barBrush = new SolidBrush(barColours[index % barColours.Length]))
                     {
                         graphics.FillRectangle(barBrush, barX, barY, barWidth, barHeight);
                     }
@@ -308,7 +309,7 @@ namespace DateConnect
                     string countText = ageGroupCounts[index].ToString();
                     SizeF countSize = graphics.MeasureString(countText, numberFont);
 
-                    using (Brush numberBrush = new SolidBrush(numberColours[index % 3]))
+                    using (Brush numberBrush = new SolidBrush(numberColours[index % numberColours.Length]))
                     {
                         graphics.DrawString(countText, numberFont, numberBrush,
                             barX + (barWidth - countSize.Width) / 2, barY - countSize.Height);
@@ -337,10 +338,10 @@ namespace DateConnect
 
             Color[] colours =
             {
-                Color.FromArgb(224, 64, 122),
-                Color.FromArgb(60, 208, 170),
-                Color.FromArgb(255, 190, 152),
-                Color.FromArgb(240, 214, 140)
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(196, 130, 153),
+                Color.FromArgb(232, 200, 210),
+                Color.FromArgb(196, 160, 120)
             };
 
             int total = femaleCount + maleCount + otherCount + preferNotToSayCount;
@@ -348,8 +349,8 @@ namespace DateConnect
             using (Font legendFont = new Font("Segoe UI", 10F))
             using (Font totalFont = new Font("Segoe UI", 16F, FontStyle.Bold))
             using (Font smallFont = new Font("Segoe UI", 9F))
-            using (Brush textBrush = new SolidBrush(Color.FromArgb(47, 42, 40)))
-            using (Brush greyBrush = new SolidBrush(Color.FromArgb(122, 106, 94)))
+            using (Brush textBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (Brush greyBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
                 if (total == 0)
                 {
@@ -417,39 +418,34 @@ namespace DateConnect
             panelGenderChart.Invalidate();
         }
 
-        // Draw the top 5 locations as horizontal bars
         private void panelLocationChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
 
-            // Bar colours repeat mint, pink, peach
             Color[] barColours =
             {
-                Color.FromArgb(60, 208, 170),
-                Color.FromArgb(255, 133, 166),
-                Color.FromArgb(255, 190, 152)
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(168, 72, 102),
+                Color.FromArgb(190, 112, 137),
+                Color.FromArgb(210, 152, 171),
+                Color.FromArgb(226, 190, 202)
             };
 
-            // Darker shade of each colour for the number
             Color[] numberColours =
             {
-                Color.FromArgb(31, 138, 112),
-                Color.FromArgb(196, 47, 102),
-                Color.FromArgb(200, 100, 46)
+                Color.FromArgb(90, 60, 72)
             };
 
             using (Font nameFont = new Font("Segoe UI", 9.5F))
             using (Font numberFont = new Font("Segoe UI", 10F, FontStyle.Bold))
-            using (Brush nameBrush = new SolidBrush(Color.FromArgb(122, 106, 94)))
+            using (Brush nameBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
-                // Nothing to draw yet
                 if (locationNames.Count == 0)
                 {
                     graphics.DrawString("No locations yet", nameFont, nameBrush, 20, 60);
                     return;
                 }
 
-                // Area for the bars: names on the left, numbers on the right
                 int left = 130;
                 int right = panelLocationChart.Width - 50;
                 int top = 60;
@@ -474,8 +470,7 @@ namespace DateConnect
                     graphics.DrawString(locationNames[index], nameFont, nameBrush,
                         left - 10 - nameSize.Width, barY + (barHeight - nameSize.Height) / 2);
 
-                    // The bar
-                    using (Brush barBrush = new SolidBrush(barColours[index % 3]))
+                    using (Brush barBrush = new SolidBrush(barColours[index % barColours.Length]))
                     {
                         graphics.FillRectangle(barBrush, left, barY, barWidth, barHeight);
                     }
@@ -483,7 +478,7 @@ namespace DateConnect
                     string countText = locationCounts[index].ToString();
                     SizeF countSize = graphics.MeasureString(countText, numberFont);
 
-                    using (Brush numberBrush = new SolidBrush(numberColours[index % 3]))
+                    using (Brush numberBrush = new SolidBrush(numberColours[index % numberColours.Length]))
                     {
                         graphics.DrawString(countText, numberFont, numberBrush,
                             left + barWidth + 6, barY + (barHeight - countSize.Height) / 2);
@@ -500,18 +495,15 @@ namespace DateConnect
         private void panelMessagesChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
+
             Color[] barColours =
             {
-                Color.FromArgb(60, 208, 170),
-                Color.FromArgb(255, 133, 166),
-                Color.FromArgb(255, 190, 152)
+                Color.FromArgb(139, 30, 63)
             };
 
             Color[] numberColours =
             {
-                Color.FromArgb(31, 138, 112),
-                Color.FromArgb(196, 47, 102),
-                Color.FromArgb(200, 100, 46)
+                Color.FromArgb(90, 60, 72)
             };
 
             int left = 30;
@@ -538,8 +530,8 @@ namespace DateConnect
 
             using (Font numberFont = new Font("Segoe UI", 10F, FontStyle.Bold))
             using (Font nameFont = new Font("Segoe UI", 9F))
-            using (Pen axisPen = new Pen(Color.FromArgb(234, 219, 198), 2))
-            using (Brush nameBrush = new SolidBrush(Color.FromArgb(122, 106, 94)))
+            using (Pen axisPen = new Pen(Color.FromArgb(236, 220, 226), 2))
+            using (Brush nameBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
                 if (biggestCount == 0)
                 {
@@ -558,7 +550,7 @@ namespace DateConnect
                     int barX = left + index * slotWidth + (slotWidth - barWidth) / 2;
                     int barY = bottom - barHeight;
 
-                    using (Brush barBrush = new SolidBrush(barColours[index % 3]))
+                    using (Brush barBrush = new SolidBrush(barColours[index % barColours.Length]))
                     {
                         graphics.FillRectangle(barBrush, barX, barY, barWidth, barHeight);
                     }
@@ -566,7 +558,7 @@ namespace DateConnect
                     string countText = messageDayCounts[index].ToString();
                     SizeF countSize = graphics.MeasureString(countText, numberFont);
 
-                    using (Brush numberBrush = new SolidBrush(numberColours[index % 3]))
+                    using (Brush numberBrush = new SolidBrush(numberColours[index % numberColours.Length]))
                     {
                         graphics.DrawString(countText, numberFont, numberBrush,
                             barX + (barWidth - countSize.Width) / 2, barY - countSize.Height);
@@ -585,6 +577,32 @@ namespace DateConnect
             panelMessagesChart.Invalidate();
         }
 
+        private void labelAvatarLetter_Paint(object? sender, PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (GraphicsPath letterPath = new GraphicsPath())
+            {
+                float letterSize = e.Graphics.DpiY * labelAvatarLetter.Font.SizeInPoints / 72;
+                letterPath.AddString("A", labelAvatarLetter.Font.FontFamily, (int)FontStyle.Bold,
+                                     letterSize, new Point(0, 0), StringFormat.GenericDefault);
+
+                RectangleF letterBounds = letterPath.GetBounds();
+                float moveX = (labelAvatarLetter.Width - letterBounds.Width) / 2 - letterBounds.X;
+                float moveY = (labelAvatarLetter.Height - letterBounds.Height) / 2 - letterBounds.Y;
+
+                using (Matrix moveMatrix = new Matrix())
+                {
+                    moveMatrix.Translate(moveX, moveY);
+                    letterPath.Transform(moveMatrix);
+                }
+
+                using (SolidBrush letterBrush = new SolidBrush(labelAvatarLetter.ForeColor))
+                {
+                    e.Graphics.FillPath(letterBrush, letterPath);
+                }
+            }
+        }
         private void buttonLogout_Click(object sender, EventArgs e)
         {
             loginForm.ClearLoginFields();
@@ -594,28 +612,101 @@ namespace DateConnect
 
         private void AdminDashboardForm_Resize(object sender, EventArgs e)
         {
-            int usedHeight = panelAdminDashboardWaves.Height
+            int usedHeight = panelPageHeader.Height
                            + tableLayoutPanelStatistics.Height
-                           + panelBottomWaves.Height;
+                           + labelAnalytics.Height
+                           + panelMain.Padding.Vertical;
 
-            int spaceLeft = this.ClientSize.Height - usedHeight;
+            int spaceLeft = panelMain.ClientSize.Height - usedHeight;
 
-            tableLayoutPanelCharts.Height = Math.Max(620, spaceLeft);
+            tableLayoutPanelCharts.Height = Math.Max(520, spaceLeft);
         }
 
         private void buttonManageUsers_Click(object sender, EventArgs e)
         {
-            ManageUsersForm manageUsersForm = new ManageUsersForm();
-            manageUsersForm.ShowDialog(this);
+            if (manageUsersForm == null || manageUsersForm.IsDisposed)
+            {
+                manageUsersForm = new ManageUsersForm();
+                manageUsersForm.TopLevel = false;
+                manageUsersForm.FormBorderStyle = FormBorderStyle.None;
+                manageUsersForm.Dock = DockStyle.Fill;
+                Controls.Add(manageUsersForm);
+            }
 
+            HideActivityLog();
+            panelMain.Visible = false;
+            manageUsersForm.Show();
+            manageUsersForm.BringToFront();
+
+            HighlightSidebarButton(buttonUserManagement);
+        }
+
+        private void buttonActivityLog_Click(object sender, EventArgs e)
+        {
+            if (activityLogForm == null || activityLogForm.IsDisposed)
+            {
+                activityLogForm = new ActivityLogForm();
+                activityLogForm.TopLevel = false;
+                activityLogForm.FormBorderStyle = FormBorderStyle.None;
+                activityLogForm.Dock = DockStyle.Fill;
+                Controls.Add(activityLogForm);
+            }
+            else
+            {
+                activityLogForm.RefreshLog();
+            }
+
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
+            {
+                manageUsersForm.Hide();
+            }
+
+            panelMain.Visible = false;
+            activityLogForm.Show();
+            activityLogForm.BringToFront();
+
+            HighlightSidebarButton(buttonActivityLog);
+        }
+
+        private void HideActivityLog()
+        {
+            if (activityLogForm != null && !activityLogForm.IsDisposed)
+            {
+                activityLogForm.Hide();
+            }
+        }
+
+        private void buttonDashboard_Click(object sender, EventArgs e)
+        {
             LoadStatisticCards();
 
-            labelTreeHeight.Text = manageUsersForm.TreeHeight.ToString();
-
-            if (manageUsersForm.LastSearchTime != "–")
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
             {
-                labelLastSearch.Text = manageUsersForm.LastSearchTime;
+                labelTreeHeight.Text = manageUsersForm.TreeHeight.ToString();
+
+                if (manageUsersForm.LastSearchTime != "–")
+                {
+                    labelLastSearch.Text = manageUsersForm.LastSearchTime;
+                }
+
+                manageUsersForm.Hide();
             }
+
+            HideActivityLog();
+            panelMain.Visible = true;
+            HighlightSidebarButton(buttonDashboard);
+        }
+
+        private void HighlightSidebarButton(RoundedButton selectedButton)
+        {
+            Color normalColour = Color.FromArgb(139, 30, 63);
+            Color selectedColour = Color.FromArgb(163, 66, 96);
+
+            buttonDashboard.BackColor = normalColour;
+            buttonUserManagement.BackColor = normalColour;
+            buttonActivityLog.BackColor = normalColour;
+
+            selectedButton.BackColor = selectedColour;
         }
     }
 }
