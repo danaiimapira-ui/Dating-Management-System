@@ -123,6 +123,16 @@ namespace DateConnect.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap Chatbot_Heart {
+            get {
+                object obj = ResourceManager.GetObject("Chatbot_Heart", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap chatbot_pink_waves {
             get {
                 object obj = ResourceManager.GetObject("chatbot_pink_waves", resourceCulture);
@@ -276,16 +286,6 @@ namespace DateConnect.Properties {
         internal static System.Drawing.Bitmap location_pin {
             get {
                 object obj = ResourceManager.GetObject("location_pin", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap login_card {
-            get {
-                object obj = ResourceManager.GetObject("login_card", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

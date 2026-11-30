@@ -19,5 +19,6 @@ namespace DateConnect.Models
         public int MinPreferredAge { get; set; }
         public int MaxPreferredAge { get; set; }
         public DateTime RegisteredAt { get; set; }
+        public string AccountStatus { get; set; } = "Active";
     }
 }

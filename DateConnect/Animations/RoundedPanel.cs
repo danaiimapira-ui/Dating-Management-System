@@ -6,8 +6,6 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
-    // A panel with smooth rounded corners, an optional border,
-    // and a background photo that fills the panel without stretching
     public class RoundedPanel : Panel
     {
         private int cornerRadius = 20;
@@ -45,7 +43,6 @@ namespace DateConnect
             set { borderThickness = Math.Max(0, value); Invalidate(); }
         }
 
-        // Darkens the bottom of the photo so white text stays readable
         [Category("Appearance"), DefaultValue(false)]
         public bool ShadeBottom
         {
@@ -55,7 +52,6 @@ namespace DateConnect
 
         protected override void OnPaintBackground(PaintEventArgs e)
         {
-            // Everything is drawn in OnPaint so the corners stay rounded
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -68,17 +64,17 @@ namespace DateConnect
             Graphics graphics = e.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-            // Fill the corners with the colour behind the panel
             Color outsideColor = Parent != null ? Parent.BackColor : SystemColors.Control;
             graphics.Clear(outsideColor);
 
-            Rectangle area = new Rectangle(0, 0, Width - 1, Height - 1);
+            int inset = borderColor.A > 0 ? borderThickness / 2 : 0;
+            Rectangle area = new Rectangle(inset, inset, Width - 1 - inset * 2, Height - 1 - inset * 2);
 
             using (GraphicsPath path = CreateRoundedPath(area, cornerRadius))
             {
+
                 if (BackgroundImage != null)
                 {
-                    // Draw the photo onto a picture first, then paint it inside the rounded shape
                     using (Bitmap picture = new Bitmap(Width, Height))
                     {
                         using (Graphics pictureGraphics = Graphics.FromImage(picture))
@@ -122,8 +118,6 @@ namespace DateConnect
                 }
             }
         }
-
-        // Scales the photo so it covers the whole panel, cropping the edges instead of stretching
         private static void DrawImageToFill(Graphics graphics, Image image, int width, int height)
         {
             float scale = Math.Max((float)width / image.Width, (float)height / image.Height);
@@ -135,7 +129,6 @@ namespace DateConnect
             graphics.DrawImage(image, left, top, drawWidth, drawHeight);
         }
 
-        // Builds a rectangle shape with rounded corners
         public static GraphicsPath CreateRoundedPath(Rectangle area, int radius)
         {
             GraphicsPath path = new GraphicsPath();
