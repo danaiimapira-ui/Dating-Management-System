@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using DateConnect.Matching;
 using DateConnect.Data;
 using DateConnect.Models;
@@ -48,14 +50,14 @@ namespace DateConnect
             comboBoxLocation.TextChanged += RegisterField_Changed;
         }
 
-        private LoginForm loginForm;
-        private Color errorColour = Color.FromArgb(253, 226, 226);
+        private readonly LoginForm loginForm;
+        private readonly Color errorColour = Color.FromArgb(253, 226, 226);
         private bool isClearingForm = false;
 
-        private Color normalBorderColor = Color.FromArgb(223, 197, 204);
-        private Color focusBorderColor = Color.FromArgb(139, 30, 63);
+        private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
+        private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
 
-        private void buttonRegister_Click(object sender, EventArgs e)
+        private async void buttonRegister_Click(object sender, EventArgs e)
         {
             string name = textBoxName.Text.Trim();
             string username = textBoxUsername.Text.Trim();
@@ -65,7 +67,6 @@ namespace DateConnect
             string ageText = textBoxAge.Text.Trim();
             string gender = comboBoxGender.Text.Trim();
 
-            // The place the user chose from the search results (null if none was chosen)
             DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
 
 
@@ -137,12 +138,15 @@ namespace DateConnect
                 return;
             }
 
+            buttonRegister.Enabled = false;
+            buttonRegister.Text = "Creating account...";
+
             try
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    bool usernameExists = databaseContext.UserAccounts
-                        .Any(userAccount => userAccount.Username == username);
+                    bool usernameExists = await databaseContext.UserAccounts
+                        .AnyAsync(userAccount => userAccount.Username == username);
 
                     if (usernameExists)
                     {
@@ -151,8 +155,8 @@ namespace DateConnect
                         return;
                     }
 
-                    bool emailExists = databaseContext.UserAccounts
-                        .Any(userAccount => userAccount.Email == email);
+                    bool emailExists = await databaseContext.UserAccounts
+                        .AnyAsync(userAccount => userAccount.Email == email);
 
                     if (emailExists)
                     {
@@ -161,12 +165,12 @@ namespace DateConnect
                         return;
                     }
 
-                    using (var transaction = databaseContext.Database.BeginTransaction())
+                    string hashedPassword = await Task.Run(() => PasswordHelper.HashPassword(password));
+
+                    using (var transaction = await databaseContext.Database.BeginTransactionAsync())
                     {
                         try
                         {
-                            string hashedPassword = PasswordHelper.HashPassword(password);
-
                             UserAccount newUserAccount = new UserAccount
                             {
                                 Username = username,
@@ -177,7 +181,7 @@ namespace DateConnect
                             };
 
                             databaseContext.UserAccounts.Add(newUserAccount);
-                            databaseContext.SaveChanges();
+                            await databaseContext.SaveChangesAsync();
 
                             int locationID = LocationHelpers.GetOrCreateLocationId(
                                 databaseContext, place);
@@ -195,9 +199,15 @@ namespace DateConnect
                             };
 
                             databaseContext.Profiles.Add(newProfile);
-                            databaseContext.SaveChanges();
 
-                            transaction.Commit();
+                            ActivityLog logEntry = new ActivityLog();
+                            logEntry.Username = username;
+                            logEntry.Action = "Registered";
+                            databaseContext.ActivityLogs.Add(logEntry);
+
+                            await databaseContext.SaveChangesAsync();
+
+                            await transaction.CommitAsync();
 
                             isClearingForm = true;
 
@@ -229,6 +239,11 @@ namespace DateConnect
                 isClearingForm = false;
                 string errorMessage = ex.InnerException?.Message ?? ex.Message;
                 labelMessage.Text = "Registration failed: " + errorMessage;
+            }
+            finally
+            {
+                buttonRegister.Enabled = true;
+                buttonRegister.Text = "Register";
             }
         }
 

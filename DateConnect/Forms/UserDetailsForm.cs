@@ -4,6 +4,8 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using DateConnect.Data;
 using DateConnect.Models;
 
@@ -12,16 +14,21 @@ namespace DateConnect
     public partial class UserDetailsForm : Form
     {
         private int userID = 0;
-        private int[] messageDayCounts = new int[7];
-        private List<Image> allPhotos = new List<Image>();
+        private readonly int[] messageDayCounts = new int[7];
+        private readonly List<Image> allPhotos = new List<Image>();
         private const int PhotosToShow = 3;
 
         public UserDetailsForm(int profileID)
         {
             InitializeComponent();
             LoadProfile(profileID);
-            LoadPhotos();
             LoadMessagesPerDay();
+            this.Load += UserDetailsForm_Load;
+        }
+
+        private async void UserDetailsForm_Load(object? sender, EventArgs e)
+        {
+            await LoadPhotos();
         }
 
         private void LoadProfile(int profileID)
@@ -177,30 +184,39 @@ namespace DateConnect
             }
         }
 
-        private void LoadPhotos()
+        private async Task LoadPhotos()
         {
             flowLayoutPanelPhotos.Controls.Clear();
             allPhotos.Clear();
 
             try
             {
+                List<byte[]> savedPhotos;
+
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    List<byte[]> savedPhotos = databaseContext.ProfilePhotos
+                    savedPhotos = await databaseContext.ProfilePhotos
                         .Where(photo => photo.UserID == userID)
                         .OrderByDescending(photo => photo.UploadedAt)
                         .Select(photo => photo.Photo)
-                        .ToList();
+                        .ToListAsync();
+                }
 
-                    foreach (byte[] photoBytes in savedPhotos)
+                Image[] decodedPhotos = new Image[savedPhotos.Count];
+
+                await Task.Run(() =>
+                {
+                    Parallel.For(0, savedPhotos.Count, index =>
                     {
-                        using (MemoryStream stream = new MemoryStream(photoBytes))
+                        using (MemoryStream stream = new MemoryStream(savedPhotos[index]))
                         using (Image savedImage = Image.FromStream(stream))
                         {
-                            allPhotos.Add(new Bitmap(savedImage));
+                            decodedPhotos[index] = new Bitmap(savedImage);
                         }
-                    }
-                }
+                    });
+                });
+
+                allPhotos.AddRange(decodedPhotos);
             }
             catch (Exception ex)
             {

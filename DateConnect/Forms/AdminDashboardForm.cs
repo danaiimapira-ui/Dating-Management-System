@@ -6,23 +6,24 @@ using System.Windows.Forms;
 using DateConnect.DataStructures;
 using System.Drawing.Drawing2D;
 using System.Linq;
+using System.Threading.Tasks;
 using DateConnect.Data;
 
 namespace DateConnect
 {
     public partial class AdminDashboardForm : Form
     {
-        private int[] ageGroupCounts = new int[5];
-        private string[] ageGroupNames = { "18-29", "30-39", "40-49", "50-59", "60+" };
+        private readonly int[] ageGroupCounts = new int[5];
+        private readonly string[] ageGroupNames = { "18-29", "30-39", "40-49", "50-59", "60+" };
         private int femaleCount = 0;
         private int maleCount = 0;
         private int otherCount = 0;
         private int preferNotToSayCount = 0;
 
-        private List<string> locationNames = new List<string>();
-        private List<int> locationCounts = new List<int>();
+        private readonly List<string> locationNames = new List<string>();
+        private readonly List<int> locationCounts = new List<int>();
 
-        private LoginForm loginForm;
+        private readonly LoginForm loginForm;
         private ManageUsersForm? manageUsersForm;
         private ActivityLogForm? activityLogForm;
 
@@ -30,11 +31,23 @@ namespace DateConnect
         {
             InitializeComponent();
             this.loginForm = loginForm;
-            LoadAgeGroups();
-            LoadGenderSplit();
-            LoadTopLocations();
-            LoadMessagesPerDay();
+            this.Shown += AdminDashboardForm_Shown;
+        }
+
+        private async void AdminDashboardForm_Shown(object? sender, EventArgs e)
+        {
             LoadStatisticCards();
+
+            await Task.WhenAll(
+                Task.Run(() => LoadAgeGroups()),
+                Task.Run(() => LoadGenderSplit()),
+                Task.Run(() => LoadTopLocations()),
+                Task.Run(() => LoadMessagesPerDay()));
+
+            panelAgeChart.Invalidate();
+            panelGenderChart.Invalidate();
+            panelLocationChart.Invalidate();
+            panelMessagesChart.Invalidate();
         }
 
         private void LoadStatisticCards()
@@ -62,7 +75,7 @@ namespace DateConnect
             labelLastSearch.Text = "–";
         }
 
-        private int[] messageDayCounts = new int[7];
+        private readonly int[] messageDayCounts = new int[7];
 
         private void LoadMessagesPerDay()
         {
@@ -128,7 +141,7 @@ namespace DateConnect
 
                     foreach (var location in topLocations)
                     {
-                        locationNames.Add(location.Location);
+                        locationNames.Add(location.Location.Split(',')[0].Trim());
                         locationCounts.Add(location.Total);
                     }
                 }
@@ -193,29 +206,38 @@ namespace DateConnect
 
                     Array.Clear(ageGroupCounts, 0, ageGroupCounts.Length);
 
-                    foreach (int age in profileAges)
+                    object countLock = new object();
+
+                    Parallel.ForEach(profileAges, age =>
                     {
+                        int groupIndex;
+
                         if (age < 30)
                         {
-                            ageGroupCounts[0]++;
+                            groupIndex = 0;
                         }
                         else if (age < 40)
                         {
-                            ageGroupCounts[1]++;
+                            groupIndex = 1;
                         }
                         else if (age < 50)
                         {
-                            ageGroupCounts[2]++;
+                            groupIndex = 2;
                         }
                         else if (age < 60)
                         {
-                            ageGroupCounts[3]++;
+                            groupIndex = 3;
                         }
                         else
                         {
-                            ageGroupCounts[4]++;
+                            groupIndex = 4;
                         }
-                    }
+
+                        lock (countLock)
+                        {
+                            ageGroupCounts[groupIndex]++;
+                        }
+                    });
                 }
             }
             catch (Exception ex)
@@ -224,7 +246,7 @@ namespace DateConnect
             }
         }
 
-        private void panelAgeChart_Paint(object sender, PaintEventArgs e)
+        private void PanelAgeChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
 
@@ -306,12 +328,12 @@ namespace DateConnect
             }
         }
 
-        private void panelAgeChart_Resize(object sender, EventArgs e)
+        private void PanelAgeChart_Resize(object sender, EventArgs e)
         {
             panelAgeChart.Invalidate();
         }
 
-        private void panelGenderChart_Paint(object sender, PaintEventArgs e)
+        private void PanelGenderChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
 
@@ -397,12 +419,12 @@ namespace DateConnect
             }
         }
 
-        private void panelGenderChart_Resize(object sender, EventArgs e)
+        private void PanelGenderChart_Resize(object sender, EventArgs e)
         {
             panelGenderChart.Invalidate();
         }
 
-        private void panelLocationChart_Paint(object sender, PaintEventArgs e)
+        private void PanelLocationChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
 
@@ -430,7 +452,18 @@ namespace DateConnect
                     return;
                 }
 
-                int left = 130;
+                int left = 0;
+                foreach (string locationName in locationNames)
+                {
+                    int nameWidth = (int)graphics.MeasureString(locationName, nameFont).Width;
+
+                    if (nameWidth > left)
+                    {
+                        left = nameWidth;
+                    }
+                }
+                left += 20;
+
                 int right = panelLocationChart.Width - 50;
                 int top = 60;
                 int bottom = panelLocationChart.Height - 25;
@@ -471,12 +504,12 @@ namespace DateConnect
             }
         }
 
-        private void panelLocationChart_Resize(object sender, EventArgs e)
+        private void PanelLocationChart_Resize(object sender, EventArgs e)
         {
             panelLocationChart.Invalidate();
         }
 
-        private void panelMessagesChart_Paint(object sender, PaintEventArgs e)
+        private void PanelMessagesChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
 
@@ -556,12 +589,12 @@ namespace DateConnect
             }
         }
 
-        private void panelMessagesChart_Resize(object sender, EventArgs e)
+        private void PanelMessagesChart_Resize(object sender, EventArgs e)
         {
             panelMessagesChart.Invalidate();
         }
 
-        private void labelAvatarLetter_Paint(object? sender, PaintEventArgs e)
+        private void LabelAvatarLetter_Paint(object? sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
@@ -587,7 +620,7 @@ namespace DateConnect
                 }
             }
         }
-        private void buttonLogout_Click(object sender, EventArgs e)
+        private void ButtonLogout_Click(object sender, EventArgs e)
         {
             loginForm.ClearLoginFields();
             loginForm.Show();
@@ -606,7 +639,7 @@ namespace DateConnect
             tableLayoutPanelCharts.Height = Math.Max(520, spaceLeft);
         }
 
-        private void buttonManageUsers_Click(object sender, EventArgs e)
+        private void ButtonManageUsers_Click(object sender, EventArgs e)
         {
             if (manageUsersForm == null || manageUsersForm.IsDisposed)
             {
@@ -625,7 +658,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonUserManagement);
         }
 
-        private void buttonActivityLog_Click(object sender, EventArgs e)
+        private void ButtonActivityLog_Click(object sender, EventArgs e)
         {
             if (activityLogForm == null || activityLogForm.IsDisposed)
             {
@@ -660,7 +693,7 @@ namespace DateConnect
             }
         }
 
-        private void buttonDashboard_Click(object sender, EventArgs e)
+        private void ButtonDashboard_Click(object sender, EventArgs e)
         {
             LoadStatisticCards();
 

@@ -162,7 +162,7 @@
             buttonDashboard.Text = "Dashboard";
             buttonDashboard.TextAlign = ContentAlignment.MiddleLeft;
             buttonDashboard.UseVisualStyleBackColor = false;
-            buttonDashboard.Click += buttonDashboard_Click;
+            buttonDashboard.Click += ButtonDashboard_Click;
             // 
             // buttonUserManagement
             // 
@@ -181,7 +181,7 @@
             buttonUserManagement.Text = "User management";
             buttonUserManagement.TextAlign = ContentAlignment.MiddleLeft;
             buttonUserManagement.UseVisualStyleBackColor = false;
-            buttonUserManagement.Click += buttonManageUsers_Click;
+            buttonUserManagement.Click += ButtonManageUsers_Click;
             // 
             // buttonActivityLog
             // 
@@ -200,7 +200,7 @@
             buttonActivityLog.Text = "Activity log";
             buttonActivityLog.TextAlign = ContentAlignment.MiddleLeft;
             buttonActivityLog.UseVisualStyleBackColor = false;
-            buttonActivityLog.Click += buttonActivityLog_Click;
+            buttonActivityLog.Click += ButtonActivityLog_Click;
             // 
             // panelSidebarBottomLine
             // 
@@ -233,7 +233,7 @@
             labelAvatarLetter.Size = new Size(42, 42);
             labelAvatarLetter.TabIndex = 0;
             labelAvatarLetter.TextAlign = ContentAlignment.MiddleCenter;
-            labelAvatarLetter.Paint += labelAvatarLetter_Paint;
+            labelAvatarLetter.Paint += LabelAvatarLetter_Paint;
             // 
             // labelAdminName
             // 
@@ -274,7 +274,7 @@
             buttonLogout.TabIndex = 10;
             buttonLogout.Text = "Log out";
             buttonLogout.UseVisualStyleBackColor = false;
-            buttonLogout.Click += buttonLogout_Click;
+            buttonLogout.Click += ButtonLogout_Click;
             // 
             // panelMain
             // 
@@ -333,8 +333,8 @@
             panelAgeChart.Name = "panelAgeChart";
             panelAgeChart.Size = new Size(481, 248);
             panelAgeChart.TabIndex = 0;
-            panelAgeChart.Paint += panelAgeChart_Paint;
-            panelAgeChart.Resize += panelAgeChart_Resize;
+            panelAgeChart.Paint += PanelAgeChart_Paint;
+            panelAgeChart.Resize += PanelAgeChart_Resize;
             // 
             // labelAgeChartTitle
             // 
@@ -370,8 +370,8 @@
             panelGenderChart.Name = "panelGenderChart";
             panelGenderChart.Size = new Size(482, 248);
             panelGenderChart.TabIndex = 0;
-            panelGenderChart.Paint += panelGenderChart_Paint;
-            panelGenderChart.Resize += panelGenderChart_Resize;
+            panelGenderChart.Paint += PanelGenderChart_Paint;
+            panelGenderChart.Resize += PanelGenderChart_Resize;
             // 
             // labelGenderChartTitle
             // 
@@ -407,8 +407,8 @@
             panelLocationChart.Name = "panelLocationChart";
             panelLocationChart.Size = new Size(481, 248);
             panelLocationChart.TabIndex = 0;
-            panelLocationChart.Paint += panelLocationChart_Paint;
-            panelLocationChart.Resize += panelLocationChart_Resize;
+            panelLocationChart.Paint += PanelLocationChart_Paint;
+            panelLocationChart.Resize += PanelLocationChart_Resize;
             // 
             // labelLocationChartTitle
             // 
@@ -445,8 +445,8 @@
             panelMessagesChart.Name = "panelMessagesChart";
             panelMessagesChart.Size = new Size(482, 248);
             panelMessagesChart.TabIndex = 0;
-            panelMessagesChart.Paint += panelMessagesChart_Paint;
-            panelMessagesChart.Resize += panelMessagesChart_Resize;
+            panelMessagesChart.Paint += PanelMessagesChart_Paint;
+            panelMessagesChart.Resize += PanelMessagesChart_Resize;
             // 
             // labelMessagesChartSubtitle
             // 

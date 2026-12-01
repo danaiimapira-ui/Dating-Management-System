@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Windows.Forms;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
 using DateConnect.Data;
 using DateConnect.Models;
 
@@ -10,14 +12,36 @@ namespace DateConnect
 {
     public partial class LoginForm : Form
     {
-        private Color normalBorderColor = Color.FromArgb(223, 197, 204);
-        private Color focusBorderColor = Color.FromArgb(139, 30, 63);
+        private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
+        private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
+
+        private const int MaximumAttempts = 5;
+        private int failedAttempts = 0;
+        private DateTime lockedUntil = DateTime.MinValue;
 
         public LoginForm()
         {
             InitializeComponent();
             this.KeyPreview = true;
             this.KeyDown += LoginForm_KeyDown;
+            this.Shown += LoginForm_Shown;
+        }
+
+        private async void LoginForm_Shown(object? sender, EventArgs e)
+        {
+            await Task.Run(() =>
+            {
+                try
+                {
+                    using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                    {
+                        databaseContext.UserAccounts.Any();
+                    }
+                }
+                catch
+                {
+                }
+            });
         }
 
         public void ClearLoginFields()
@@ -28,7 +52,7 @@ namespace DateConnect
             labelShowPassword.Invalidate();
         }
 
-        private void buttonLogin_Click(object sender, EventArgs e)
+        private async void buttonLogin_Click(object sender, EventArgs e)
         {
             string usernameOrEmail = textBoxUsername.Text.Trim();
             string password = textBoxPassword.Text;
@@ -39,52 +63,76 @@ namespace DateConnect
                 return;
             }
 
+            if (DateTime.Now < lockedUntil)
+            {
+                int secondsLeft = (int)Math.Ceiling((lockedUntil - DateTime.Now).TotalSeconds);
+                labelMessage.Text = "Too many attempts. Try again in " + secondsLeft + " seconds.";
+                return;
+            }
+
+            buttonLogin.Enabled = false;
+            buttonLogin.Text = "Logging in...";
+
             try
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    UserAccount? userAccount = databaseContext.UserAccounts
-                        .FirstOrDefault(userAccount =>
-                            userAccount.Username == usernameOrEmail ||
-                            userAccount.Email == usernameOrEmail);
+                    UserAccount? userAccount = await databaseContext.UserAccounts
+                        .FirstOrDefaultAsync(account =>
+                            account.Username == usernameOrEmail ||
+                            account.Email == usernameOrEmail);
 
                     if (userAccount == null)
                     {
-                        labelMessage.Text = "Username or email does not exist.";
+                        RecordFailedAttempt();
                         return;
                     }
 
-                    // Retrieve the saved password hash from SQL Server
-                    string storedPassword = userAccount.Password;
+                    bool isPasswordCorrect = await Task.Run(() =>
+                        PasswordHelper.VerifyPassword(password, userAccount.Password));
 
-                    // Verify the entered password against the saved hash
-                    bool isPasswordCorrect = PasswordHelper.VerifyPassword(
-                        password,
-                        storedPassword
-                    );
-
-                    // Check whether the password is correct
                     if (!isPasswordCorrect)
                     {
-                        labelMessage.Text = "Incorrect password.";
+                        RecordFailedAttempt();
                         return;
                     }
 
-                    labelMessage.Text = "Login successful!";
+                    failedAttempts = 0;
 
-                    int userID = userAccount.UserID;
-                    string role = userAccount.Role;
-
-                    if (role == "Admin")
+                    if (userAccount.AccountStatus == "Deactivated")
                     {
-                        AdminDashboardForm adminDashboardForm =
-                            new AdminDashboardForm(this);
+                        DialogResult answer = MessageBox.Show(
+                            "Welcome back! Your account is deactivated.\n\nDo you want to reactivate it and log in?",
+                            "Reactivate account",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Question);
 
+                        if (answer == DialogResult.No)
+                        {
+                            labelMessage.Text = "Your account is still deactivated.";
+                            return;
+                        }
+
+                        userAccount.AccountStatus = "Active";
+
+                        ActivityLog logEntry = new ActivityLog();
+                        logEntry.Username = userAccount.Username;
+                        logEntry.Action = "Reactivated";
+                        databaseContext.ActivityLogs.Add(logEntry);
+
+                        await databaseContext.SaveChangesAsync();
+                    }
+
+                    labelMessage.Text = "";
+
+                    if (userAccount.Role == "Admin")
+                    {
+                        AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
                         adminDashboardForm.Show();
                     }
                     else
                     {
-                        MainForm mainForm = new MainForm(userID, this);
+                        MainForm mainForm = new MainForm(userAccount.UserID, this);
                         mainForm.Show();
                     }
 
@@ -94,6 +142,27 @@ namespace DateConnect
             catch
             {
                 labelMessage.Text = "Login failed. Please try again.";
+            }
+            finally
+            {
+                buttonLogin.Enabled = true;
+                buttonLogin.Text = "Log in";
+            }
+        }
+
+        private void RecordFailedAttempt()
+        {
+            failedAttempts++;
+
+            if (failedAttempts >= MaximumAttempts)
+            {
+                failedAttempts = 0;
+                lockedUntil = DateTime.Now.AddMinutes(1);
+                labelMessage.Text = "Too many attempts. Please wait 1 minute.";
+            }
+            else
+            {
+                labelMessage.Text = "Incorrect username or password.";
             }
         }
 
