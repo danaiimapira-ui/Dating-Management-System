@@ -1,14 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
-using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using System.Linq;
 using DateConnect.Matching;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -23,7 +22,7 @@ namespace DateConnect
         private string originalMaxAge = "";
 
         private ComboBox comboLocation = new ComboBox();
-        private PlaceResult? originalPlace = null;
+        private DateConnect.Matching.PlaceResult? originalPlace = null;
         private string originalLocationText = "";
 
         private Image? originalProfilePicture = null;
@@ -63,86 +62,66 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-                    string query = @"
-                SELECT p.Name, p.Age, p.Gender, p.Location, p.Interests, p.Bio,
-                       p.MinPreferredAge, p.MaxPreferredAge, p.ProfilePicture,
-                       l.Name AS PlaceName, l.District, l.Latitude, l.Longitude
-                FROM Profiles p
-                LEFT JOIN Locations l ON l.LocationID = p.LocationID
-                WHERE p.UserID = @UserID";
+                    DatingProfile? profile = databaseContext.Profiles
+                        .FirstOrDefault(existingProfile => existingProfile.UserID == userID);
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (profile == null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        MessageBox.Show("Profile not found.");
+                        return;
+                    }
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                    textName.Text = profile.Name;
+                    textAge.Text = profile.Age.ToString();
+                    comboGender.Text = profile.Gender;
+                    textInterests.Text = profile.Interests ?? "";
+                    textBio.Text = profile.Bio ?? "";
+                    textMinAge.Text = profile.MinPreferredAge.ToString();
+                    textMaxAge.Text = profile.MaxPreferredAge.ToString();
+
+                    comboLocation.Items.Clear();
+                    comboLocation.Text = "";
+
+                    Location? savedLocation = databaseContext.Locations
+                        .FirstOrDefault(existingLocation =>
+                            existingLocation.LocationID == profile.LocationID);
+
+                    if (savedLocation != null)
+                    {
+                        DateConnect.Matching.PlaceResult savedPlace =
+                            new DateConnect.Matching.PlaceResult
+                            {
+                                Name = savedLocation.Name,
+                                Region = savedLocation.District,
+                                Latitude = Convert.ToDouble(savedLocation.Latitude),
+                                Longitude = Convert.ToDouble(savedLocation.Longitude)
+                            };
+
+                        LocationHelpers.SetSaved(comboLocation, savedPlace);
+                    }
+
+                    if (profile.ProfilePictureData != null)
+                    {
+                        using (MemoryStream memoryStream =
+                            new MemoryStream(profile.ProfilePictureData))
+                        using (Image savedImage = Image.FromStream(memoryStream))
                         {
-                            if (reader.Read())
-                            {
-                                textName.Text = reader["Name"].ToString();
-                                textAge.Text = reader["Age"].ToString();
-                                comboGender.Text = reader["Gender"].ToString();
-                                textInterests.Text = reader["Interests"].ToString();
-                                textBio.Text = reader["Bio"].ToString();
-                                textMinAge.Text = reader["MinPreferredAge"].ToString();
-                                textMaxAge.Text = reader["MaxPreferredAge"].ToString();
-
-                                if (reader["Latitude"] != DBNull.Value && reader["Longitude"] != DBNull.Value)
-                                {
-                                    PlaceResult saved = new PlaceResult();
-                                    saved.Name = reader["PlaceName"].ToString() ?? "";
-                                    saved.Region = reader["District"].ToString() ?? "";
-                                    saved.Latitude = Convert.ToDouble(reader["Latitude"]);
-                                    saved.Longitude = Convert.ToDouble(reader["Longitude"]);
-                                    LocationHelpers.SetSaved(comboLocation, saved);
-                                }
-                                else
-                                {
-                                    comboLocation.Items.Clear();
-                                    comboLocation.Text = reader["Location"].ToString() ?? "";
-                                }
-
-                                if (reader["ProfilePicture"] != DBNull.Value)
-                                {
-                                    byte[] pictureBytes = (byte[])reader["ProfilePicture"];
-
-                                    using (MemoryStream stream = new MemoryStream(pictureBytes))
-                                    using (Image savedImage = Image.FromStream(stream))
-                                    {
-                                        pictureBoxProfile.Image = new Bitmap(savedImage);
-                                    }
-
-                                    buttonUploadProfilePicture.Text = "Change Picture";
-                                }
-
-                                UpdateProfilePlaceholder();
-                            }
-                            else
-                            {
-                                MessageBox.Show(
-                                    "Your profile has not been created yet.",
-                                    "Profile Not Found",
-                                    MessageBoxButtons.OK,
-                                    MessageBoxIcon.Information
-                                );
-                            }
+                            pictureBoxProfile.Image = new Bitmap(savedImage);
                         }
+                    }
+                    else
+                    {
+                        pictureBoxProfile.Image = null;
+                        UpdateProfilePlaceholder();
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
                 MessageBox.Show(
-                    "Unable to load your profile: " + ex.Message,
-                    "Profile Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                    "Unable to load your profile: " + exception.Message);
             }
         }
 
@@ -150,99 +129,80 @@ namespace DateConnect
         {
             flowLayoutPanelPhotos.SuspendLayout();
 
-            while (flowLayoutPanelPhotos.Controls.Count > 0)
-            {
-                Control oldPhoto = flowLayoutPanelPhotos.Controls[0];
-                flowLayoutPanelPhotos.Controls.Remove(oldPhoto);
-                oldPhoto.Dispose();
-            }
-
-            int photoCount = 0;
-
             try
             {
-                DatabaseManager db = new DatabaseManager();
+                flowLayoutPanelPhotos.Controls.Clear();
 
-                using (SqlConnection connection = db.GetConnection())
+                int photoCount = 0;
+
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<ProfilePhoto> savedPhotos = databaseContext.ProfilePhotos
+                        .Where(photo => photo.UserID == userID)
+                        .OrderByDescending(photo => photo.UploadedAt)
+                        .ToList();
 
-                    string query = @"
-                SELECT PhotoID, Photo
-                FROM ProfilePhotos
-                WHERE UserID = @UserID
-                ORDER BY UploadedAt DESC";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    foreach (ProfilePhoto savedPhoto in savedPhotos)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        PictureBox photoBox = new PictureBox();
+                        photoBox.Size = new Size(350, 350);
+                        photoBox.Margin = new Padding(8);
+                        photoBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        photoBox.BackColor = Color.White;
+                        photoBox.Tag = savedPhoto.PhotoID;
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                        Button menuButton = new Button();
+                        menuButton.Text = "⋮";
+                        menuButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+                        menuButton.Size = new Size(34, 34);
+                        menuButton.Location = new Point(photoBox.Width - 42, 8);
+                        menuButton.FlatStyle = FlatStyle.Flat;
+                        menuButton.FlatAppearance.BorderSize = 0;
+                        menuButton.Padding = new Padding(0);
+                        menuButton.TextAlign = ContentAlignment.MiddleCenter;
+                        menuButton.ForeColor = Color.Black;
+                        menuButton.BackColor = Color.FromArgb(255, 209, 220);
+                        menuButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 182, 193);
+                        menuButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 182, 193);
+                        menuButton.UseCompatibleTextRendering = true;
+                        menuButton.Cursor = Cursors.Hand;
+                        menuButton.Tag = savedPhoto.PhotoID;
+                        menuButton.Click += buttonPhotoMenu_Click;
+
+                        using (GraphicsPath circle = new GraphicsPath())
                         {
-                            while (reader.Read())
-                            {
-                                byte[] photoBytes = (byte[])reader["Photo"];
-
-                                PictureBox photoBox = new PictureBox();
-                                photoBox.Size = new Size(350, 350);
-                                photoBox.Margin = new Padding(8);
-                                photoBox.SizeMode = PictureBoxSizeMode.Zoom;
-                                photoBox.BackColor = Color.White;
-
-                                photoBox.Tag = reader["PhotoID"];
-
-                                Button menuButton = new Button();
-                                menuButton.Text = "⋮";
-                                menuButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-                                menuButton.Size = new Size(34, 34);
-                                menuButton.Location = new Point(photoBox.Width - 42, 8);
-                                menuButton.FlatStyle = FlatStyle.Flat;
-                                menuButton.FlatAppearance.BorderSize = 0;
-                                menuButton.Padding = new Padding(0);
-                                menuButton.TextAlign = ContentAlignment.MiddleCenter;
-                                menuButton.ForeColor = Color.Black;
-
-                                menuButton.BackColor = Color.FromArgb(255, 209, 220);
-
-                                menuButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 182, 193);
-                                menuButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 182, 193);
-                                menuButton.UseCompatibleTextRendering = true;
-                                menuButton.Cursor = Cursors.Hand;
-
-                                using (GraphicsPath circle = new GraphicsPath())
-                                {
-                                    circle.AddEllipse(0, 0, menuButton.Width, menuButton.Height);
-                                    menuButton.Region = new Region(circle);
-                                }
-                                menuButton.Tag = reader["PhotoID"];
-                                menuButton.Click += buttonPhotoMenu_Click;
-                                photoBox.Controls.Add(menuButton);
-
-                                using (MemoryStream stream = new MemoryStream(photoBytes))
-                                using (Image savedImage = Image.FromStream(stream))
-                                {
-                                    photoBox.Image = new Bitmap(savedImage);
-                                }
-
-                                flowLayoutPanelPhotos.Controls.Add(photoBox);
-                                photoCount++;
-                            }
+                            circle.AddEllipse(0, 0, menuButton.Width, menuButton.Height);
+                            menuButton.Region = new Region(circle);
                         }
+
+                        photoBox.Controls.Add(menuButton);
+
+                        using (MemoryStream stream = new MemoryStream(savedPhoto.Photo))
+                        using (Image savedImage = Image.FromStream(stream))
+                        {
+                            photoBox.Image = new Bitmap(savedImage);
+                        }
+
+                        flowLayoutPanelPhotos.Controls.Add(photoBox);
+                        photoCount++;
                     }
                 }
+
+                labelMyPhotos.Text = "My Photos (" + photoCount + ")";
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
                 MessageBox.Show(
-                    "Unable to load your photos: " + ex.Message,
+                    "Unable to load your photos: " + exception.Message,
                     "Photos Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
             }
-
-            labelMyPhotos.Text = "My Photos (" + photoCount + ")";
-            flowLayoutPanelPhotos.ResumeLayout();
+            finally
+            {
+                flowLayoutPanelPhotos.ResumeLayout();
+            }
         }
 
         private void buttonAddPhoto_Click(object sender, EventArgs e)
@@ -270,30 +230,24 @@ namespace DateConnect
                             return;
                         }
 
-                        DatabaseManager db = new DatabaseManager();
-
-                        using (SqlConnection connection = db.GetConnection())
+                        using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                         {
-                            connection.Open();
-
-                            string query = @"
-                    INSERT INTO ProfilePhotos (Photo, UserID)
-                    VALUES (@Photo, @UserID)";
-
-                            using (SqlCommand command = new SqlCommand(query, connection))
+                            ProfilePhoto newPhoto = new ProfilePhoto
                             {
-                                command.Parameters.Add("@Photo", SqlDbType.VarBinary, -1).Value = photoBytes;
-                                command.Parameters.AddWithValue("@UserID", userID);
-                                command.ExecuteNonQuery();
-                            }
+                                Photo = photoBytes,
+                                UserID = userID
+                            };
+
+                            databaseContext.ProfilePhotos.Add(newPhoto);
+                            databaseContext.SaveChanges();
                         }
 
                         LoadPhotos();
                     }
-                    catch (Exception ex)
+                    catch (Exception exception)
                     {
                         MessageBox.Show(
-                            "Unable to add your photo: " + ex.Message,
+                            "Unable to add your photo: " + exception.Message,
                             "Photo Error",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
@@ -333,46 +287,36 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    ProfilePhoto? photo = databaseContext.ProfilePhotos
+                        .FirstOrDefault(savedPhoto =>
+                            savedPhoto.PhotoID == selectedPhotoID &&
+                            savedPhoto.UserID == userID);
 
-                    string query = @"
-                DELETE FROM ProfilePhotos
-                WHERE PhotoID = @PhotoID AND UserID = @UserID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (photo == null)
                     {
-                        command.Parameters.AddWithValue("@PhotoID", selectedPhotoID);
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        command.ExecuteNonQuery();
+                        MessageBox.Show("Photo not found.");
+                        return;
                     }
+
+                    databaseContext.ProfilePhotos.Remove(photo);
+                    databaseContext.SaveChanges();
                 }
 
-                foreach (Control photo in flowLayoutPanelPhotos.Controls)
-                {
-                    if (Convert.ToInt32(photo.Tag) == selectedPhotoID)
-                    {
-                        flowLayoutPanelPhotos.Controls.Remove(photo);
-                        photo.Dispose();
-                        break;
-                    }
-                }
-
-                labelMyPhotos.Text = "My Photos (" + flowLayoutPanelPhotos.Controls.Count + ")";
+                LoadPhotos();
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
                 MessageBox.Show(
-                    "Unable to delete the photo: " + ex.Message,
+                    "Unable to delete the photo: " + exception.Message,
                     "Delete Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
             }
         }
+
         private void label1_Click_1(object sender, EventArgs e)
         {
 
@@ -549,7 +493,8 @@ namespace DateConnect
             labelProfileError.Text = "";
             labelProfileError.Visible = false;
 
-            PlaceResult? place = LocationHelpers.GetSelected(comboLocation);
+            // The place the user chose from the search results (null if none was chosen)
+            DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboLocation);
 
             if (place == null)
             {
@@ -633,73 +578,53 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    int locationID = LocationHelpers.GetOrCreateLocationId(
+                        databaseContext, place);
 
-                    int locationId = LocationHelpers.GetOrCreateLocationId(connection, place);
+                    DatingProfile? profile = databaseContext.Profiles
+                        .FirstOrDefault(existingProfile => existingProfile.UserID == userID);
 
-                    string query = @"
-            UPDATE Profiles
-            SET Name = @Name,
-                Age = @Age,
-                Gender = @Gender,
-                Location = @Location,
-                LocationID = @LocationID,
-                Interests = @Interests,
-                Bio = @Bio,
-                MinPreferredAge = @MinAge,
-                MaxPreferredAge = @MaxAge,
-                ProfilePicture = @ProfilePicture
-                WHERE UserID = @UserID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (profile == null)
                     {
-                        command.Parameters.AddWithValue("@Name", textName.Text.Trim());
-                        command.Parameters.AddWithValue("@Age", age);
-                        command.Parameters.AddWithValue("@Gender", comboGender.Text.Trim());
-                        command.Parameters.AddWithValue("@Location", place.Display);
-                        command.Parameters.AddWithValue("@LocationID", locationId);
-                        command.Parameters.AddWithValue("@Interests", textInterests.Text.Trim());
-                        command.Parameters.AddWithValue("@Bio", textBio.Text.Trim());
-                        command.Parameters.AddWithValue("@MinAge", minAge);
-                        command.Parameters.AddWithValue("@MaxAge", maxAge);
+                        MessageBox.Show(
+                            "Your profile could not be found.",
+                            "Profile Not Found",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
 
-                        byte[]? pictureBytes = null;
+                    profile.Name = textName.Text.Trim();
+                    profile.Age = age;
+                    profile.Gender = comboGender.Text.Trim();
+                    profile.Location = place.Display;
+                    profile.LocationID = locationID;
+                    profile.Interests = textInterests.Text.Trim();
+                    profile.Bio = textBio.Text.Trim();
+                    profile.MinPreferredAge = minAge;
+                    profile.MaxPreferredAge = maxAge;
 
-                        if (pictureBoxProfile.Image != null)
+                    byte[]? pictureBytes = null;
+
+                    if (pictureBoxProfile.Image != null)
+                    {
+                        using (MemoryStream stream = new MemoryStream())
                         {
-                            using (MemoryStream stream = new MemoryStream())
-                            {
-                                pictureBoxProfile.Image.Save(
-                                    stream,
-                                    System.Drawing.Imaging.ImageFormat.Png
-                                );
-
-                                pictureBytes = stream.ToArray();
-                            }
-                        }
-
-                        command.Parameters.Add("@ProfilePicture", SqlDbType.VarBinary, -1).Value =
-                            pictureBytes == null ? DBNull.Value : pictureBytes;
-
-                        command.Parameters.AddWithValue("@UserID", userID);
-
-                        int rowsUpdated = command.ExecuteNonQuery();
-
-                        if (rowsUpdated == 0)
-                        {
-                            MessageBox.Show(
-                                "Your profile could not be found.",
-                                "Profile Not Found",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Information
+                            pictureBoxProfile.Image.Save(
+                                stream,
+                                System.Drawing.Imaging.ImageFormat.Png
                             );
-                            return;
+
+                            pictureBytes = stream.ToArray();
                         }
                     }
+
+                    profile.ProfilePictureData = pictureBytes;
+
+                    databaseContext.SaveChanges();
                 }
 
                 MessageBox.Show(
@@ -723,7 +648,6 @@ namespace DateConnect
                 buttonEditProfile.Visible = true;
                 buttonSaveChanges.Visible = false;
                 buttonCancel.Visible = false;
-
             }
             catch (Exception ex)
             {

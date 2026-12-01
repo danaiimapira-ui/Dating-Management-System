@@ -35,8 +35,8 @@ namespace DateConnect.Forms
             // Columns that should not be shown
             string[] hiddenColumns =
             {
-                "ProfileID", "UserID", "MinPreferredAge", "MaxPreferredAge",
-                "Username", "Interests", "Bio", "Email"
+                "ProfileID", "UserID", "ProfilePictureData","MinPreferredAge", "MaxPreferredAge",
+                "Username", "Interests", "Bio", "Email", "LocationID"
             };
 
             foreach (DataGridViewColumn column in dataGridViewMatches.Columns)

@@ -1,12 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.IO;
-using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using System.Linq;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -29,69 +28,62 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
-                    string query = @"SELECT Profiles.UserID, Profiles.Name, Profiles.Age, Profiles.Gender,
-                                            Profiles.Location, Profiles.Interests, Profiles.Bio,
-                                            Profiles.MinPreferredAge, Profiles.MaxPreferredAge, Profiles.ProfilePicture,
-                                            UserAccounts.Username, UserAccounts.Email, UserAccounts.RegisteredAt
-                                     FROM Profiles
-                                     JOIN UserAccounts ON Profiles.UserID = UserAccounts.UserID
-                                     WHERE Profiles.ProfileID = @ProfileID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@ProfileID", profileID);
-
-                        using (SqlDataReader reader = command.ExecuteReader())
+                    var profileDetails = (
+                        from profile in databaseContext.Profiles
+                        join userAccount in databaseContext.UserAccounts
+                            on profile.UserID equals userAccount.UserID
+                        where profile.ProfileID == profileID
+                        select new
                         {
-                            if (!reader.Read())
-                            {
-                                MessageBox.Show("This user could not be found.");
-                                return;
-                            }
+                            Profile = profile,
+                            UserAccount = userAccount
+                        }
+                    ).FirstOrDefault();
 
-                            userID = (int)reader["UserID"];
-                            string name = reader["Name"].ToString() ?? "";
-                            string username = reader["Username"].ToString() ?? "";
+                    if (profileDetails == null)
+                    {
+                        MessageBox.Show("This user could not be found.");
+                        return;
+                    }
 
-                            labelUserTitle.Text = name + "'s profile";
-                            labelNameAge.Text = name;
-                            labelUsernameID.Text = "@" + username + " · ID " + profileID;
+                    DatingProfile savedProfile = profileDetails.Profile;
+                    UserAccount savedUserAccount = profileDetails.UserAccount;
 
-                            DateTime registeredAt = (DateTime)reader["RegisteredAt"];
+                    userID = savedProfile.UserID;
 
-                            AddDetail("\uE823", "Age", reader["Age"].ToString() ?? "");
-                            AddDetail("\uE715", "Email", reader["Email"].ToString() ?? "");
-                            AddDetail("\uE779", "Gender", reader["Gender"].ToString() ?? "");
-                            AddDetail("\uE707", "Location", reader["Location"].ToString() ?? "");
-                            AddDetail("\uE787", "Joined", registeredAt.ToString("dd MMM yyyy"));
-                            AddDetail("\uE716", "Looking for ages", reader["MinPreferredAge"] + " to " + reader["MaxPreferredAge"]);
+                    labelUserTitle.Text = savedProfile.Name + "'s profile";
+                    labelNameAge.Text = savedProfile.Name + ", " + savedProfile.Age;
+                    labelUsernameID.Text = "@" + savedUserAccount.Username + " · ID " + profileID;
 
-                            string interests = reader["Interests"].ToString() ?? "";
-                            ShowInterests(interests);
+                    AddDetail("Email", savedUserAccount.Email);
+                    AddDetail("Gender", savedProfile.Gender);
+                    AddDetail("Location", savedProfile.Location);
+                    AddDetail("Joined", savedUserAccount.RegisteredAt.ToString("dd MMM yyyy"));
+                    AddDetail("Looking for ages",
+                        savedProfile.MinPreferredAge + " to " + savedProfile.MaxPreferredAge);
 
-                            string bio = reader["Bio"].ToString() ?? "";
-                            if (bio == "")
-                            {
-                                bio = "No bio added yet.";
-                            }
-                            labelBio.Text = bio;
+                    string interests = savedProfile.Interests ?? "";
+                    if (interests == "")
+                    {
+                        interests = "No interests added yet.";
+                    }
+                    labelInterests.Text = interests;
 
-                            if (reader["ProfilePicture"] != DBNull.Value)
-                            {
-                                byte[] pictureBytes = (byte[])reader["ProfilePicture"];
+                    string bio = savedProfile.Bio ?? "";
+                    if (bio == "")
+                    {
+                        bio = "No bio added yet.";
+                    }
+                    labelBio.Text = bio;
 
-                                using (MemoryStream stream = new MemoryStream(pictureBytes))
-                                using (Image savedImage = Image.FromStream(stream))
-                                {
-                                    roundedPanelProfilePicture.BackgroundImage = new Bitmap(savedImage);
-                                    labelDefaultPicture.Visible = false;
-                                }
-                            }
+                    if (savedProfile.ProfilePictureData != null)
+                    {
+                        using (MemoryStream stream = new MemoryStream(savedProfile.ProfilePictureData))
+                        using (Image savedImage = Image.FromStream(stream))
+                        {
+                            pictureBoxProfilePicture.Image = new Bitmap(savedImage);
                         }
                     }
                 }
@@ -194,32 +186,30 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    List<byte[]> savedPhotos = databaseContext.ProfilePhotos
+                        .Where(photo => photo.UserID == userID)
+                        .OrderByDescending(photo => photo.UploadedAt)
+                        .Select(photo => photo.Photo)
+                        .ToList();
 
-                    string query = @"SELECT Photo FROM ProfilePhotos
-                                     WHERE UserID = @UserID
-                                     ORDER BY UploadedAt DESC";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    foreach (byte[] photoBytes in savedPhotos)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
+                        PictureBox photoBox = new PictureBox();
+                        photoBox.Size = new Size(90, 90);
+                        photoBox.Margin = new Padding(4);
+                        photoBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        photoBox.BackColor = Color.FromArgb(251, 234, 240);
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                        using (MemoryStream stream = new MemoryStream(photoBytes))
+                        using (Image savedImage = Image.FromStream(stream))
                         {
-                            while (reader.Read())
-                            {
-                                byte[] photoBytes = (byte[])reader["Photo"];
-
-                                using (MemoryStream stream = new MemoryStream(photoBytes))
-                                using (Image savedImage = Image.FromStream(stream))
-                                {
-                                    allPhotos.Add(new Bitmap(savedImage));
-                                }
-                            }
+                            photoBox.Image = new Bitmap(savedImage);
                         }
+
+                        flowLayoutPanelPhotos.Controls.Add(photoBox);
+                        photoCount++;
                     }
                 }
             }
@@ -302,35 +292,29 @@ namespace DateConnect
         {
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    DateTime startDate = DateTime.Today.AddDays(-6);
 
-                    string query = @"SELECT CAST(SentAt AS DATE), COUNT(*)
-                                     FROM Messages
-                                     WHERE SenderID = @UserID
-                                       AND SentAt >= DATEADD(DAY, -6, CAST(GETDATE() AS DATE))
-                                     GROUP BY CAST(SentAt AS DATE)";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@UserID", userID);
-
-                        using (SqlDataReader reader = command.ExecuteReader())
+                    var dailyMessages = databaseContext.Messages
+                        .Where(message =>
+                            message.SenderID == userID &&
+                            message.SentAt >= startDate)
+                        .GroupBy(message => message.SentAt.Date)
+                        .Select(messageGroup => new
                         {
-                            while (reader.Read())
-                            {
-                                DateTime day = reader.GetDateTime(0);
-                                int count = reader.GetInt32(1);
+                            Day = messageGroup.Key,
+                            Count = messageGroup.Count()
+                        })
+                        .ToList();
 
-                                int daysAgo = (DateTime.Today - day.Date).Days;
+                    foreach (var dailyMessage in dailyMessages)
+                    {
+                        int daysAgo = (DateTime.Today - dailyMessage.Day.Date).Days;
 
-                                if (daysAgo >= 0 && daysAgo <= 6)
-                                {
-                                    messageDayCounts[6 - daysAgo] = count;
-                                }
-                            }
+                        if (daysAgo >= 0 && daysAgo <= 6)
+                        {
+                            messageDayCounts[6 - daysAgo] = dailyMessage.Count;
                         }
                     }
                 }

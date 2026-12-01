@@ -1,8 +1,9 @@
-﻿using System;
+﻿using DateConnect.DataStructures;
+using System;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using DateConnect.DataStructures;
+using DateConnect.Matching;
 
 namespace DateConnect.Matching
 {

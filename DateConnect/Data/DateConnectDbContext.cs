@@ -1,0 +1,216 @@
+﻿using DateConnect.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace DateConnect.Data
+{
+    public class DateConnectDbContext : DbContext
+    {
+        public DbSet<DatingProfile> Profiles { get; set; }
+        public DbSet<Match> Matches { get; set; }
+        public DbSet<LikeDislikeDecision> MatchActions { get; set; }
+        public DbSet<UserAccount> UserAccounts { get; set; }
+        public DbSet<Location> Locations { get; set; }
+        public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
+        public DbSet<DateConnect.Models.Message> Messages { get; set; }
+        public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
+
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            optionsBuilder.UseSqlServer(
+                @"Server=localhost;Database=DateConnectDB;Integrated Security=True;TrustServerCertificate=True;");
+        }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<DatingProfile>(entity =>
+            {
+                entity.ToTable("Profiles");
+
+                entity.HasKey(datingProfile => datingProfile.ProfileID);
+
+                entity.Property(datingProfile => datingProfile.ProfileID)
+                      .ValueGeneratedOnAdd();
+
+                entity.HasIndex(datingProfile => datingProfile.UserID)
+                      .IsUnique();
+
+                entity.Property(datingProfile => datingProfile.Interests)
+                      .IsRequired(false);
+
+                entity.Property(datingProfile => datingProfile.Bio)
+                      .IsRequired(false);
+
+                entity.Property(datingProfile => datingProfile.ProfilePictureData)
+                      .HasColumnName("ProfilePicture")
+                      .IsRequired(false);
+
+                entity.Property(datingProfile => datingProfile.Location)
+                      .IsRequired();
+
+                entity.Ignore(datingProfile => datingProfile.ProfilePicture);
+                entity.Ignore(datingProfile => datingProfile.Username);
+                entity.Ignore(datingProfile => datingProfile.Email);
+                entity.Ignore(datingProfile => datingProfile.RegisteredAt);
+            });
+
+            modelBuilder.Entity<Match>(entity =>
+            {
+                entity.ToTable("Matches");
+
+                entity.HasKey(match => match.MatchID);
+
+                entity.Property(match => match.MatchID)
+                      .ValueGeneratedOnAdd();
+
+                entity.HasIndex(match => new
+                {
+                    match.Profile1ID,
+                    match.Profile2ID
+                }).IsUnique();
+            });
+
+            modelBuilder.Entity<LikeDislikeDecision>(entity =>
+            {
+                entity.ToTable("MatchActions");
+
+                entity.HasKey(likeDislikeDecision => likeDislikeDecision.ActionID);
+
+                entity.Property(likeDislikeDecision => likeDislikeDecision.ActionID)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(likeDislikeDecision => likeDislikeDecision.Action)
+                      .HasMaxLength(7)
+                      .IsRequired();
+
+                entity.HasIndex(likeDislikeDecision => new
+                {
+                    likeDislikeDecision.UserID,
+                    likeDislikeDecision.TargetUserID
+                }).IsUnique();
+            });
+
+            modelBuilder.Entity<UserAccount>(entity =>
+            {
+                entity.ToTable("UserAccounts");
+
+                entity.HasKey(userAccount => userAccount.UserID);
+
+                entity.Property(userAccount => userAccount.UserID)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(userAccount => userAccount.Username)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(userAccount => userAccount.Email)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(userAccount => userAccount.Password)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(userAccount => userAccount.Role)
+                      .HasMaxLength(10)
+                      .IsRequired();
+
+                entity.Property(userAccount => userAccount.RegisteredAt)
+                      .IsRequired();
+
+                entity.HasIndex(userAccount => userAccount.Username)
+                      .IsUnique();
+
+                entity.HasIndex(userAccount => userAccount.Email)
+                      .IsUnique();
+            });
+
+            modelBuilder.Entity<Location>(entity =>
+            {
+                entity.ToTable("Locations");
+
+                entity.HasKey(location => location.LocationID);
+
+                entity.Property(location => location.LocationID)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(location => location.Name)
+                      .HasMaxLength(100)
+                      .IsRequired();
+
+                entity.Property(location => location.District)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(location => location.Latitude).HasPrecision(9, 6);
+
+                entity.Property(location => location.Longitude).HasPrecision(9, 6);
+            });
+
+            modelBuilder.Entity<ProfilePhoto>(entity =>
+            {
+                entity.ToTable("ProfilePhotos");
+
+                entity.HasKey(photo => photo.PhotoID);
+
+                entity.Property(photo => photo.PhotoID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(photo => photo.Photo)
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                entity.Property(photo => photo.UploadedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.Property(photo => photo.UserID)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<DateConnect.Models.Message>(entity =>
+            {
+                entity.ToTable("Messages");
+
+                entity.HasKey(message => message.MessageID);
+
+                entity.Property(message => message.MessageID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(message => message.MessageText)
+                    .HasMaxLength(500)
+                    .IsRequired();
+
+                entity.Property(message => message.SentAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.Property(message => message.IsRead)
+                    .HasDefaultValue(false);
+
+                entity.Property(message => message.SenderID)
+                    .IsRequired();
+
+                entity.Property(message => message.ReceiverID)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<ChatbotMessage>(entity =>
+            {
+                entity.ToTable("ChatbotMessages");
+
+                entity.HasKey(message => message.ChatbotMessageID);
+
+                entity.Property(message => message.ChatbotMessageID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(message => message.MessageText)
+                    .IsRequired();
+
+                entity.Property(message => message.MessageType)
+                    .IsRequired();
+
+                entity.Property(message => message.AnswerSource);
+
+                entity.Property(message => message.UserID)
+                    .IsRequired();
+            });
+        }
+    }
+}
