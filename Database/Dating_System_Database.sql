@@ -117,3 +117,8 @@ CREATE TABLE ActivityLog (
 	Action VARCHAR(20) NOT NULL,
 	ActionAt DATETIME NOT NULL DEFAULT GETDATE()
 );
+
+IF NOT EXISTS (SELECT 1 FROM UserAccounts WHERE Role = 'Admin')
+INSERT INTO UserAccounts (Username, Email, Password, Role, RegisteredAt, AccountStatus)
+VALUES ('admin', 'admin@dateconnect.com', 'PBKDF2-SHA256:600000:+bWWQxA8w/ciJdyauBBUJA==:Rv+sePmRbms9mNbYbPbzchiE0VJqgKWlgDY4fM5OzbI=', 'Admin', GETDATE(), 'Active');
+
