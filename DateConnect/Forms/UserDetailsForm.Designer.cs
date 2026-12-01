@@ -29,262 +29,392 @@
         private void InitializeComponent()
         {
             panelHeader = new Panel();
-            buttonClose = new Button();
+            buttonClose = new RoundedButton();
             labelUserTitle = new Label();
             tableLayoutPanelDetails = new TableLayoutPanel();
-            panelUserInfo = new Panel();
-            flowLayoutPanelDetails = new FlowLayoutPanel();
-            labelUsernameID = new Label();
+            tableLayoutPanelLeft = new TableLayoutPanel();
+            tableLayoutPanelRight = new TableLayoutPanel();
+            panelUserInfo = new RoundedPanel();
+            roundedPanelProfilePicture = new RoundedPanel();
+            labelDefaultPicture = new Label();
             labelNameAge = new Label();
-            pictureBoxProfilePicture = new PictureBox();
-            panelAbout = new Panel();
+            labelUsernameID = new Label();
+            roundedPanelAccountCard = new RoundedPanel();
+            labelAccountTitle = new Label();
+            flowLayoutPanelDetails = new FlowLayoutPanel();
+            panelAbout = new RoundedPanel();
+            labelInterestsTitle = new Label();
+            flowLayoutPanelInterests = new FlowLayoutPanel();
+            panelAboutLine = new Panel();
+            labelBioTitle = new Label();
+            labelBio = new Label();
+            roundedPanelPhotosCard = new RoundedPanel();
+            labelPhotosTitle = new Label();
+            flowLayoutPanelPhotos = new FlowLayoutPanel();
+            roundedPanelActivityCard = new RoundedPanel();
             panelActivityChart = new Panel();
             labelActivityTitle = new Label();
-            flowLayoutPanelPhotos = new FlowLayoutPanel();
-            labelPhotosTitle = new Label();
-            labelBio = new Label();
-            labelBioTitle = new Label();
-            labelInterests = new Label();
-            labelInterestsTitle = new Label();
             panelHeader.SuspendLayout();
             tableLayoutPanelDetails.SuspendLayout();
+            tableLayoutPanelLeft.SuspendLayout();
+            tableLayoutPanelRight.SuspendLayout();
             panelUserInfo.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxProfilePicture).BeginInit();
+            roundedPanelAccountCard.SuspendLayout();
             panelAbout.SuspendLayout();
+            roundedPanelPhotosCard.SuspendLayout();
+            roundedPanelActivityCard.SuspendLayout();
             panelActivityChart.SuspendLayout();
             SuspendLayout();
             // 
             // panelHeader
             // 
-            panelHeader.BackColor = Color.FromArgb(255, 209, 220);
-            panelHeader.BackgroundImageLayout = ImageLayout.None;
-            panelHeader.Controls.Add(buttonClose);
+            panelHeader.BackColor = Color.FromArgb(255, 248, 245);
             panelHeader.Controls.Add(labelUserTitle);
+            panelHeader.Controls.Add(buttonClose);
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Location = new Point(0, 0);
             panelHeader.Name = "panelHeader";
-            panelHeader.Size = new Size(905, 90);
+            panelHeader.Size = new Size(1180, 96);
             panelHeader.TabIndex = 0;
             // 
             // buttonClose
             // 
-            buttonClose.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonClose.BackColor = Color.Moccasin;
+            buttonClose.BackColor = Color.FromArgb(248, 222, 230);
+            buttonClose.CornerRadius = 12;
             buttonClose.FlatStyle = FlatStyle.Flat;
-            buttonClose.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonClose.Location = new Point(768, 31);
+            buttonClose.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonClose.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonClose.HoverBackColor = Color.FromArgb(242, 205, 216);
+            buttonClose.IconText = "\uE72B";
+            buttonClose.Location = new Point(26, 26);
             buttonClose.Name = "buttonClose";
-            buttonClose.Size = new Size(94, 32);
-            buttonClose.TabIndex = 1;
-            buttonClose.Text = "Close";
+            buttonClose.Size = new Size(46, 46);
+            buttonClose.TabIndex = 0;
             buttonClose.UseVisualStyleBackColor = false;
             buttonClose.Click += buttonClose_Click;
             // 
             // labelUserTitle
             // 
             labelUserTitle.AutoSize = true;
-            labelUserTitle.Font = new Font("Segoe UI", 16.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelUserTitle.ForeColor = Color.Firebrick;
-            labelUserTitle.Location = new Point(35, 29);
+            labelUserTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelUserTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelUserTitle.Location = new Point(86, 22);
             labelUserTitle.Name = "labelUserTitle";
-            labelUserTitle.Size = new Size(170, 38);
-            labelUserTitle.TabIndex = 0;
-            labelUserTitle.Text = "User profile";
+            labelUserTitle.TabIndex = 1;
+            labelUserTitle.Text = "User details";
             // 
             // tableLayoutPanelDetails
             // 
+            tableLayoutPanelDetails.BackColor = Color.FromArgb(255, 248, 245);
             tableLayoutPanelDetails.ColumnCount = 2;
-            tableLayoutPanelDetails.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
-            tableLayoutPanelDetails.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60F));
-            tableLayoutPanelDetails.Controls.Add(panelUserInfo, 0, 0);
-            tableLayoutPanelDetails.Controls.Add(panelAbout, 1, 0);
+            tableLayoutPanelDetails.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+            tableLayoutPanelDetails.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
+            tableLayoutPanelDetails.Controls.Add(tableLayoutPanelLeft, 0, 0);
+            tableLayoutPanelDetails.Controls.Add(tableLayoutPanelRight, 1, 0);
             tableLayoutPanelDetails.Dock = DockStyle.Fill;
-            tableLayoutPanelDetails.Location = new Point(0, 90);
+            tableLayoutPanelDetails.Location = new Point(0, 96);
+            tableLayoutPanelDetails.Margin = new Padding(0);
             tableLayoutPanelDetails.Name = "tableLayoutPanelDetails";
-            tableLayoutPanelDetails.Padding = new Padding(15, 0, 15, 0);
+            tableLayoutPanelDetails.Padding = new Padding(20, 0, 20, 20);
             tableLayoutPanelDetails.RowCount = 1;
             tableLayoutPanelDetails.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanelDetails.Size = new Size(905, 425);
+            tableLayoutPanelDetails.Size = new Size(1180, 664);
             tableLayoutPanelDetails.TabIndex = 1;
+            // 
+            // tableLayoutPanelLeft
+            // 
+            tableLayoutPanelLeft.BackColor = Color.FromArgb(255, 248, 245);
+            tableLayoutPanelLeft.ColumnCount = 1;
+            tableLayoutPanelLeft.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanelLeft.Controls.Add(panelUserInfo, 0, 0);
+            tableLayoutPanelLeft.Controls.Add(roundedPanelAccountCard, 0, 1);
+            tableLayoutPanelLeft.Dock = DockStyle.Fill;
+            tableLayoutPanelLeft.Location = new Point(20, 0);
+            tableLayoutPanelLeft.Margin = new Padding(0);
+            tableLayoutPanelLeft.Name = "tableLayoutPanelLeft";
+            tableLayoutPanelLeft.RowCount = 2;
+            tableLayoutPanelLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 300F));
+            tableLayoutPanelLeft.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanelLeft.Size = new Size(387, 644);
+            tableLayoutPanelLeft.TabIndex = 0;
+            // 
+            // tableLayoutPanelRight
+            // 
+            tableLayoutPanelRight.BackColor = Color.FromArgb(255, 248, 245);
+            tableLayoutPanelRight.ColumnCount = 1;
+            tableLayoutPanelRight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanelRight.Controls.Add(panelAbout, 0, 0);
+            tableLayoutPanelRight.Controls.Add(roundedPanelPhotosCard, 0, 1);
+            tableLayoutPanelRight.Controls.Add(roundedPanelActivityCard, 0, 2);
+            tableLayoutPanelRight.Dock = DockStyle.Fill;
+            tableLayoutPanelRight.Location = new Point(407, 0);
+            tableLayoutPanelRight.Margin = new Padding(0);
+            tableLayoutPanelRight.Name = "tableLayoutPanelRight";
+            tableLayoutPanelRight.RowCount = 3;
+            tableLayoutPanelRight.RowStyles.Add(new RowStyle(SizeType.Absolute, 236F));
+            tableLayoutPanelRight.RowStyles.Add(new RowStyle(SizeType.Absolute, 176F));
+            tableLayoutPanelRight.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanelRight.Size = new Size(753, 644);
+            tableLayoutPanelRight.TabIndex = 1;
             // 
             // panelUserInfo
             // 
             panelUserInfo.BackColor = Color.White;
-            panelUserInfo.Controls.Add(flowLayoutPanelDetails);
+            panelUserInfo.BorderColor = Color.FromArgb(232, 205, 213);
             panelUserInfo.Controls.Add(labelUsernameID);
             panelUserInfo.Controls.Add(labelNameAge);
-            panelUserInfo.Controls.Add(pictureBoxProfilePicture);
+            panelUserInfo.Controls.Add(roundedPanelProfilePicture);
+            panelUserInfo.CornerRadius = 14;
             panelUserInfo.Dock = DockStyle.Fill;
-            panelUserInfo.Location = new Point(25, 10);
-            panelUserInfo.Margin = new Padding(10, 10, 10, 10);
+            panelUserInfo.Margin = new Padding(6);
             panelUserInfo.Name = "panelUserInfo";
-            panelUserInfo.Size = new Size(330, 405);
+            panelUserInfo.Size = new Size(375, 288);
             panelUserInfo.TabIndex = 0;
             // 
-            // flowLayoutPanelDetails
+            // roundedPanelProfilePicture
             // 
-            flowLayoutPanelDetails.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            flowLayoutPanelDetails.AutoScroll = true;
-            flowLayoutPanelDetails.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanelDetails.Location = new Point(43, 278);
-            flowLayoutPanelDetails.Name = "flowLayoutPanelDetails";
-            flowLayoutPanelDetails.Size = new Size(249, 86);
-            flowLayoutPanelDetails.TabIndex = 3;
-            flowLayoutPanelDetails.WrapContents = false;
+            roundedPanelProfilePicture.Anchor = AnchorStyles.Top;
+            roundedPanelProfilePicture.BackColor = Color.FromArgb(253, 236, 242);
+            roundedPanelProfilePicture.BorderColor = Color.FromArgb(244, 143, 177);
+            roundedPanelProfilePicture.BorderThickness = 6;
+            roundedPanelProfilePicture.Controls.Add(labelDefaultPicture);
+            roundedPanelProfilePicture.CornerRadius = 500;
+            roundedPanelProfilePicture.Location = new Point(103, 18);
+            roundedPanelProfilePicture.Name = "roundedPanelProfilePicture";
+            roundedPanelProfilePicture.Size = new Size(168, 168);
+            roundedPanelProfilePicture.TabIndex = 0;
             // 
-            // labelUsernameID
+            // labelDefaultPicture
             // 
-            labelUsernameID.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            labelUsernameID.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelUsernameID.ForeColor = Color.DimGray;
-            labelUsernameID.Location = new Point(114, 230);
-            labelUsernameID.Name = "labelUsernameID";
-            labelUsernameID.Size = new Size(102, 23);
-            labelUsernameID.TabIndex = 2;
-            labelUsernameID.Text = "@username · ID";
-            labelUsernameID.TextAlign = ContentAlignment.TopCenter;
+            labelDefaultPicture.BackColor = Color.FromArgb(253, 236, 242);
+            labelDefaultPicture.Font = new Font("Segoe MDL2 Assets", 48F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelDefaultPicture.ForeColor = Color.FromArgb(214, 72, 122);
+            labelDefaultPicture.Location = new Point(36, 36);
+            labelDefaultPicture.Name = "labelDefaultPicture";
+            labelDefaultPicture.Size = new Size(96, 96);
+            labelDefaultPicture.TabIndex = 0;
+            labelDefaultPicture.Text = "\uE77B";
+            labelDefaultPicture.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // labelNameAge
             // 
             labelNameAge.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            labelNameAge.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelNameAge.Location = new Point(120, 194);
+            labelNameAge.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelNameAge.ForeColor = Color.FromArgb(139, 30, 63);
+            labelNameAge.Location = new Point(10, 196);
             labelNameAge.Name = "labelNameAge";
-            labelNameAge.Size = new Size(86, 28);
+            labelNameAge.Size = new Size(355, 42);
             labelNameAge.TabIndex = 1;
-            labelNameAge.Text = "Name, Age";
-            labelNameAge.TextAlign = ContentAlignment.TopCenter;
+            labelNameAge.Text = "Name";
+            labelNameAge.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // pictureBoxProfilePicture
+            // labelUsernameID
             // 
-            pictureBoxProfilePicture.Anchor = AnchorStyles.Top;
-            pictureBoxProfilePicture.BackColor = Color.White;
-            pictureBoxProfilePicture.BackgroundImage = Properties.Resources.User_Details__Profile;
-            pictureBoxProfilePicture.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBoxProfilePicture.Location = new Point(85, 31);
-            pictureBoxProfilePicture.Name = "pictureBoxProfilePicture";
-            pictureBoxProfilePicture.Size = new Size(150, 150);
-            pictureBoxProfilePicture.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBoxProfilePicture.TabIndex = 0;
-            pictureBoxProfilePicture.TabStop = false;
+            labelUsernameID.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            labelUsernameID.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelUsernameID.ForeColor = Color.FromArgb(130, 100, 112);
+            labelUsernameID.Location = new Point(10, 240);
+            labelUsernameID.Name = "labelUsernameID";
+            labelUsernameID.Size = new Size(355, 26);
+            labelUsernameID.TabIndex = 2;
+            labelUsernameID.Text = "@username · ID";
+            labelUsernameID.TextAlign = ContentAlignment.TopCenter;
+            // 
+            // roundedPanelAccountCard
+            // 
+            roundedPanelAccountCard.BackColor = Color.White;
+            roundedPanelAccountCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelAccountCard.Controls.Add(flowLayoutPanelDetails);
+            roundedPanelAccountCard.Controls.Add(labelAccountTitle);
+            roundedPanelAccountCard.CornerRadius = 14;
+            roundedPanelAccountCard.Dock = DockStyle.Fill;
+            roundedPanelAccountCard.Margin = new Padding(6);
+            roundedPanelAccountCard.Name = "roundedPanelAccountCard";
+            roundedPanelAccountCard.Size = new Size(375, 332);
+            roundedPanelAccountCard.TabIndex = 1;
+            // 
+            // labelAccountTitle
+            // 
+            labelAccountTitle.AutoSize = true;
+            labelAccountTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAccountTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelAccountTitle.Location = new Point(18, 14);
+            labelAccountTitle.Name = "labelAccountTitle";
+            labelAccountTitle.TabIndex = 0;
+            labelAccountTitle.Text = "Account information";
+            // 
+            // flowLayoutPanelDetails
+            // 
+            flowLayoutPanelDetails.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            flowLayoutPanelDetails.BackColor = Color.White;
+            flowLayoutPanelDetails.FlowDirection = FlowDirection.TopDown;
+            flowLayoutPanelDetails.Location = new Point(16, 56);
+            flowLayoutPanelDetails.Name = "flowLayoutPanelDetails";
+            flowLayoutPanelDetails.Size = new Size(343, 262);
+            flowLayoutPanelDetails.TabIndex = 1;
+            flowLayoutPanelDetails.WrapContents = false;
+            flowLayoutPanelDetails.Resize += flowLayoutPanelDetails_Resize;
             // 
             // panelAbout
             // 
             panelAbout.BackColor = Color.White;
-            panelAbout.Controls.Add(panelActivityChart);
-            panelAbout.Controls.Add(flowLayoutPanelPhotos);
-            panelAbout.Controls.Add(labelPhotosTitle);
+            panelAbout.BorderColor = Color.FromArgb(232, 205, 213);
             panelAbout.Controls.Add(labelBio);
             panelAbout.Controls.Add(labelBioTitle);
-            panelAbout.Controls.Add(labelInterests);
+            panelAbout.Controls.Add(panelAboutLine);
+            panelAbout.Controls.Add(flowLayoutPanelInterests);
             panelAbout.Controls.Add(labelInterestsTitle);
+            panelAbout.CornerRadius = 14;
             panelAbout.Dock = DockStyle.Fill;
-            panelAbout.Location = new Point(375, 10);
-            panelAbout.Margin = new Padding(10, 10, 10, 10);
+            panelAbout.Margin = new Padding(6);
             panelAbout.Name = "panelAbout";
-            panelAbout.Size = new Size(505, 405);
-            panelAbout.TabIndex = 1;
+            panelAbout.Size = new Size(741, 224);
+            panelAbout.TabIndex = 0;
+            // 
+            // labelInterestsTitle
+            // 
+            labelInterestsTitle.AutoSize = true;
+            labelInterestsTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelInterestsTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelInterestsTitle.Location = new Point(18, 12);
+            labelInterestsTitle.Name = "labelInterestsTitle";
+            labelInterestsTitle.TabIndex = 0;
+            labelInterestsTitle.Text = "Interests";
+            // 
+            // flowLayoutPanelInterests
+            // 
+            flowLayoutPanelInterests.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            flowLayoutPanelInterests.BackColor = Color.White;
+            flowLayoutPanelInterests.Location = new Point(18, 48);
+            flowLayoutPanelInterests.Name = "flowLayoutPanelInterests";
+            flowLayoutPanelInterests.Size = new Size(705, 82);
+            flowLayoutPanelInterests.TabIndex = 1;
+            // 
+            // panelAboutLine
+            // 
+            panelAboutLine.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            panelAboutLine.BackColor = Color.FromArgb(240, 225, 230);
+            panelAboutLine.Location = new Point(20, 134);
+            panelAboutLine.Name = "panelAboutLine";
+            panelAboutLine.Size = new Size(701, 1);
+            panelAboutLine.TabIndex = 2;
+            // 
+            // labelBioTitle
+            // 
+            labelBioTitle.AutoSize = true;
+            labelBioTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelBioTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelBioTitle.Location = new Point(18, 140);
+            labelBioTitle.Name = "labelBioTitle";
+            labelBioTitle.TabIndex = 3;
+            labelBioTitle.Text = "Biography";
+            // 
+            // labelBio
+            // 
+            labelBio.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            labelBio.AutoEllipsis = true;
+            labelBio.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelBio.ForeColor = Color.FromArgb(70, 55, 62);
+            labelBio.Location = new Point(20, 174);
+            labelBio.Name = "labelBio";
+            labelBio.Size = new Size(701, 44);
+            labelBio.TabIndex = 4;
+            labelBio.Text = "Bio here";
+            // 
+            // roundedPanelPhotosCard
+            // 
+            roundedPanelPhotosCard.BackColor = Color.White;
+            roundedPanelPhotosCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelPhotosCard.Controls.Add(flowLayoutPanelPhotos);
+            roundedPanelPhotosCard.Controls.Add(labelPhotosTitle);
+            roundedPanelPhotosCard.CornerRadius = 14;
+            roundedPanelPhotosCard.Dock = DockStyle.Fill;
+            roundedPanelPhotosCard.Margin = new Padding(6);
+            roundedPanelPhotosCard.Name = "roundedPanelPhotosCard";
+            roundedPanelPhotosCard.Size = new Size(741, 164);
+            roundedPanelPhotosCard.TabIndex = 1;
+            // 
+            // labelPhotosTitle
+            // 
+            labelPhotosTitle.AutoSize = true;
+            labelPhotosTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelPhotosTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelPhotosTitle.Location = new Point(18, 12);
+            labelPhotosTitle.Name = "labelPhotosTitle";
+            labelPhotosTitle.TabIndex = 0;
+            labelPhotosTitle.Text = "Photos";
+            // 
+            // flowLayoutPanelPhotos
+            // 
+            flowLayoutPanelPhotos.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            flowLayoutPanelPhotos.BackColor = Color.White;
+            flowLayoutPanelPhotos.Location = new Point(18, 50);
+            flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
+            flowLayoutPanelPhotos.Size = new Size(705, 100);
+            flowLayoutPanelPhotos.TabIndex = 1;
+            flowLayoutPanelPhotos.WrapContents = false;
+            // 
+            // roundedPanelActivityCard
+            // 
+            roundedPanelActivityCard.BackColor = Color.White;
+            roundedPanelActivityCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelActivityCard.Controls.Add(panelActivityChart);
+            roundedPanelActivityCard.CornerRadius = 14;
+            roundedPanelActivityCard.Dock = DockStyle.Fill;
+            roundedPanelActivityCard.Margin = new Padding(6);
+            roundedPanelActivityCard.Name = "roundedPanelActivityCard";
+            roundedPanelActivityCard.Padding = new Padding(10);
+            roundedPanelActivityCard.Size = new Size(741, 220);
+            roundedPanelActivityCard.TabIndex = 2;
             // 
             // panelActivityChart
             // 
-            panelActivityChart.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            panelActivityChart.BackColor = Color.FromArgb(251, 234, 240);
+            panelActivityChart.BackColor = Color.White;
             panelActivityChart.Controls.Add(labelActivityTitle);
-            panelActivityChart.Location = new Point(20, 434);
+            panelActivityChart.Dock = DockStyle.Fill;
+            panelActivityChart.Location = new Point(10, 10);
             panelActivityChart.Name = "panelActivityChart";
-            panelActivityChart.Size = new Size(466, 0);
-            panelActivityChart.TabIndex = 6;
+            panelActivityChart.Size = new Size(721, 200);
+            panelActivityChart.TabIndex = 0;
             panelActivityChart.Paint += panelActivityChart_Paint;
             panelActivityChart.Resize += panelActivityChart_Resize;
             // 
             // labelActivityTitle
             // 
             labelActivityTitle.AutoSize = true;
-            labelActivityTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelActivityTitle.Location = new Point(9, 9);
+            labelActivityTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelActivityTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelActivityTitle.Location = new Point(6, 4);
             labelActivityTitle.Name = "labelActivityTitle";
-            labelActivityTitle.Size = new Size(263, 23);
             labelActivityTitle.TabIndex = 0;
             labelActivityTitle.Text = "Messages sent in the last 7 days";
-            // 
-            // flowLayoutPanelPhotos
-            // 
-            flowLayoutPanelPhotos.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            flowLayoutPanelPhotos.AutoScroll = true;
-            flowLayoutPanelPhotos.Location = new Point(20, 316);
-            flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
-            flowLayoutPanelPhotos.Size = new Size(466, 102);
-            flowLayoutPanelPhotos.TabIndex = 5;
-            flowLayoutPanelPhotos.WrapContents = false;
-            // 
-            // labelPhotosTitle
-            // 
-            labelPhotosTitle.AutoSize = true;
-            labelPhotosTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelPhotosTitle.Location = new Point(20, 278);
-            labelPhotosTitle.Name = "labelPhotosTitle";
-            labelPhotosTitle.Size = new Size(64, 23);
-            labelPhotosTitle.TabIndex = 4;
-            labelPhotosTitle.Text = "Photos";
-            // 
-            // labelBio
-            // 
-            labelBio.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelBio.Location = new Point(20, 180);
-            labelBio.Name = "labelBio";
-            labelBio.Size = new Size(514, 75);
-            labelBio.TabIndex = 3;
-            labelBio.Text = "Bio here";
-            // 
-            // labelBioTitle
-            // 
-            labelBioTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            labelBioTitle.AutoSize = true;
-            labelBioTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelBioTitle.Location = new Point(20, 140);
-            labelBioTitle.Name = "labelBioTitle";
-            labelBioTitle.Size = new Size(36, 23);
-            labelBioTitle.TabIndex = 2;
-            labelBioTitle.Text = "Bio";
-            // 
-            // labelInterests
-            // 
-            labelInterests.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            labelInterests.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelInterests.Location = new Point(20, 54);
-            labelInterests.Name = "labelInterests";
-            labelInterests.Size = new Size(466, 75);
-            labelInterests.TabIndex = 1;
-            labelInterests.Text = "Interests here";
-            // 
-            // labelInterestsTitle
-            // 
-            labelInterestsTitle.AutoSize = true;
-            labelInterestsTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelInterestsTitle.Location = new Point(20, 20);
-            labelInterestsTitle.Name = "labelInterestsTitle";
-            labelInterestsTitle.Size = new Size(78, 23);
-            labelInterestsTitle.TabIndex = 0;
-            labelInterestsTitle.Text = "Interests";
             // 
             // UserDetailsForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.Beige;
-            ClientSize = new Size(905, 515);
+            BackColor = Color.FromArgb(255, 248, 245);
+            ClientSize = new Size(1180, 760);
             Controls.Add(tableLayoutPanelDetails);
             Controls.Add(panelHeader);
+            MinimumSize = new Size(1100, 760);
             Name = "UserDetailsForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "User Details - DateConnect";
             panelHeader.ResumeLayout(false);
             panelHeader.PerformLayout();
             tableLayoutPanelDetails.ResumeLayout(false);
+            tableLayoutPanelLeft.ResumeLayout(false);
+            tableLayoutPanelRight.ResumeLayout(false);
             panelUserInfo.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)pictureBoxProfilePicture).EndInit();
+            panelUserInfo.PerformLayout();
+            roundedPanelAccountCard.ResumeLayout(false);
+            roundedPanelAccountCard.PerformLayout();
             panelAbout.ResumeLayout(false);
             panelAbout.PerformLayout();
+            roundedPanelPhotosCard.ResumeLayout(false);
+            roundedPanelPhotosCard.PerformLayout();
+            roundedPanelActivityCard.ResumeLayout(false);
             panelActivityChart.ResumeLayout(false);
             panelActivityChart.PerformLayout();
             ResumeLayout(false);
@@ -293,22 +423,30 @@
         #endregion
 
         private Panel panelHeader;
+        private RoundedButton buttonClose;
         private Label labelUserTitle;
-        private Button buttonClose;
         private TableLayoutPanel tableLayoutPanelDetails;
-        private Panel panelUserInfo;
-        private PictureBox pictureBoxProfilePicture;
+        private TableLayoutPanel tableLayoutPanelLeft;
+        private TableLayoutPanel tableLayoutPanelRight;
+        private RoundedPanel panelUserInfo;
+        private RoundedPanel roundedPanelProfilePicture;
+        private Label labelDefaultPicture;
         private Label labelNameAge;
         private Label labelUsernameID;
-        private Panel panelAbout;
+        private RoundedPanel roundedPanelAccountCard;
+        private Label labelAccountTitle;
+        private FlowLayoutPanel flowLayoutPanelDetails;
+        private RoundedPanel panelAbout;
         private Label labelInterestsTitle;
-        private Label labelInterests;
+        private FlowLayoutPanel flowLayoutPanelInterests;
+        private Panel panelAboutLine;
         private Label labelBioTitle;
         private Label labelBio;
+        private RoundedPanel roundedPanelPhotosCard;
         private Label labelPhotosTitle;
         private FlowLayoutPanel flowLayoutPanelPhotos;
+        private RoundedPanel roundedPanelActivityCard;
         private Panel panelActivityChart;
         private Label labelActivityTitle;
-        private FlowLayoutPanel flowLayoutPanelDetails;
     }
 }

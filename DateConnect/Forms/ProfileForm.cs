@@ -21,7 +21,6 @@ namespace DateConnect
         private string originalMinAge = "";
         private string originalMaxAge = "";
 
-        // Location search box
         private ComboBox comboLocation = new ComboBox();
         private DateConnect.Matching.PlaceResult? originalPlace = null;
         private string originalLocationText = "";
@@ -37,8 +36,6 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
-
-            // Location search box
             Control locationParent = textLocation.Parent ?? this;
             comboLocation.Location = textLocation.Location;
             comboLocation.Width = textLocation.Width;
@@ -491,7 +488,6 @@ namespace DateConnect
             }
         }
 
-        // Save Changes button
         private void buttonSaveChanges_Click(object sender, EventArgs e)
         {
             labelProfileError.Text = "";
@@ -500,7 +496,6 @@ namespace DateConnect
             // The place the user chose from the search results (null if none was chosen)
             DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboLocation);
 
-            // Check that a place was chosen
             if (place == null)
             {
                 labelProfileError.Text = "Please search for your location and choose a place from the list.";
@@ -509,7 +504,6 @@ namespace DateConnect
                 return;
             }
 
-            // Check whether the Interests field is empty
             if (string.IsNullOrWhiteSpace(textInterests.Text))
             {
                 labelProfileError.Text = "Please enter your interests.";
@@ -519,7 +513,6 @@ namespace DateConnect
                 return;
             }
 
-            // Check whether the Bio field is empty
             if (string.IsNullOrWhiteSpace(textBio.Text))
             {
                 labelProfileError.Text = "Please enter your bio.";
@@ -528,7 +521,6 @@ namespace DateConnect
                 return;
             }
 
-            // Check whether the Name field is empty
             if (string.IsNullOrWhiteSpace(textName.Text))
             {
                 labelProfileError.Text = "Please enter your name.";
@@ -545,7 +537,6 @@ namespace DateConnect
                 return;
             }
 
-            // Check whether Minimum Preferred Age is valid
             if (!int.TryParse(textMinAge.Text, out int minAge) || minAge < 18 || minAge > 100)
             {
                 labelProfileError.Text = "Please enter a minimum preferred age between 18 and 100.";
@@ -554,7 +545,6 @@ namespace DateConnect
                 return;
             }
 
-            // Check whether Maximum Preferred Age is valid
             if (!int.TryParse(textMaxAge.Text, out int maxAge) || maxAge < 18 || maxAge > 100)
             {
                 labelProfileError.Text = "Please enter a maximum preferred age between 18 and 100.";
@@ -586,7 +576,6 @@ namespace DateConnect
                 return;
             }
 
-            // Save the updated profile information to SQL Server
             try
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -671,7 +660,6 @@ namespace DateConnect
             }
         }
 
-        // Remove Picture Button
         private void buttonRemoveProfilePicture_Click(object sender, EventArgs e)
         {
             Image? oldImage = pictureBoxProfile.Image;
@@ -681,8 +669,6 @@ namespace DateConnect
             UpdateProfilePlaceholder();
         }
 
-        // Show the placeholder icon only when there is no profile picture,
-        // so it never shows behind a small or non-square photo
         private void UpdateProfilePlaceholder()
         {
             if (pictureBoxProfile.Image == null)
@@ -709,7 +695,7 @@ namespace DateConnect
             {
                 settingsForm.ShowDialog(this);
 
-                if (settingsForm.AccountDeleted)
+                if (settingsForm.AccountDeleted || settingsForm.AccountDeactivated)
                 {
                     AccountDeleted = true;
 

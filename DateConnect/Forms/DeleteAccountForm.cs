@@ -212,14 +212,12 @@ namespace DateConnect
 
         private void checkBoxDeletePassword_CheckedChanged(object sender, EventArgs e)
         {
-            // Show the password when the checkbox is checked
             if (checkBoxDeletePassword.Checked)
             {
                 textDeletePassword.UseSystemPasswordChar = false;
             }
             else
             {
-                // Hide the password when the checkbox is unchecked
                 textDeletePassword.UseSystemPasswordChar = true;
             }
         }

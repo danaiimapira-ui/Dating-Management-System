@@ -26,6 +26,11 @@ IF COL_LENGTH('dbo.UserAccounts', 'RegisteredAt') IS NULL
 ALTER TABLE UserAccounts
 ADD RegisteredAt DATETIME NOT NULL
 	CONSTRAINT DF_UserAccounts_RegisteredAt DEFAULT GETDATE() WITH VALUES;
+
+IF COL_LENGTH('dbo.UserAccounts', 'AccountStatus') IS NULL
+ALTER TABLE UserAccounts
+ADD AccountStatus VARCHAR(12) NOT NULL
+	CONSTRAINT DF_UserAccounts_AccountStatus DEFAULT 'Active' WITH VALUES;
 GO
 
 IF OBJECT_ID('dbo.Profiles', 'U') IS NULL
@@ -102,4 +107,13 @@ CREATE TABLE ChatbotMessages (
 	SentAt DATETIME NOT NULL DEFAULT GETDATE(),
 	UserID INT NOT NULL,
 	CONSTRAINT FK_ChatbotMessages_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+
+
+IF OBJECT_ID('dbo.ActivityLog', 'U') IS NULL
+CREATE TABLE ActivityLog (
+	LogID INT IDENTITY(1,1) PRIMARY KEY,
+	Username VARCHAR(50) NOT NULL,
+	Action VARCHAR(20) NOT NULL,
+	ActionAt DATETIME NOT NULL DEFAULT GETDATE()
 );
