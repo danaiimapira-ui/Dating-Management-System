@@ -28,354 +28,310 @@
         /// </summary>
         private void InitializeComponent()
         {
-            panelAdminDashboardWaves = new Panel();
-            pictureBoxAdminDashboard2 = new PictureBox();
-            pictureBoxAdminDashboard1 = new PictureBox();
-            buttonManageUsers = new Button();
-            labelAdminTitle = new Label();
-            buttonLogout = new Button();
-            tableLayoutPanelStatistics = new TableLayoutPanel();
-            panelStatistics1 = new Panel();
-            labelTotalUsers = new Label();
-            labelUsersTitle = new Label();
-            panelMintStrip1 = new Panel();
-            panelStatistics4 = new Panel();
-            labelLastSearch = new Label();
-            labelSearchTitle = new Label();
-            panelPeachStrip2 = new Panel();
-            panelStatistics2 = new Panel();
-            labelTotalMatches = new Label();
-            labelMatchesTitle = new Label();
-            panelPeachStrip1 = new Panel();
-            panelStatistics3 = new Panel();
-            labelTreeHeight = new Label();
-            labelTreeTitle = new Label();
-            panelMintStrip2 = new Panel();
+            panelSidebar = new Panel();
+            labelBrand = new Label();
+            panelSidebarLine = new Panel();
+            buttonDashboard = new RoundedButton();
+            buttonUserManagement = new RoundedButton();
+            buttonActivityLog = new RoundedButton();
+            panelSidebarBottomLine = new Panel();
+            roundedPanelAvatar = new RoundedPanel();
+            labelAvatarLetter = new Label();
+            labelAdminName = new Label();
+            labelAdminRole = new Label();
+            buttonLogout = new RoundedButton();
+            panelMain = new Panel();
             tableLayoutPanelCharts = new TableLayoutPanel();
+            roundedPanelAgeCard = new RoundedPanel();
             panelAgeChart = new Panel();
             labelAgeChartTitle = new Label();
+            roundedPanelGenderCard = new RoundedPanel();
             panelGenderChart = new Panel();
             labelGenderChartTitle = new Label();
+            roundedPanelLocationCard = new RoundedPanel();
             panelLocationChart = new Panel();
             labelLocationChartTitle = new Label();
+            roundedPanelMessagesCard = new RoundedPanel();
             panelMessagesChart = new Panel();
+            labelMessagesChartSubtitle = new Label();
             labelMessagesChartTitle = new Label();
-            panelBottomWaves = new Panel();
-            panelAdminDashboardWaves.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxAdminDashboard2).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxAdminDashboard1).BeginInit();
+            labelAnalytics = new Label();
+            tableLayoutPanelStatistics = new TableLayoutPanel();
+            panelStatistics1 = new RoundedPanel();
+            labelUsersSubtitle = new Label();
+            labelUsersTitle = new Label();
+            labelTotalUsers = new Label();
+            roundedPanelUsersIcon = new RoundedPanel();
+            labelUsersIcon = new Label();
+            panelStatistics2 = new RoundedPanel();
+            labelMatchesSubtitle = new Label();
+            labelMatchesTitle = new Label();
+            labelTotalMatches = new Label();
+            roundedPanelMatchesIcon = new RoundedPanel();
+            labelMatchesIcon = new Label();
+            panelStatistics3 = new RoundedPanel();
+            labelTreeSubtitle = new Label();
+            labelTreeTitle = new Label();
+            labelTreeHeight = new Label();
+            roundedPanelTreeIcon = new RoundedPanel();
+            labelTreeIcon = new Label();
+            panelStatistics4 = new RoundedPanel();
+            labelSearchSubtitle = new Label();
+            labelSearchTitle = new Label();
+            labelLastSearch = new Label();
+            roundedPanelSearchIcon = new RoundedPanel();
+            labelSearchIcon = new Label();
+            panelPageHeader = new Panel();
+            labelAdminTitle = new Label();
+            panelSidebar.SuspendLayout();
+            roundedPanelAvatar.SuspendLayout();
+            panelMain.SuspendLayout();
+            tableLayoutPanelCharts.SuspendLayout();
+            roundedPanelAgeCard.SuspendLayout();
+            panelAgeChart.SuspendLayout();
+            roundedPanelGenderCard.SuspendLayout();
+            panelGenderChart.SuspendLayout();
+            roundedPanelLocationCard.SuspendLayout();
+            panelLocationChart.SuspendLayout();
+            roundedPanelMessagesCard.SuspendLayout();
+            panelMessagesChart.SuspendLayout();
             tableLayoutPanelStatistics.SuspendLayout();
             panelStatistics1.SuspendLayout();
-            panelStatistics4.SuspendLayout();
+            roundedPanelUsersIcon.SuspendLayout();
             panelStatistics2.SuspendLayout();
+            roundedPanelMatchesIcon.SuspendLayout();
             panelStatistics3.SuspendLayout();
-            tableLayoutPanelCharts.SuspendLayout();
-            panelAgeChart.SuspendLayout();
-            panelGenderChart.SuspendLayout();
-            panelLocationChart.SuspendLayout();
-            panelMessagesChart.SuspendLayout();
+            roundedPanelTreeIcon.SuspendLayout();
+            panelStatistics4.SuspendLayout();
+            roundedPanelSearchIcon.SuspendLayout();
+            panelPageHeader.SuspendLayout();
             SuspendLayout();
             // 
-            // panelAdminDashboardWaves
+            // panelSidebar
             // 
-            panelAdminDashboardWaves.BackColor = Color.Transparent;
-            panelAdminDashboardWaves.BackgroundImage = Properties.Resources.waves2;
-            panelAdminDashboardWaves.BackgroundImageLayout = ImageLayout.Stretch;
-            panelAdminDashboardWaves.Controls.Add(pictureBoxAdminDashboard2);
-            panelAdminDashboardWaves.Controls.Add(pictureBoxAdminDashboard1);
-            panelAdminDashboardWaves.Controls.Add(buttonManageUsers);
-            panelAdminDashboardWaves.Controls.Add(labelAdminTitle);
-            panelAdminDashboardWaves.Controls.Add(buttonLogout);
-            panelAdminDashboardWaves.Dock = DockStyle.Top;
-            panelAdminDashboardWaves.Location = new Point(0, 0);
-            panelAdminDashboardWaves.Name = "panelAdminDashboardWaves";
-            panelAdminDashboardWaves.Size = new Size(1096, 160);
-            panelAdminDashboardWaves.TabIndex = 0;
+            panelSidebar.BackColor = Color.FromArgb(139, 30, 63);
+            panelSidebar.Controls.Add(labelBrand);
+            panelSidebar.Controls.Add(panelSidebarLine);
+            panelSidebar.Controls.Add(buttonDashboard);
+            panelSidebar.Controls.Add(buttonUserManagement);
+            panelSidebar.Controls.Add(buttonActivityLog);
+            panelSidebar.Controls.Add(panelSidebarBottomLine);
+            panelSidebar.Controls.Add(roundedPanelAvatar);
+            panelSidebar.Controls.Add(labelAdminName);
+            panelSidebar.Controls.Add(labelAdminRole);
+            panelSidebar.Controls.Add(buttonLogout);
+            panelSidebar.Dock = DockStyle.Left;
+            panelSidebar.Location = new Point(0, 0);
+            panelSidebar.Name = "panelSidebar";
+            panelSidebar.Size = new Size(260, 820);
+            panelSidebar.TabIndex = 1;
             // 
-            // pictureBoxAdminDashboard2
+            // labelBrand
             // 
-            pictureBoxAdminDashboard2.Anchor = AnchorStyles.Top;
-            pictureBoxAdminDashboard2.BackgroundImage = Properties.Resources.AdminDashboardHeart1;
-            pictureBoxAdminDashboard2.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBoxAdminDashboard2.Location = new Point(719, 56);
-            pictureBoxAdminDashboard2.Name = "pictureBoxAdminDashboard2";
-            pictureBoxAdminDashboard2.Size = new Size(195, 62);
-            pictureBoxAdminDashboard2.TabIndex = 4;
-            pictureBoxAdminDashboard2.TabStop = false;
+            labelBrand.AutoSize = true;
+            labelBrand.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelBrand.ForeColor = Color.White;
+            labelBrand.Location = new Point(20, 24);
+            labelBrand.Name = "labelBrand";
+            labelBrand.Size = new Size(221, 45);
+            labelBrand.TabIndex = 0;
+            labelBrand.Text = "DateConnect";
             // 
-            // pictureBoxAdminDashboard1
+            // panelSidebarLine
             // 
-            pictureBoxAdminDashboard1.Anchor = AnchorStyles.Top;
-            pictureBoxAdminDashboard1.BackgroundImage = Properties.Resources.AdminDashboardHeart;
-            pictureBoxAdminDashboard1.BackgroundImageLayout = ImageLayout.Stretch;
-            pictureBoxAdminDashboard1.Location = new Point(175, 56);
-            pictureBoxAdminDashboard1.Name = "pictureBoxAdminDashboard1";
-            pictureBoxAdminDashboard1.Size = new Size(195, 62);
-            pictureBoxAdminDashboard1.TabIndex = 3;
-            pictureBoxAdminDashboard1.TabStop = false;
+            panelSidebarLine.BackColor = Color.FromArgb(176, 86, 112);
+            panelSidebarLine.Location = new Point(24, 86);
+            panelSidebarLine.Name = "panelSidebarLine";
+            panelSidebarLine.Size = new Size(212, 1);
+            panelSidebarLine.TabIndex = 2;
             // 
-            // buttonManageUsers
+            // buttonDashboard
             // 
-            buttonManageUsers.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonManageUsers.BackColor = Color.Moccasin;
-            buttonManageUsers.FlatStyle = FlatStyle.Flat;
-            buttonManageUsers.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonManageUsers.Location = new Point(943, 12);
-            buttonManageUsers.Name = "buttonManageUsers";
-            buttonManageUsers.Size = new Size(141, 34);
-            buttonManageUsers.TabIndex = 2;
-            buttonManageUsers.Text = "Manage Users";
-            buttonManageUsers.UseVisualStyleBackColor = false;
-            buttonManageUsers.Click += buttonManageUsers_Click;
+            buttonDashboard.BackColor = Color.FromArgb(163, 66, 96);
+            buttonDashboard.CornerRadius = 10;
+            buttonDashboard.FlatStyle = FlatStyle.Flat;
+            buttonDashboard.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonDashboard.ForeColor = Color.White;
+            buttonDashboard.HoverBackColor = Color.FromArgb(163, 66, 96);
+            buttonDashboard.IconText = "";
+            buttonDashboard.Location = new Point(14, 108);
+            buttonDashboard.Name = "buttonDashboard";
+            buttonDashboard.Padding = new Padding(16, 0, 0, 0);
+            buttonDashboard.Size = new Size(232, 44);
+            buttonDashboard.TabIndex = 4;
+            buttonDashboard.Text = "Dashboard";
+            buttonDashboard.TextAlign = ContentAlignment.MiddleLeft;
+            buttonDashboard.UseVisualStyleBackColor = false;
+            buttonDashboard.Click += buttonDashboard_Click;
             // 
-            // labelAdminTitle
+            // buttonUserManagement
             // 
-            labelAdminTitle.Anchor = AnchorStyles.Top;
-            labelAdminTitle.AutoSize = true;
-            labelAdminTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelAdminTitle.ForeColor = Color.Firebrick;
-            labelAdminTitle.Location = new Point(376, 68);
-            labelAdminTitle.Name = "labelAdminTitle";
-            labelAdminTitle.Size = new Size(337, 50);
-            labelAdminTitle.TabIndex = 1;
-            labelAdminTitle.Text = "Admin Dashboard";
+            buttonUserManagement.BackColor = Color.FromArgb(139, 30, 63);
+            buttonUserManagement.CornerRadius = 10;
+            buttonUserManagement.FlatStyle = FlatStyle.Flat;
+            buttonUserManagement.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonUserManagement.ForeColor = Color.White;
+            buttonUserManagement.HoverBackColor = Color.FromArgb(163, 66, 96);
+            buttonUserManagement.IconText = "";
+            buttonUserManagement.Location = new Point(14, 158);
+            buttonUserManagement.Name = "buttonUserManagement";
+            buttonUserManagement.Padding = new Padding(16, 0, 0, 0);
+            buttonUserManagement.Size = new Size(232, 44);
+            buttonUserManagement.TabIndex = 5;
+            buttonUserManagement.Text = "User management";
+            buttonUserManagement.TextAlign = ContentAlignment.MiddleLeft;
+            buttonUserManagement.UseVisualStyleBackColor = false;
+            buttonUserManagement.Click += buttonManageUsers_Click;
+            // 
+            // buttonActivityLog
+            // 
+            buttonActivityLog.BackColor = Color.FromArgb(139, 30, 63);
+            buttonActivityLog.CornerRadius = 10;
+            buttonActivityLog.FlatStyle = FlatStyle.Flat;
+            buttonActivityLog.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonActivityLog.ForeColor = Color.White;
+            buttonActivityLog.HoverBackColor = Color.FromArgb(163, 66, 96);
+            buttonActivityLog.IconText = "\uE81C";
+            buttonActivityLog.Location = new Point(14, 208);
+            buttonActivityLog.Name = "buttonActivityLog";
+            buttonActivityLog.Padding = new Padding(16, 0, 0, 0);
+            buttonActivityLog.Size = new Size(232, 44);
+            buttonActivityLog.TabIndex = 11;
+            buttonActivityLog.Text = "Activity log";
+            buttonActivityLog.TextAlign = ContentAlignment.MiddleLeft;
+            buttonActivityLog.UseVisualStyleBackColor = false;
+            buttonActivityLog.Click += buttonActivityLog_Click;
+            // 
+            // panelSidebarBottomLine
+            // 
+            panelSidebarBottomLine.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            panelSidebarBottomLine.BackColor = Color.FromArgb(176, 86, 112);
+            panelSidebarBottomLine.Location = new Point(24, 676);
+            panelSidebarBottomLine.Name = "panelSidebarBottomLine";
+            panelSidebarBottomLine.Size = new Size(212, 1);
+            panelSidebarBottomLine.TabIndex = 6;
+            // 
+            // roundedPanelAvatar
+            // 
+            roundedPanelAvatar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            roundedPanelAvatar.BackColor = Color.FromArgb(248, 222, 230);
+            roundedPanelAvatar.Controls.Add(labelAvatarLetter);
+            roundedPanelAvatar.CornerRadius = 500;
+            roundedPanelAvatar.Location = new Point(24, 692);
+            roundedPanelAvatar.Name = "roundedPanelAvatar";
+            roundedPanelAvatar.Size = new Size(42, 42);
+            roundedPanelAvatar.TabIndex = 7;
+            // 
+            // labelAvatarLetter
+            // 
+            labelAvatarLetter.BackColor = Color.Transparent;
+            labelAvatarLetter.Dock = DockStyle.Fill;
+            labelAvatarLetter.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAvatarLetter.ForeColor = Color.FromArgb(139, 30, 63);
+            labelAvatarLetter.Location = new Point(0, 0);
+            labelAvatarLetter.Name = "labelAvatarLetter";
+            labelAvatarLetter.Size = new Size(42, 42);
+            labelAvatarLetter.TabIndex = 0;
+            labelAvatarLetter.TextAlign = ContentAlignment.MiddleCenter;
+            labelAvatarLetter.Paint += labelAvatarLetter_Paint;
+            // 
+            // labelAdminName
+            // 
+            labelAdminName.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            labelAdminName.AutoSize = true;
+            labelAdminName.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAdminName.ForeColor = Color.White;
+            labelAdminName.Location = new Point(74, 692);
+            labelAdminName.Name = "labelAdminName";
+            labelAdminName.Size = new Size(123, 23);
+            labelAdminName.TabIndex = 8;
+            labelAdminName.Text = "Administrator";
+            // 
+            // labelAdminRole
+            // 
+            labelAdminRole.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            labelAdminRole.AutoSize = true;
+            labelAdminRole.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelAdminRole.ForeColor = Color.FromArgb(240, 200, 212);
+            labelAdminRole.Location = new Point(75, 716);
+            labelAdminRole.Name = "labelAdminRole";
+            labelAdminRole.Size = new Size(101, 19);
+            labelAdminRole.TabIndex = 9;
+            labelAdminRole.Text = "Admin account";
             // 
             // buttonLogout
             // 
-            buttonLogout.BackColor = Color.Moccasin;
+            buttonLogout.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            buttonLogout.BackColor = Color.FromArgb(112, 22, 50);
+            buttonLogout.CornerRadius = 10;
             buttonLogout.FlatStyle = FlatStyle.Flat;
-            buttonLogout.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonLogout.Location = new Point(12, 12);
+            buttonLogout.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonLogout.ForeColor = Color.White;
+            buttonLogout.HoverBackColor = Color.FromArgb(95, 15, 42);
+            buttonLogout.Location = new Point(14, 754);
             buttonLogout.Name = "buttonLogout";
-            buttonLogout.Size = new Size(110, 34);
-            buttonLogout.TabIndex = 0;
-            buttonLogout.Text = "Logout";
+            buttonLogout.Size = new Size(232, 44);
+            buttonLogout.TabIndex = 10;
+            buttonLogout.Text = "Log out";
             buttonLogout.UseVisualStyleBackColor = false;
             buttonLogout.Click += buttonLogout_Click;
             // 
-            // tableLayoutPanelStatistics
+            // panelMain
             // 
-            tableLayoutPanelStatistics.ColumnCount = 4;
-            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tableLayoutPanelStatistics.Controls.Add(panelStatistics1, 0, 0);
-            tableLayoutPanelStatistics.Controls.Add(panelStatistics4, 3, 0);
-            tableLayoutPanelStatistics.Controls.Add(panelStatistics2, 1, 0);
-            tableLayoutPanelStatistics.Controls.Add(panelStatistics3, 2, 0);
-            tableLayoutPanelStatistics.Dock = DockStyle.Top;
-            tableLayoutPanelStatistics.Location = new Point(0, 160);
-            tableLayoutPanelStatistics.Name = "tableLayoutPanelStatistics";
-            tableLayoutPanelStatistics.Padding = new Padding(20, 10, 20, 0);
-            tableLayoutPanelStatistics.RowCount = 1;
-            tableLayoutPanelStatistics.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanelStatistics.Size = new Size(1096, 160);
-            tableLayoutPanelStatistics.TabIndex = 1;
-            // 
-            // panelStatistics1
-            // 
-            panelStatistics1.BackColor = Color.White;
-            panelStatistics1.Controls.Add(labelTotalUsers);
-            panelStatistics1.Controls.Add(labelUsersTitle);
-            panelStatistics1.Controls.Add(panelMintStrip1);
-            panelStatistics1.Dock = DockStyle.Fill;
-            panelStatistics1.ForeColor = Color.Black;
-            panelStatistics1.Location = new Point(30, 20);
-            panelStatistics1.Margin = new Padding(10);
-            panelStatistics1.Name = "panelStatistics1";
-            panelStatistics1.Size = new Size(244, 130);
-            panelStatistics1.TabIndex = 0;
-            // 
-            // labelTotalUsers
-            // 
-            labelTotalUsers.AutoSize = true;
-            labelTotalUsers.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTotalUsers.ForeColor = Color.FromArgb(31, 138, 112);
-            labelTotalUsers.Location = new Point(13, 60);
-            labelTotalUsers.Name = "labelTotalUsers";
-            labelTotalUsers.Size = new Size(43, 50);
-            labelTotalUsers.TabIndex = 2;
-            labelTotalUsers.Text = "0";
-            // 
-            // labelUsersTitle
-            // 
-            labelUsersTitle.AutoSize = true;
-            labelUsersTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelUsersTitle.ForeColor = Color.Black;
-            labelUsersTitle.Location = new Point(13, 21);
-            labelUsersTitle.Name = "labelUsersTitle";
-            labelUsersTitle.Size = new Size(116, 28);
-            labelUsersTitle.TabIndex = 1;
-            labelUsersTitle.Text = "Total Users";
-            // 
-            // panelMintStrip1
-            // 
-            panelMintStrip1.BackColor = Color.FromArgb(60, 208, 170);
-            panelMintStrip1.Dock = DockStyle.Top;
-            panelMintStrip1.Location = new Point(0, 0);
-            panelMintStrip1.Name = "panelMintStrip1";
-            panelMintStrip1.Size = new Size(244, 10);
-            panelMintStrip1.TabIndex = 0;
-            // 
-            // panelStatistics4
-            // 
-            panelStatistics4.BackColor = Color.White;
-            panelStatistics4.Controls.Add(labelLastSearch);
-            panelStatistics4.Controls.Add(labelSearchTitle);
-            panelStatistics4.Controls.Add(panelPeachStrip2);
-            panelStatistics4.Dock = DockStyle.Fill;
-            panelStatistics4.Location = new Point(822, 20);
-            panelStatistics4.Margin = new Padding(10);
-            panelStatistics4.Name = "panelStatistics4";
-            panelStatistics4.Size = new Size(244, 130);
-            panelStatistics4.TabIndex = 3;
-            // 
-            // labelLastSearch
-            // 
-            labelLastSearch.AutoSize = true;
-            labelLastSearch.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelLastSearch.ForeColor = Color.FromArgb(200, 100, 46);
-            labelLastSearch.Location = new Point(13, 60);
-            labelLastSearch.Name = "labelLastSearch";
-            labelLastSearch.Size = new Size(43, 50);
-            labelLastSearch.TabIndex = 2;
-            labelLastSearch.Text = "0";
-            // 
-            // labelSearchTitle
-            // 
-            labelSearchTitle.AutoSize = true;
-            labelSearchTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelSearchTitle.Location = new Point(13, 21);
-            labelSearchTitle.Name = "labelSearchTitle";
-            labelSearchTitle.Size = new Size(166, 28);
-            labelSearchTitle.TabIndex = 1;
-            labelSearchTitle.Text = "Last search time";
-            // 
-            // panelPeachStrip2
-            // 
-            panelPeachStrip2.BackColor = Color.FromArgb(255, 190, 152);
-            panelPeachStrip2.Dock = DockStyle.Top;
-            panelPeachStrip2.Location = new Point(0, 0);
-            panelPeachStrip2.Name = "panelPeachStrip2";
-            panelPeachStrip2.Size = new Size(244, 10);
-            panelPeachStrip2.TabIndex = 0;
-            // 
-            // panelStatistics2
-            // 
-            panelStatistics2.BackColor = Color.White;
-            panelStatistics2.Controls.Add(labelTotalMatches);
-            panelStatistics2.Controls.Add(labelMatchesTitle);
-            panelStatistics2.Controls.Add(panelPeachStrip1);
-            panelStatistics2.Dock = DockStyle.Fill;
-            panelStatistics2.Location = new Point(294, 20);
-            panelStatistics2.Margin = new Padding(10);
-            panelStatistics2.Name = "panelStatistics2";
-            panelStatistics2.Size = new Size(244, 130);
-            panelStatistics2.TabIndex = 1;
-            // 
-            // labelTotalMatches
-            // 
-            labelTotalMatches.AutoSize = true;
-            labelTotalMatches.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTotalMatches.ForeColor = Color.FromArgb(200, 100, 46);
-            labelTotalMatches.Location = new Point(13, 60);
-            labelTotalMatches.Name = "labelTotalMatches";
-            labelTotalMatches.Size = new Size(43, 50);
-            labelTotalMatches.TabIndex = 2;
-            labelTotalMatches.Text = "0";
-            // 
-            // labelMatchesTitle
-            // 
-            labelMatchesTitle.AutoSize = true;
-            labelMatchesTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelMatchesTitle.ForeColor = Color.Black;
-            labelMatchesTitle.Location = new Point(13, 21);
-            labelMatchesTitle.Name = "labelMatchesTitle";
-            labelMatchesTitle.Size = new Size(145, 28);
-            labelMatchesTitle.TabIndex = 1;
-            labelMatchesTitle.Text = "Total Matches";
-            // 
-            // panelPeachStrip1
-            // 
-            panelPeachStrip1.BackColor = Color.FromArgb(255, 190, 152);
-            panelPeachStrip1.Dock = DockStyle.Top;
-            panelPeachStrip1.Location = new Point(0, 0);
-            panelPeachStrip1.Name = "panelPeachStrip1";
-            panelPeachStrip1.Size = new Size(244, 10);
-            panelPeachStrip1.TabIndex = 0;
-            // 
-            // panelStatistics3
-            // 
-            panelStatistics3.BackColor = Color.White;
-            panelStatistics3.Controls.Add(labelTreeHeight);
-            panelStatistics3.Controls.Add(labelTreeTitle);
-            panelStatistics3.Controls.Add(panelMintStrip2);
-            panelStatistics3.Dock = DockStyle.Fill;
-            panelStatistics3.Location = new Point(558, 20);
-            panelStatistics3.Margin = new Padding(10);
-            panelStatistics3.Name = "panelStatistics3";
-            panelStatistics3.Size = new Size(244, 130);
-            panelStatistics3.TabIndex = 2;
-            // 
-            // labelTreeHeight
-            // 
-            labelTreeHeight.AutoSize = true;
-            labelTreeHeight.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTreeHeight.ForeColor = Color.FromArgb(31, 138, 112);
-            labelTreeHeight.Location = new Point(13, 60);
-            labelTreeHeight.Name = "labelTreeHeight";
-            labelTreeHeight.Size = new Size(43, 50);
-            labelTreeHeight.TabIndex = 2;
-            labelTreeHeight.Text = "0";
-            // 
-            // labelTreeTitle
-            // 
-            labelTreeTitle.AutoSize = true;
-            labelTreeTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTreeTitle.Location = new Point(13, 21);
-            labelTreeTitle.Name = "labelTreeTitle";
-            labelTreeTitle.Size = new Size(191, 28);
-            labelTreeTitle.TabIndex = 1;
-            labelTreeTitle.Text = "Profile Tree Height";
-            // 
-            // panelMintStrip2
-            // 
-            panelMintStrip2.BackColor = Color.FromArgb(60, 208, 170);
-            panelMintStrip2.Dock = DockStyle.Top;
-            panelMintStrip2.Location = new Point(0, 0);
-            panelMintStrip2.Name = "panelMintStrip2";
-            panelMintStrip2.Size = new Size(244, 10);
-            panelMintStrip2.TabIndex = 0;
+            panelMain.AutoScroll = true;
+            panelMain.BackColor = Color.FromArgb(255, 248, 245);
+            panelMain.Controls.Add(tableLayoutPanelCharts);
+            panelMain.Controls.Add(labelAnalytics);
+            panelMain.Controls.Add(tableLayoutPanelStatistics);
+            panelMain.Controls.Add(panelPageHeader);
+            panelMain.Dock = DockStyle.Fill;
+            panelMain.Location = new Point(260, 0);
+            panelMain.Name = "panelMain";
+            panelMain.Padding = new Padding(26, 20, 26, 20);
+            panelMain.Size = new Size(1100, 820);
+            panelMain.TabIndex = 0;
             // 
             // tableLayoutPanelCharts
             // 
+            tableLayoutPanelCharts.BackColor = Color.FromArgb(255, 248, 245);
             tableLayoutPanelCharts.ColumnCount = 2;
             tableLayoutPanelCharts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             tableLayoutPanelCharts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            tableLayoutPanelCharts.Controls.Add(panelAgeChart, 0, 0);
-            tableLayoutPanelCharts.Controls.Add(panelGenderChart, 1, 0);
-            tableLayoutPanelCharts.Controls.Add(panelLocationChart, 0, 1);
-            tableLayoutPanelCharts.Controls.Add(panelMessagesChart, 1, 1);
+            tableLayoutPanelCharts.Controls.Add(roundedPanelAgeCard, 0, 0);
+            tableLayoutPanelCharts.Controls.Add(roundedPanelGenderCard, 1, 0);
+            tableLayoutPanelCharts.Controls.Add(roundedPanelLocationCard, 0, 1);
+            tableLayoutPanelCharts.Controls.Add(roundedPanelMessagesCard, 1, 1);
             tableLayoutPanelCharts.Dock = DockStyle.Top;
-            tableLayoutPanelCharts.Location = new Point(0, 320);
+            tableLayoutPanelCharts.Location = new Point(26, 292);
             tableLayoutPanelCharts.Name = "tableLayoutPanelCharts";
-            tableLayoutPanelCharts.Padding = new Padding(20, 0, 20, 20);
             tableLayoutPanelCharts.RowCount = 2;
             tableLayoutPanelCharts.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
             tableLayoutPanelCharts.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            tableLayoutPanelCharts.Size = new Size(1096, 620);
-            tableLayoutPanelCharts.TabIndex = 2;
+            tableLayoutPanelCharts.Size = new Size(1027, 560);
+            tableLayoutPanelCharts.TabIndex = 3;
+            // 
+            // roundedPanelAgeCard
+            // 
+            roundedPanelAgeCard.BackColor = Color.White;
+            roundedPanelAgeCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelAgeCard.Controls.Add(panelAgeChart);
+            roundedPanelAgeCard.CornerRadius = 14;
+            roundedPanelAgeCard.Dock = DockStyle.Fill;
+            roundedPanelAgeCard.Location = new Point(6, 6);
+            roundedPanelAgeCard.Margin = new Padding(6);
+            roundedPanelAgeCard.Name = "roundedPanelAgeCard";
+            roundedPanelAgeCard.Padding = new Padding(10);
+            roundedPanelAgeCard.Size = new Size(501, 268);
+            roundedPanelAgeCard.TabIndex = 0;
             // 
             // panelAgeChart
             // 
             panelAgeChart.BackColor = Color.White;
             panelAgeChart.Controls.Add(labelAgeChartTitle);
             panelAgeChart.Dock = DockStyle.Fill;
-            panelAgeChart.Location = new Point(30, 10);
-            panelAgeChart.Margin = new Padding(10);
+            panelAgeChart.Location = new Point(10, 10);
             panelAgeChart.Name = "panelAgeChart";
-            panelAgeChart.Size = new Size(508, 280);
+            panelAgeChart.Size = new Size(481, 248);
             panelAgeChart.TabIndex = 0;
             panelAgeChart.Paint += panelAgeChart_Paint;
             panelAgeChart.Resize += panelAgeChart_Resize;
@@ -383,169 +339,578 @@
             // labelAgeChartTitle
             // 
             labelAgeChartTitle.AutoSize = true;
-            labelAgeChartTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelAgeChartTitle.ForeColor = Color.Black;
-            labelAgeChartTitle.Location = new Point(15, 15);
+            labelAgeChartTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAgeChartTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelAgeChartTitle.Location = new Point(6, 4);
             labelAgeChartTitle.Name = "labelAgeChartTitle";
-            labelAgeChartTitle.Size = new Size(165, 23);
+            labelAgeChartTitle.Size = new Size(157, 25);
             labelAgeChartTitle.TabIndex = 0;
-            labelAgeChartTitle.Text = "Users by age group";
+            labelAgeChartTitle.Text = "Age distribution";
+            // 
+            // roundedPanelGenderCard
+            // 
+            roundedPanelGenderCard.BackColor = Color.White;
+            roundedPanelGenderCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelGenderCard.Controls.Add(panelGenderChart);
+            roundedPanelGenderCard.CornerRadius = 14;
+            roundedPanelGenderCard.Dock = DockStyle.Fill;
+            roundedPanelGenderCard.Location = new Point(519, 6);
+            roundedPanelGenderCard.Margin = new Padding(6);
+            roundedPanelGenderCard.Name = "roundedPanelGenderCard";
+            roundedPanelGenderCard.Padding = new Padding(10);
+            roundedPanelGenderCard.Size = new Size(502, 268);
+            roundedPanelGenderCard.TabIndex = 1;
             // 
             // panelGenderChart
             // 
             panelGenderChart.BackColor = Color.White;
             panelGenderChart.Controls.Add(labelGenderChartTitle);
             panelGenderChart.Dock = DockStyle.Fill;
-            panelGenderChart.Location = new Point(558, 10);
-            panelGenderChart.Margin = new Padding(10);
+            panelGenderChart.Location = new Point(10, 10);
             panelGenderChart.Name = "panelGenderChart";
-            panelGenderChart.Size = new Size(508, 280);
-            panelGenderChart.TabIndex = 1;
+            panelGenderChart.Size = new Size(482, 248);
+            panelGenderChart.TabIndex = 0;
             panelGenderChart.Paint += panelGenderChart_Paint;
             panelGenderChart.Resize += panelGenderChart_Resize;
             // 
             // labelGenderChartTitle
             // 
             labelGenderChartTitle.AutoSize = true;
-            labelGenderChartTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelGenderChartTitle.Location = new Point(15, 15);
+            labelGenderChartTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelGenderChartTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelGenderChartTitle.Location = new Point(6, 4);
             labelGenderChartTitle.Name = "labelGenderChartTitle";
-            labelGenderChartTitle.Size = new Size(75, 23);
+            labelGenderChartTitle.Size = new Size(188, 25);
             labelGenderChartTitle.TabIndex = 0;
-            labelGenderChartTitle.Text = "Genders";
+            labelGenderChartTitle.Text = "Gender distribution";
+            // 
+            // roundedPanelLocationCard
+            // 
+            roundedPanelLocationCard.BackColor = Color.White;
+            roundedPanelLocationCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelLocationCard.Controls.Add(panelLocationChart);
+            roundedPanelLocationCard.CornerRadius = 14;
+            roundedPanelLocationCard.Dock = DockStyle.Fill;
+            roundedPanelLocationCard.Location = new Point(6, 286);
+            roundedPanelLocationCard.Margin = new Padding(6);
+            roundedPanelLocationCard.Name = "roundedPanelLocationCard";
+            roundedPanelLocationCard.Padding = new Padding(10);
+            roundedPanelLocationCard.Size = new Size(501, 268);
+            roundedPanelLocationCard.TabIndex = 2;
             // 
             // panelLocationChart
             // 
             panelLocationChart.BackColor = Color.White;
             panelLocationChart.Controls.Add(labelLocationChartTitle);
             panelLocationChart.Dock = DockStyle.Fill;
-            panelLocationChart.Location = new Point(30, 310);
-            panelLocationChart.Margin = new Padding(10);
+            panelLocationChart.Location = new Point(10, 10);
             panelLocationChart.Name = "panelLocationChart";
-            panelLocationChart.Size = new Size(508, 280);
-            panelLocationChart.TabIndex = 2;
+            panelLocationChart.Size = new Size(481, 248);
+            panelLocationChart.TabIndex = 0;
             panelLocationChart.Paint += panelLocationChart_Paint;
             panelLocationChart.Resize += panelLocationChart_Resize;
             // 
             // labelLocationChartTitle
             // 
             labelLocationChartTitle.AutoSize = true;
-            labelLocationChartTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelLocationChartTitle.Location = new Point(15, 15);
+            labelLocationChartTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelLocationChartTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelLocationChartTitle.Location = new Point(6, 4);
             labelLocationChartTitle.Name = "labelLocationChartTitle";
-            labelLocationChartTitle.Size = new Size(134, 23);
+            labelLocationChartTitle.Size = new Size(146, 25);
             labelLocationChartTitle.TabIndex = 0;
-            labelLocationChartTitle.Text = "Top 5 Locations";
+            labelLocationChartTitle.Text = "Top 5 locations";
+            // 
+            // roundedPanelMessagesCard
+            // 
+            roundedPanelMessagesCard.BackColor = Color.White;
+            roundedPanelMessagesCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelMessagesCard.Controls.Add(panelMessagesChart);
+            roundedPanelMessagesCard.CornerRadius = 14;
+            roundedPanelMessagesCard.Dock = DockStyle.Fill;
+            roundedPanelMessagesCard.Location = new Point(519, 286);
+            roundedPanelMessagesCard.Margin = new Padding(6);
+            roundedPanelMessagesCard.Name = "roundedPanelMessagesCard";
+            roundedPanelMessagesCard.Padding = new Padding(10);
+            roundedPanelMessagesCard.Size = new Size(502, 268);
+            roundedPanelMessagesCard.TabIndex = 3;
             // 
             // panelMessagesChart
             // 
             panelMessagesChart.BackColor = Color.White;
+            panelMessagesChart.Controls.Add(labelMessagesChartSubtitle);
             panelMessagesChart.Controls.Add(labelMessagesChartTitle);
             panelMessagesChart.Dock = DockStyle.Fill;
-            panelMessagesChart.Location = new Point(558, 310);
-            panelMessagesChart.Margin = new Padding(10);
+            panelMessagesChart.Location = new Point(10, 10);
             panelMessagesChart.Name = "panelMessagesChart";
-            panelMessagesChart.Size = new Size(508, 280);
-            panelMessagesChart.TabIndex = 3;
+            panelMessagesChart.Size = new Size(482, 248);
+            panelMessagesChart.TabIndex = 0;
             panelMessagesChart.Paint += panelMessagesChart_Paint;
             panelMessagesChart.Resize += panelMessagesChart_Resize;
+            // 
+            // labelMessagesChartSubtitle
+            // 
+            labelMessagesChartSubtitle.AutoSize = true;
+            labelMessagesChartSubtitle.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelMessagesChartSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelMessagesChartSubtitle.Location = new Point(8, 32);
+            labelMessagesChartSubtitle.Name = "labelMessagesChartSubtitle";
+            labelMessagesChartSubtitle.Size = new Size(207, 19);
+            labelMessagesChartSubtitle.TabIndex = 1;
+            labelMessagesChartSubtitle.Text = "Messages sent in the last 7 days";
             // 
             // labelMessagesChartTitle
             // 
             labelMessagesChartTitle.AutoSize = true;
-            labelMessagesChartTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelMessagesChartTitle.Location = new Point(15, 15);
+            labelMessagesChartTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMessagesChartTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelMessagesChartTitle.Location = new Point(6, 4);
             labelMessagesChartTitle.Name = "labelMessagesChartTitle";
-            labelMessagesChartTitle.Size = new Size(225, 23);
+            labelMessagesChartTitle.Size = new Size(175, 25);
             labelMessagesChartTitle.TabIndex = 0;
-            labelMessagesChartTitle.Text = "Messages in the last 7 days";
+            labelMessagesChartTitle.Text = "Messaging activity";
             // 
-            // panelBottomWaves
+            // labelAnalytics
             // 
-            panelBottomWaves.BackColor = Color.Transparent;
-            panelBottomWaves.BackgroundImage = Properties.Resources.admin_bottom_waves;
-            panelBottomWaves.BackgroundImageLayout = ImageLayout.Stretch;
-            panelBottomWaves.Dock = DockStyle.Top;
-            panelBottomWaves.Location = new Point(0, 940);
-            panelBottomWaves.Name = "panelBottomWaves";
-            panelBottomWaves.Size = new Size(1096, 110);
-            panelBottomWaves.TabIndex = 3;
+            labelAnalytics.Dock = DockStyle.Top;
+            labelAnalytics.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAnalytics.ForeColor = Color.FromArgb(40, 30, 35);
+            labelAnalytics.Location = new Point(26, 242);
+            labelAnalytics.Name = "labelAnalytics";
+            labelAnalytics.Padding = new Padding(2, 0, 0, 6);
+            labelAnalytics.Size = new Size(1027, 50);
+            labelAnalytics.TabIndex = 2;
+            labelAnalytics.Text = "Platform analytics";
+            labelAnalytics.TextAlign = ContentAlignment.BottomLeft;
+            // 
+            // tableLayoutPanelStatistics
+            // 
+            tableLayoutPanelStatistics.BackColor = Color.FromArgb(255, 248, 245);
+            tableLayoutPanelStatistics.ColumnCount = 4;
+            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tableLayoutPanelStatistics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tableLayoutPanelStatistics.Controls.Add(panelStatistics1, 0, 0);
+            tableLayoutPanelStatistics.Controls.Add(panelStatistics2, 1, 0);
+            tableLayoutPanelStatistics.Controls.Add(panelStatistics3, 2, 0);
+            tableLayoutPanelStatistics.Controls.Add(panelStatistics4, 3, 0);
+            tableLayoutPanelStatistics.Dock = DockStyle.Top;
+            tableLayoutPanelStatistics.Location = new Point(26, 106);
+            tableLayoutPanelStatistics.Name = "tableLayoutPanelStatistics";
+            tableLayoutPanelStatistics.RowCount = 1;
+            tableLayoutPanelStatistics.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanelStatistics.Size = new Size(1027, 136);
+            tableLayoutPanelStatistics.TabIndex = 1;
+            // 
+            // panelStatistics1
+            // 
+            panelStatistics1.BackColor = Color.White;
+            panelStatistics1.BorderColor = Color.FromArgb(232, 205, 213);
+            panelStatistics1.Controls.Add(labelUsersSubtitle);
+            panelStatistics1.Controls.Add(labelUsersTitle);
+            panelStatistics1.Controls.Add(labelTotalUsers);
+            panelStatistics1.Controls.Add(roundedPanelUsersIcon);
+            panelStatistics1.CornerRadius = 14;
+            panelStatistics1.Dock = DockStyle.Fill;
+            panelStatistics1.Location = new Point(6, 6);
+            panelStatistics1.Margin = new Padding(6);
+            panelStatistics1.Name = "panelStatistics1";
+            panelStatistics1.Size = new Size(244, 124);
+            panelStatistics1.TabIndex = 0;
+            // 
+            // labelUsersSubtitle
+            // 
+            labelUsersSubtitle.AutoSize = true;
+            labelUsersSubtitle.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelUsersSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelUsersSubtitle.Location = new Point(16, 90);
+            labelUsersSubtitle.Name = "labelUsersSubtitle";
+            labelUsersSubtitle.Size = new Size(131, 19);
+            labelUsersSubtitle.TabIndex = 3;
+            labelUsersSubtitle.Text = "Registered accounts";
+            // 
+            // labelUsersTitle
+            // 
+            labelUsersTitle.AutoSize = true;
+            labelUsersTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelUsersTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelUsersTitle.Location = new Point(15, 64);
+            labelUsersTitle.Name = "labelUsersTitle";
+            labelUsersTitle.Size = new Size(94, 23);
+            labelUsersTitle.TabIndex = 2;
+            labelUsersTitle.Text = "Total users";
+            // 
+            // labelTotalUsers
+            // 
+            labelTotalUsers.AutoSize = true;
+            labelTotalUsers.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTotalUsers.ForeColor = Color.FromArgb(139, 30, 63);
+            labelTotalUsers.Location = new Point(64, 10);
+            labelTotalUsers.Name = "labelTotalUsers";
+            labelTotalUsers.Size = new Size(39, 45);
+            labelTotalUsers.TabIndex = 1;
+            labelTotalUsers.Text = "0";
+            // 
+            // roundedPanelUsersIcon
+            // 
+            roundedPanelUsersIcon.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelUsersIcon.Controls.Add(labelUsersIcon);
+            roundedPanelUsersIcon.CornerRadius = 10;
+            roundedPanelUsersIcon.Location = new Point(16, 16);
+            roundedPanelUsersIcon.Name = "roundedPanelUsersIcon";
+            roundedPanelUsersIcon.Size = new Size(40, 40);
+            roundedPanelUsersIcon.TabIndex = 0;
+            // 
+            // labelUsersIcon
+            // 
+            labelUsersIcon.BackColor = Color.FromArgb(250, 228, 234);
+            labelUsersIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelUsersIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelUsersIcon.Location = new Point(7, 7);
+            labelUsersIcon.Name = "labelUsersIcon";
+            labelUsersIcon.Size = new Size(26, 26);
+            labelUsersIcon.TabIndex = 0;
+            labelUsersIcon.Text = "";
+            labelUsersIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelStatistics2
+            // 
+            panelStatistics2.BackColor = Color.White;
+            panelStatistics2.BorderColor = Color.FromArgb(232, 205, 213);
+            panelStatistics2.Controls.Add(labelMatchesSubtitle);
+            panelStatistics2.Controls.Add(labelMatchesTitle);
+            panelStatistics2.Controls.Add(labelTotalMatches);
+            panelStatistics2.Controls.Add(roundedPanelMatchesIcon);
+            panelStatistics2.CornerRadius = 14;
+            panelStatistics2.Dock = DockStyle.Fill;
+            panelStatistics2.Location = new Point(262, 6);
+            panelStatistics2.Margin = new Padding(6);
+            panelStatistics2.Name = "panelStatistics2";
+            panelStatistics2.Size = new Size(244, 124);
+            panelStatistics2.TabIndex = 1;
+            // 
+            // labelMatchesSubtitle
+            // 
+            labelMatchesSubtitle.AutoSize = true;
+            labelMatchesSubtitle.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelMatchesSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelMatchesSubtitle.Location = new Point(16, 90);
+            labelMatchesSubtitle.Name = "labelMatchesSubtitle";
+            labelMatchesSubtitle.Size = new Size(125, 19);
+            labelMatchesSubtitle.TabIndex = 3;
+            labelMatchesSubtitle.Text = "Successful matches";
+            // 
+            // labelMatchesTitle
+            // 
+            labelMatchesTitle.AutoSize = true;
+            labelMatchesTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMatchesTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelMatchesTitle.Location = new Point(15, 64);
+            labelMatchesTitle.Name = "labelMatchesTitle";
+            labelMatchesTitle.Size = new Size(120, 23);
+            labelMatchesTitle.TabIndex = 2;
+            labelMatchesTitle.Text = "Total matches";
+            // 
+            // labelTotalMatches
+            // 
+            labelTotalMatches.AutoSize = true;
+            labelTotalMatches.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTotalMatches.ForeColor = Color.FromArgb(139, 30, 63);
+            labelTotalMatches.Location = new Point(64, 10);
+            labelTotalMatches.Name = "labelTotalMatches";
+            labelTotalMatches.Size = new Size(39, 45);
+            labelTotalMatches.TabIndex = 1;
+            labelTotalMatches.Text = "0";
+            // 
+            // roundedPanelMatchesIcon
+            // 
+            roundedPanelMatchesIcon.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelMatchesIcon.Controls.Add(labelMatchesIcon);
+            roundedPanelMatchesIcon.CornerRadius = 10;
+            roundedPanelMatchesIcon.Location = new Point(16, 16);
+            roundedPanelMatchesIcon.Name = "roundedPanelMatchesIcon";
+            roundedPanelMatchesIcon.Size = new Size(40, 40);
+            roundedPanelMatchesIcon.TabIndex = 0;
+            // 
+            // labelMatchesIcon
+            // 
+            labelMatchesIcon.BackColor = Color.FromArgb(250, 228, 234);
+            labelMatchesIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelMatchesIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelMatchesIcon.Location = new Point(7, 7);
+            labelMatchesIcon.Name = "labelMatchesIcon";
+            labelMatchesIcon.Size = new Size(26, 26);
+            labelMatchesIcon.TabIndex = 0;
+            labelMatchesIcon.Text = "";
+            labelMatchesIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelStatistics3
+            // 
+            panelStatistics3.BackColor = Color.White;
+            panelStatistics3.BorderColor = Color.FromArgb(232, 205, 213);
+            panelStatistics3.Controls.Add(labelTreeSubtitle);
+            panelStatistics3.Controls.Add(labelTreeTitle);
+            panelStatistics3.Controls.Add(labelTreeHeight);
+            panelStatistics3.Controls.Add(roundedPanelTreeIcon);
+            panelStatistics3.CornerRadius = 14;
+            panelStatistics3.Dock = DockStyle.Fill;
+            panelStatistics3.Location = new Point(518, 6);
+            panelStatistics3.Margin = new Padding(6);
+            panelStatistics3.Name = "panelStatistics3";
+            panelStatistics3.Size = new Size(244, 124);
+            panelStatistics3.TabIndex = 2;
+            // 
+            // labelTreeSubtitle
+            // 
+            labelTreeSubtitle.AutoSize = true;
+            labelTreeSubtitle.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelTreeSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelTreeSubtitle.Location = new Point(16, 90);
+            labelTreeSubtitle.Name = "labelTreeSubtitle";
+            labelTreeSubtitle.Size = new Size(97, 19);
+            labelTreeSubtitle.TabIndex = 3;
+            labelTreeSubtitle.Text = "Data structure";
+            // 
+            // labelTreeTitle
+            // 
+            labelTreeTitle.AutoSize = true;
+            labelTreeTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTreeTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelTreeTitle.Location = new Point(15, 64);
+            labelTreeTitle.Name = "labelTreeTitle";
+            labelTreeTitle.Size = new Size(157, 23);
+            labelTreeTitle.TabIndex = 2;
+            labelTreeTitle.Text = "Profile tree height";
+            // 
+            // labelTreeHeight
+            // 
+            labelTreeHeight.AutoSize = true;
+            labelTreeHeight.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTreeHeight.ForeColor = Color.FromArgb(139, 30, 63);
+            labelTreeHeight.Location = new Point(64, 10);
+            labelTreeHeight.Name = "labelTreeHeight";
+            labelTreeHeight.Size = new Size(39, 45);
+            labelTreeHeight.TabIndex = 1;
+            labelTreeHeight.Text = "0";
+            // 
+            // roundedPanelTreeIcon
+            // 
+            roundedPanelTreeIcon.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelTreeIcon.Controls.Add(labelTreeIcon);
+            roundedPanelTreeIcon.CornerRadius = 10;
+            roundedPanelTreeIcon.Location = new Point(16, 16);
+            roundedPanelTreeIcon.Name = "roundedPanelTreeIcon";
+            roundedPanelTreeIcon.Size = new Size(40, 40);
+            roundedPanelTreeIcon.TabIndex = 0;
+            // 
+            // labelTreeIcon
+            // 
+            labelTreeIcon.BackColor = Color.FromArgb(250, 228, 234);
+            labelTreeIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelTreeIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelTreeIcon.Location = new Point(7, 7);
+            labelTreeIcon.Name = "labelTreeIcon";
+            labelTreeIcon.Size = new Size(26, 26);
+            labelTreeIcon.TabIndex = 0;
+            labelTreeIcon.Text = "";
+            labelTreeIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelStatistics4
+            // 
+            panelStatistics4.BackColor = Color.White;
+            panelStatistics4.BorderColor = Color.FromArgb(232, 205, 213);
+            panelStatistics4.Controls.Add(labelSearchSubtitle);
+            panelStatistics4.Controls.Add(labelSearchTitle);
+            panelStatistics4.Controls.Add(labelLastSearch);
+            panelStatistics4.Controls.Add(roundedPanelSearchIcon);
+            panelStatistics4.CornerRadius = 14;
+            panelStatistics4.Dock = DockStyle.Fill;
+            panelStatistics4.Location = new Point(774, 6);
+            panelStatistics4.Margin = new Padding(6);
+            panelStatistics4.Name = "panelStatistics4";
+            panelStatistics4.Size = new Size(247, 124);
+            panelStatistics4.TabIndex = 3;
+            // 
+            // labelSearchSubtitle
+            // 
+            labelSearchSubtitle.AutoSize = true;
+            labelSearchSubtitle.Font = new Font("Segoe UI", 8.4F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelSearchSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelSearchSubtitle.Location = new Point(16, 90);
+            labelSearchSubtitle.Name = "labelSearchSubtitle";
+            labelSearchSubtitle.Size = new Size(130, 19);
+            labelSearchSubtitle.TabIndex = 3;
+            labelSearchSubtitle.Text = "Search performance";
+            // 
+            // labelSearchTitle
+            // 
+            labelSearchTitle.AutoSize = true;
+            labelSearchTitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelSearchTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelSearchTitle.Location = new Point(15, 64);
+            labelSearchTitle.Name = "labelSearchTitle";
+            labelSearchTitle.Size = new Size(139, 23);
+            labelSearchTitle.TabIndex = 2;
+            labelSearchTitle.Text = "Last search time";
+            // 
+            // labelLastSearch
+            // 
+            labelLastSearch.AutoSize = true;
+            labelLastSearch.Font = new Font("Segoe UI", 19.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelLastSearch.ForeColor = Color.FromArgb(139, 30, 63);
+            labelLastSearch.Location = new Point(64, 10);
+            labelLastSearch.Name = "labelLastSearch";
+            labelLastSearch.Size = new Size(39, 45);
+            labelLastSearch.TabIndex = 1;
+            labelLastSearch.Text = "0";
+            // 
+            // roundedPanelSearchIcon
+            // 
+            roundedPanelSearchIcon.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelSearchIcon.Controls.Add(labelSearchIcon);
+            roundedPanelSearchIcon.CornerRadius = 10;
+            roundedPanelSearchIcon.Location = new Point(16, 16);
+            roundedPanelSearchIcon.Name = "roundedPanelSearchIcon";
+            roundedPanelSearchIcon.Size = new Size(40, 40);
+            roundedPanelSearchIcon.TabIndex = 0;
+            // 
+            // labelSearchIcon
+            // 
+            labelSearchIcon.BackColor = Color.FromArgb(250, 228, 234);
+            labelSearchIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelSearchIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelSearchIcon.Location = new Point(7, 7);
+            labelSearchIcon.Name = "labelSearchIcon";
+            labelSearchIcon.Size = new Size(26, 26);
+            labelSearchIcon.TabIndex = 0;
+            labelSearchIcon.Text = "";
+            labelSearchIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelPageHeader
+            // 
+            panelPageHeader.Controls.Add(labelAdminTitle);
+            panelPageHeader.Dock = DockStyle.Top;
+            panelPageHeader.Location = new Point(26, 20);
+            panelPageHeader.Name = "panelPageHeader";
+            panelPageHeader.Size = new Size(1027, 86);
+            panelPageHeader.TabIndex = 0;
+            // 
+            // labelAdminTitle
+            // 
+            labelAdminTitle.AutoSize = true;
+            labelAdminTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAdminTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelAdminTitle.Location = new Point(0, 0);
+            labelAdminTitle.Name = "labelAdminTitle";
+            labelAdminTitle.Size = new Size(381, 50);
+            labelAdminTitle.TabIndex = 0;
+            labelAdminTitle.Text = "Dashboard overview";
             // 
             // AdminDashboardForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            AutoScroll = true;
-            BackColor = Color.Beige;
-            ClientSize = new Size(1117, 1048);
-            Controls.Add(panelBottomWaves);
-            Controls.Add(tableLayoutPanelCharts);
-            Controls.Add(tableLayoutPanelStatistics);
-            Controls.Add(panelAdminDashboardWaves);
-            MinimumSize = new Size(1135, 758);
+            BackColor = Color.FromArgb(255, 248, 245);
+            ClientSize = new Size(1360, 820);
+            Controls.Add(panelMain);
+            Controls.Add(panelSidebar);
+            MinimumSize = new Size(1280, 780);
             Name = "AdminDashboardForm";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "AdminDashboardForm - DateConnect";
+            Text = "Admin Dashboard - DateConnect";
             Resize += AdminDashboardForm_Resize;
-            panelAdminDashboardWaves.ResumeLayout(false);
-            panelAdminDashboardWaves.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxAdminDashboard2).EndInit();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxAdminDashboard1).EndInit();
+            panelSidebar.ResumeLayout(false);
+            panelSidebar.PerformLayout();
+            roundedPanelAvatar.ResumeLayout(false);
+            panelMain.ResumeLayout(false);
+            tableLayoutPanelCharts.ResumeLayout(false);
+            roundedPanelAgeCard.ResumeLayout(false);
+            panelAgeChart.ResumeLayout(false);
+            panelAgeChart.PerformLayout();
+            roundedPanelGenderCard.ResumeLayout(false);
+            panelGenderChart.ResumeLayout(false);
+            panelGenderChart.PerformLayout();
+            roundedPanelLocationCard.ResumeLayout(false);
+            panelLocationChart.ResumeLayout(false);
+            panelLocationChart.PerformLayout();
+            roundedPanelMessagesCard.ResumeLayout(false);
+            panelMessagesChart.ResumeLayout(false);
+            panelMessagesChart.PerformLayout();
             tableLayoutPanelStatistics.ResumeLayout(false);
             panelStatistics1.ResumeLayout(false);
             panelStatistics1.PerformLayout();
-            panelStatistics4.ResumeLayout(false);
-            panelStatistics4.PerformLayout();
+            roundedPanelUsersIcon.ResumeLayout(false);
             panelStatistics2.ResumeLayout(false);
             panelStatistics2.PerformLayout();
+            roundedPanelMatchesIcon.ResumeLayout(false);
             panelStatistics3.ResumeLayout(false);
             panelStatistics3.PerformLayout();
-            tableLayoutPanelCharts.ResumeLayout(false);
-            panelAgeChart.ResumeLayout(false);
-            panelAgeChart.PerformLayout();
-            panelGenderChart.ResumeLayout(false);
-            panelGenderChart.PerformLayout();
-            panelLocationChart.ResumeLayout(false);
-            panelLocationChart.PerformLayout();
-            panelMessagesChart.ResumeLayout(false);
-            panelMessagesChart.PerformLayout();
+            roundedPanelTreeIcon.ResumeLayout(false);
+            panelStatistics4.ResumeLayout(false);
+            panelStatistics4.PerformLayout();
+            roundedPanelSearchIcon.ResumeLayout(false);
+            panelPageHeader.ResumeLayout(false);
+            panelPageHeader.PerformLayout();
             ResumeLayout(false);
         }
 
         #endregion
 
-        private Panel panelAdminDashboardWaves;
-        private Button buttonLogout;
+        private Panel panelSidebar;
+        private Label labelBrand;
+        private Panel panelSidebarLine;
+        private RoundedButton buttonDashboard;
+        private RoundedButton buttonUserManagement;
+        private RoundedButton buttonActivityLog;
+        private Panel panelSidebarBottomLine;
+        private RoundedPanel roundedPanelAvatar;
+        private Label labelAvatarLetter;
+        private Label labelAdminName;
+        private Label labelAdminRole;
+        private RoundedButton buttonLogout;
+        private Panel panelMain;
+        private Panel panelPageHeader;
         private Label labelAdminTitle;
-        private Button buttonManageUsers;
         private TableLayoutPanel tableLayoutPanelStatistics;
-        private Panel panelStatistics1;
-        private Panel panelStatistics2;
-        private Panel panelStatistics3;
-        private Panel panelStatistics4;
-        private Panel panelMintStrip1;
-        private Panel panelMintStrip2;
-        private Panel panelPeachStrip2;
-        private Panel panelPeachStrip1;
-        private Label labelUsersTitle;
+        private RoundedPanel panelStatistics1;
+        private RoundedPanel roundedPanelUsersIcon;
+        private Label labelUsersIcon;
         private Label labelTotalUsers;
-        private Label labelMatchesTitle;
+        private Label labelUsersTitle;
+        private Label labelUsersSubtitle;
+        private RoundedPanel panelStatistics2;
+        private RoundedPanel roundedPanelMatchesIcon;
+        private Label labelMatchesIcon;
         private Label labelTotalMatches;
+        private Label labelMatchesTitle;
+        private Label labelMatchesSubtitle;
+        private RoundedPanel panelStatistics3;
+        private RoundedPanel roundedPanelTreeIcon;
+        private Label labelTreeIcon;
         private Label labelTreeHeight;
         private Label labelTreeTitle;
+        private Label labelTreeSubtitle;
+        private RoundedPanel panelStatistics4;
+        private RoundedPanel roundedPanelSearchIcon;
+        private Label labelSearchIcon;
         private Label labelLastSearch;
         private Label labelSearchTitle;
+        private Label labelSearchSubtitle;
+        private Label labelAnalytics;
         private TableLayoutPanel tableLayoutPanelCharts;
+        private RoundedPanel roundedPanelAgeCard;
         private Panel panelAgeChart;
         private Label labelAgeChartTitle;
+        private RoundedPanel roundedPanelGenderCard;
         private Panel panelGenderChart;
         private Label labelGenderChartTitle;
+        private RoundedPanel roundedPanelLocationCard;
         private Panel panelLocationChart;
         private Label labelLocationChartTitle;
+        private RoundedPanel roundedPanelMessagesCard;
         private Panel panelMessagesChart;
         private Label labelMessagesChartTitle;
-        private PictureBox pictureBoxAdminDashboard2;
-        private PictureBox pictureBoxAdminDashboard1;
-        private Panel panelBottomWaves;
+        private Label labelMessagesChartSubtitle;
     }
 }

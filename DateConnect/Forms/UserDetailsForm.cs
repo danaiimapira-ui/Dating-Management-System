@@ -13,6 +13,8 @@ namespace DateConnect
     {
         private int userID = 0;
         private int[] messageDayCounts = new int[7];
+        private List<Image> allPhotos = new List<Image>();
+        private const int PhotosToShow = 3;
 
         public UserDetailsForm(int profileID)
         {
@@ -92,29 +94,95 @@ namespace DateConnect
             }
         }
 
-        private void AddDetail(string title, string value)
+        private void AddDetail(string icon, string title, string value)
         {
+            Panel rowPanel = new Panel();
+            rowPanel.Size = new Size(flowLayoutPanelDetails.ClientSize.Width, 42);
+            rowPanel.Margin = new Padding(0);
+            rowPanel.BackColor = Color.White;
+
+            Label iconLabel = new Label();
+            iconLabel.Text = icon;
+            iconLabel.Font = new Font("Segoe MDL2 Assets", 12F);
+            iconLabel.ForeColor = Color.FromArgb(139, 30, 63);
+            iconLabel.Location = new Point(2, 10);
+            iconLabel.Size = new Size(26, 22);
+
             Label titleLabel = new Label();
             titleLabel.Text = title;
-            titleLabel.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold);
+            titleLabel.Font = new Font("Segoe UI", 9.6F, FontStyle.Bold);
+            titleLabel.ForeColor = Color.FromArgb(40, 30, 35);
             titleLabel.AutoSize = true;
-            titleLabel.Margin = new Padding(0, 20, 0, 0);
+            titleLabel.Location = new Point(34, 11);
 
             Label valueLabel = new Label();
             valueLabel.Text = value;
-            valueLabel.Font = new Font("Segoe UI Semibold", 10.2F);
-            valueLabel.ForeColor = Color.FromArgb(80, 80, 80);
-            valueLabel.AutoSize = true;
-            valueLabel.Margin = new Padding(0, 5, 0, 0);
+            valueLabel.Font = new Font("Segoe UI", 9.6F);
+            valueLabel.ForeColor = Color.FromArgb(70, 55, 62);
+            valueLabel.AutoEllipsis = true;
+            valueLabel.Location = new Point(176, 11);
+            valueLabel.Size = new Size(Math.Max(40, rowPanel.Width - 176), 22);
+            valueLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            flowLayoutPanelDetails.Controls.Add(titleLabel);
-            flowLayoutPanelDetails.Controls.Add(valueLabel);
+            Panel linePanel = new Panel();
+            linePanel.Height = 1;
+            linePanel.Dock = DockStyle.Bottom;
+            linePanel.BackColor = Color.FromArgb(240, 225, 230);
+
+            rowPanel.Controls.Add(iconLabel);
+            rowPanel.Controls.Add(titleLabel);
+            rowPanel.Controls.Add(valueLabel);
+            rowPanel.Controls.Add(linePanel);
+
+            flowLayoutPanelDetails.Controls.Add(rowPanel);
+        }
+
+        private void flowLayoutPanelDetails_Resize(object? sender, EventArgs e)
+        {
+            foreach (Control rowPanel in flowLayoutPanelDetails.Controls)
+            {
+                rowPanel.Width = flowLayoutPanelDetails.ClientSize.Width;
+            }
+        }
+
+        private void ShowInterests(string interests)
+        {
+            flowLayoutPanelInterests.Controls.Clear();
+
+            foreach (string interest in interests.Split(','))
+            {
+                string trimmed = interest.Trim();
+
+                if (trimmed != "")
+                {
+                    RoundedLabel chip = new RoundedLabel();
+                    chip.Text = trimmed;
+                    chip.AutoSize = true;
+                    chip.CornerRadius = 14;
+                    chip.Padding = new Padding(14, 6, 14, 6);
+                    chip.Margin = new Padding(0, 0, 8, 8);
+                    chip.Font = new Font("Segoe UI", 9.6F);
+                    chip.BackColor = Color.FromArgb(250, 228, 234);
+                    chip.ForeColor = Color.FromArgb(139, 30, 63);
+                    flowLayoutPanelInterests.Controls.Add(chip);
+                }
+            }
+
+            if (flowLayoutPanelInterests.Controls.Count == 0)
+            {
+                Label noInterestsLabel = new Label();
+                noInterestsLabel.Text = "No interests added yet.";
+                noInterestsLabel.AutoSize = true;
+                noInterestsLabel.Font = new Font("Segoe UI", 9.6F);
+                noInterestsLabel.ForeColor = Color.FromArgb(130, 100, 112);
+                flowLayoutPanelInterests.Controls.Add(noInterestsLabel);
+            }
         }
 
         private void LoadPhotos()
         {
             flowLayoutPanelPhotos.Controls.Clear();
-            int photoCount = 0;
+            allPhotos.Clear();
 
             try
             {
@@ -150,13 +218,73 @@ namespace DateConnect
                 MessageBox.Show("Could not load photos: " + ex.Message);
             }
 
-            if (photoCount == 0)
+            if (allPhotos.Count == 0)
             {
                 Label noPhotosLabel = new Label();
                 noPhotosLabel.Text = "No photos yet.";
                 noPhotosLabel.AutoSize = true;
-                noPhotosLabel.ForeColor = Color.DimGray;
+                noPhotosLabel.Font = new Font("Segoe UI", 9.6F);
+                noPhotosLabel.ForeColor = Color.FromArgb(130, 100, 112);
                 flowLayoutPanelPhotos.Controls.Add(noPhotosLabel);
+                return;
+            }
+
+            for (int index = 0; index < allPhotos.Count && index < PhotosToShow; index++)
+            {
+                RoundedPanel photoPanel = new RoundedPanel();
+                photoPanel.Size = new Size(124, 96);
+                photoPanel.CornerRadius = 10;
+                photoPanel.BackColor = Color.FromArgb(250, 228, 234);
+                photoPanel.BackgroundImage = allPhotos[index];
+                photoPanel.Margin = new Padding(0, 0, 12, 0);
+                photoPanel.Cursor = Cursors.Hand;
+                photoPanel.Click += photo_Click;
+                flowLayoutPanelPhotos.Controls.Add(photoPanel);
+            }
+
+            int hiddenCount = allPhotos.Count - PhotosToShow;
+
+            if (hiddenCount > 0)
+            {
+                RoundedPanel moreTile = new RoundedPanel();
+                moreTile.Size = new Size(124, 96);
+                moreTile.CornerRadius = 10;
+                moreTile.BackColor = Color.FromArgb(250, 228, 234);
+                moreTile.Margin = new Padding(0);
+                moreTile.Cursor = Cursors.Hand;
+                moreTile.Click += morePhotos_Click;
+
+                Label moreLabel = new Label();
+                moreLabel.Text = "+" + hiddenCount + "\nmore";
+                moreLabel.Location = new Point(10, 10);
+                moreLabel.Size = new Size(104, 76);
+                moreLabel.BackColor = Color.FromArgb(250, 228, 234);
+                moreLabel.TextAlign = ContentAlignment.MiddleCenter;
+                moreLabel.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+                moreLabel.ForeColor = Color.FromArgb(139, 30, 63);
+                moreLabel.Cursor = Cursors.Hand;
+                moreLabel.Click += morePhotos_Click;
+
+                moreTile.Controls.Add(moreLabel);
+                flowLayoutPanelPhotos.Controls.Add(moreTile);
+            }
+        }
+
+        private void photo_Click(object? sender, EventArgs e)
+        {
+            RoundedPanel clickedPhoto = (RoundedPanel)sender!;
+
+            using (PhotoViewerForm photoViewerForm = new PhotoViewerForm(clickedPhoto.BackgroundImage!))
+            {
+                photoViewerForm.ShowDialog(TopLevelControl);
+            }
+        }
+
+        private void morePhotos_Click(object? sender, EventArgs e)
+        {
+            using (AllPhotosForm allPhotosForm = new AllPhotosForm(allPhotos))
+            {
+                allPhotosForm.ShowDialog(TopLevelControl);
             }
         }
 
@@ -225,10 +353,10 @@ namespace DateConnect
 
             using (Font numberFont = new Font("Segoe UI", 9F, FontStyle.Bold))
             using (Font nameFont = new Font("Segoe UI", 9F))
-            using (Pen axisPen = new Pen(Color.FromArgb(234, 219, 198), 2))
-            using (Brush barBrush = new SolidBrush(Color.FromArgb(255, 133, 166)))
-            using (Brush numberBrush = new SolidBrush(Color.FromArgb(196, 47, 102)))
-            using (Brush nameBrush = new SolidBrush(Color.FromArgb(122, 106, 94)))
+            using (Pen axisPen = new Pen(Color.FromArgb(236, 220, 226), 2))
+            using (Brush barBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (Brush numberBrush = new SolidBrush(Color.FromArgb(90, 60, 72)))
+            using (Brush nameBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
                 if (biggestCount == 0)
                 {

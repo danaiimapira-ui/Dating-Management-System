@@ -11,7 +11,6 @@ namespace DateConnect
 {
     public partial class RegisterForm : Form
     {
-        // Location search box (created in code, it takes the place of textBoxLocation)
         private ComboBox comboBoxLocation = new ComboBox();
 
         public RegisterForm(LoginForm loginForm)
@@ -21,7 +20,6 @@ namespace DateConnect
             this.KeyPreview = true;
             this.KeyDown += RegisterForm_KeyDown;
 
-            // Replace the old location text box with a search box: type a place, press Find, choose a result
             Control locationParent = textBoxLocation.Parent ?? this;
             comboBoxLocation.Location = textBoxLocation.Location;
             comboBoxLocation.Width = textBoxLocation.Width;
@@ -32,7 +30,14 @@ namespace DateConnect
             locationParent.Controls.Add(comboBoxLocation);
             LocationHelpers.Attach(comboBoxLocation, LocationHelpers.CreateService());
 
-            // When the user types in any field, hide the old error message
+            comboBoxLocation.FlatStyle = FlatStyle.Flat;
+            comboBoxLocation.BackColor = Color.White;
+            comboBoxLocation.Enter += InputField_Enter;
+            comboBoxLocation.Leave += InputField_Leave;
+            comboBoxLocation.BackColorChanged += InputField_BackColorChanged;
+
+            this.ActiveControl = textBoxName;
+
             textBoxName.TextChanged += RegisterField_Changed;
             textBoxUsername.TextChanged += RegisterField_Changed;
             textBoxPassword.TextChanged += RegisterField_Changed;
@@ -46,6 +51,9 @@ namespace DateConnect
         private LoginForm loginForm;
         private Color errorColour = Color.FromArgb(253, 226, 226);
         private bool isClearingForm = false;
+
+        private Color normalBorderColor = Color.FromArgb(223, 197, 204);
+        private Color focusBorderColor = Color.FromArgb(139, 30, 63);
 
         private void buttonRegister_Click(object sender, EventArgs e)
         {
@@ -239,85 +247,101 @@ namespace DateConnect
             this.Close();
         }
 
-        private void label1_Click(object sender, EventArgs e)
+        private void labelShowPassword_Click(object sender, EventArgs e)
         {
+            textBoxPassword.UseSystemPasswordChar = !textBoxPassword.UseSystemPasswordChar;
+            labelShowPassword.Invalidate();
         }
 
-        private void label2_Click(object sender, EventArgs e)
+        private void labelShowConfirmPassword_Click(object sender, EventArgs e)
         {
+            textBoxConfirmPassword.UseSystemPasswordChar = !textBoxConfirmPassword.UseSystemPasswordChar;
+            labelShowConfirmPassword.Invalidate();
         }
 
-        private void label3_Click(object sender, EventArgs e)
+        private void labelShowPassword_Paint(object sender, PaintEventArgs e)
         {
-        }
-
-        private void label4_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void label5_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void label1_Click_1(object sender, EventArgs e)
-        {
-        }
-
-        private void checkBoxPassword_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxPassword.Checked)
+            if (textBoxPassword.UseSystemPasswordChar)
             {
-                textBoxPassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textBoxPassword.UseSystemPasswordChar = true;
+                DrawEyeLine(e.Graphics, labelShowPassword);
             }
         }
 
-        private void textBoxConfirmPassword_TextChanged(object sender, EventArgs e)
+        private void labelShowConfirmPassword_Paint(object sender, PaintEventArgs e)
         {
-
-        }
-
-        private void checkBoxConfirmPassword_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxConfirmPassword.Checked)
+            if (textBoxConfirmPassword.UseSystemPasswordChar)
             {
-                textBoxConfirmPassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textBoxConfirmPassword.UseSystemPasswordChar = true;
+                DrawEyeLine(e.Graphics, labelShowConfirmPassword);
             }
         }
 
-        private void comboBoxGender_SelectedIndexChanged(object sender, EventArgs e)
+        private void DrawEyeLine(Graphics graphics, Label eyeLabel)
         {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
+            using (Pen linePen = new Pen(eyeLabel.ForeColor, 2))
+            {
+                graphics.DrawLine(linePen, 7, 6, eyeLabel.Width - 7, eyeLabel.Height - 6);
+            }
         }
 
-        private void RegisterTitle_Click(object sender, EventArgs e)
+        private void comboBoxGender_SelectedIndexChanged(object? sender, EventArgs e)
         {
-
+            labelGenderPlaceholder.Visible = comboBoxGender.SelectedIndex == -1;
         }
 
-        private void textBoxName_TextChanged(object sender, EventArgs e)
+        private void labelGenderPlaceholder_Click(object? sender, EventArgs e)
         {
-
+            comboBoxGender.Focus();
+            comboBoxGender.DroppedDown = true;
         }
 
-        private void labelSlogan_Click(object sender, EventArgs e)
+        private void InputBox_Click(object? sender, EventArgs e)
         {
-
+            if (sender is RoundedPanel box)
+            {
+                foreach (Control child in box.Controls)
+                {
+                    if ((child is TextBox || child is ComboBox) && child.Visible)
+                    {
+                        child.Focus();
+                        return;
+                    }
+                }
+            }
         }
 
-        private void RegisterForm_Load(object sender, EventArgs e)
+        private void InputField_Enter(object? sender, EventArgs e)
         {
-
+            if (sender is Control field && field.Parent is RoundedPanel box)
+            {
+                box.BorderColor = focusBorderColor;
+            }
         }
 
-        // Runs every time the user types in a field (real-time validation)
+        private void InputField_Leave(object? sender, EventArgs e)
+        {
+            if (sender is Control field && field.Parent is RoundedPanel box)
+            {
+                box.BorderColor = normalBorderColor;
+            }
+        }
+
+        private void InputField_BackColorChanged(object? sender, EventArgs e)
+        {
+            if (sender is Control field && field.Parent is RoundedPanel box)
+            {
+                box.BackColor = field.BackColor;
+
+                foreach (Control child in box.Controls)
+                {
+                    child.BackColor = field.BackColor;
+                }
+
+                box.Invalidate();
+            }
+        }
+
         private void RegisterField_Changed(object? sender, EventArgs e)
         {
             if (isClearingForm)
@@ -345,7 +369,6 @@ namespace DateConnect
                 labelMessage.Text = error;
             }
 
-            // If the password changes, check the confirm box again
             if (field == textBoxPassword && textBoxConfirmPassword.Text != "")
             {
                 if (GetFieldError(textBoxConfirmPassword) == "")
@@ -359,7 +382,6 @@ namespace DateConnect
             }
         }
 
-        // Returns "" if the field is correct, otherwise the same message as the Register button
         private string GetFieldError(Control field)
         {
             string text = field.Text.Trim();
@@ -421,8 +443,6 @@ namespace DateConnect
             return "";
         }
 
-        // Password rules (the same as in Change Password).
-        // Returns "" if valid, otherwise lists only what is still missing.
         private string GetPasswordError(string password)
         {
             List<string> missing = new List<string>();

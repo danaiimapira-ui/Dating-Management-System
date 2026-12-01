@@ -9,8 +9,10 @@ using DateConnect.Models;
 namespace DateConnect
 {
     public partial class LoginForm : Form
-    
     {
+        private Color normalBorderColor = Color.FromArgb(223, 197, 204);
+        private Color focusBorderColor = Color.FromArgb(139, 30, 63);
+
         public LoginForm()
         {
             InitializeComponent();
@@ -22,7 +24,8 @@ namespace DateConnect
         {
             textBoxUsername.Clear();
             textBoxPassword.Clear();
-            labelMessage.Text = "";
+            textBoxPassword.UseSystemPasswordChar = true;
+            labelShowPassword.Invalidate();
         }
 
         private void buttonLogin_Click(object sender, EventArgs e)
@@ -105,68 +108,76 @@ namespace DateConnect
 
         private void textBoxUsername_TextChanged(object sender, EventArgs e)
         {
-            // Hide the old error message when the user starts typing
             labelMessage.Text = "";
         }
 
         private void textBoxPassword_TextChanged(object sender, EventArgs e)
         {
-            // Hide the old error message when the user starts typing
             labelMessage.Text = "";
         }
 
-        private void labelRegisterPrompt_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void labelMessage_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void label2_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void label3_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void linkRegister_LinkClicked(
-            object sender, LinkLabelLinkClickedEventArgs e)
+        private void buttonRegister_Click(object sender, EventArgs e)
         {
             RegisterForm registerForm = new RegisterForm(this);
             registerForm.Show();
             this.Hide();
         }
 
-        private void checkBoxLoginPassword_CheckedChanged(object sender, EventArgs e)
+        private void labelShowPassword_Click(object sender, EventArgs e)
         {
-            if (checkBoxLoginPassword.Checked)
+            textBoxPassword.UseSystemPasswordChar = !textBoxPassword.UseSystemPasswordChar;
+            labelShowPassword.Invalidate();
+        }
+
+        private void labelShowPassword_Paint(object sender, PaintEventArgs e)
+        {
+            if (textBoxPassword.UseSystemPasswordChar)
             {
-                textBoxPassword.UseSystemPasswordChar = false;
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+                using (Pen linePen = new Pen(labelShowPassword.ForeColor, 2))
+                {
+                    e.Graphics.DrawLine(linePen, 7, 6, labelShowPassword.Width - 7, labelShowPassword.Height - 6);
+                }
             }
-            else
-            {
-                textBoxPassword.UseSystemPasswordChar = true;
-            }
         }
 
-        private void Subtitlelabel_Click(object sender, EventArgs e)
+        private void roundedPanelUsername_Click(object sender, EventArgs e)
+        {
+            textBoxUsername.Focus();
+        }
+
+        private void roundedPanelPassword_Click(object sender, EventArgs e)
+        {
+            textBoxPassword.Focus();
+        }
+
+        private void textBoxUsername_Enter(object sender, EventArgs e)
+        {
+            roundedPanelUsername.BorderColor = focusBorderColor;
+        }
+
+        private void textBoxUsername_Leave(object sender, EventArgs e)
+        {
+            roundedPanelUsername.BorderColor = normalBorderColor;
+        }
+
+        private void textBoxPassword_Enter(object sender, EventArgs e)
+        {
+            roundedPanelPassword.BorderColor = focusBorderColor;
+        }
+
+        private void textBoxPassword_Leave(object sender, EventArgs e)
+        {
+            roundedPanelPassword.BorderColor = normalBorderColor;
+        }
+
+        private void panelHeader_Paint(object sender, PaintEventArgs e)
         {
 
         }
 
-        private void LoginForm_Load(object sender, EventArgs e)
-        {
-
-        }
-
-        private void labelPassword_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void pictureBox1_Click(object sender, EventArgs e)
+        private void labelSubtitle_Click(object sender, EventArgs e)
         {
 
         }
