@@ -2,75 +2,87 @@
 using System.Drawing;
 using System.Windows.Forms;
 using System.Threading.Tasks;
-using Microsoft.Data.SqlClient;
+using System.Linq;
+using DateConnect.Data;
 using DateConnect.DataStructures;
 using DateConnect.Matching;
-
+using DateConnect.Models;
 
 namespace DateConnect
 {
     // Helper methods for working with locations and the location search box.
     public static class LocationHelpers
     {
-        public static DynamicArray<PlaceResult> LoadStoredPlaces()
+        public static DynamicArray<DateConnect.Matching.PlaceResult> LoadStoredPlaces()
         {
-            DynamicArray<PlaceResult> places = new DynamicArray<PlaceResult>();
+            DynamicArray<DateConnect.Matching.PlaceResult> places = new DynamicArray<DateConnect.Matching.PlaceResult>();
+
             try
             {
-                DatabaseManager databaseManager = new DatabaseManager(); 
-                using (SqlConnection connection = databaseManager.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-                    string query = "SELECT Name, District, Latitude, Longitude FROM Locations ORDER BY Name";
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    var storedLocations = databaseContext.Locations
+                        .OrderBy(location => location.Name)
+                        .ToList();
+
+                    foreach (Location location in storedLocations)
                     {
-                        while (reader.Read())
+                        DateConnect.Matching.PlaceResult storedPlace = new DateConnect.Matching.PlaceResult
                         {
-                            PlaceResult storedPlace = new PlaceResult();
-                            storedPlace.Name = reader.GetString(0);
-                            storedPlace.Region = reader.GetString(1);
-                            storedPlace.Latitude = Convert.ToDouble(reader.GetDecimal(2));
-                            storedPlace.Longitude = Convert.ToDouble(reader.GetDecimal(3));
-                            places.Add(storedPlace);
-                        }
+                            Name = location.Name,
+                            Region = location.District,
+                            Latitude = Convert.ToDouble(location.Latitude),
+                            Longitude = Convert.ToDouble(location.Longitude)
+                        };
+
+                        places.Add(storedPlace);
                     }
                 }
             }
             catch (Exception)
             {
             }
+
             return places;
         }
 
         // Gets the ID of a place in the database, creating it if it doesn't exist.
-        public static int GetOrCreateLocationId(SqlConnection connection, PlaceResult place, SqlTransaction? transaction = null)
+        public static int GetOrCreateLocationId(DateConnectDbContext databaseContext, DateConnect.Matching.PlaceResult place)
         {
-            if (place == null) throw new ArgumentNullException("place");
+            if (place == null)
+                throw new ArgumentNullException(nameof(place));
+
             string name = place.Name.Trim();
-            if (name.Length == 0 || name.Length > 100) throw new ArgumentException("Invalid place name.");
+
+            if (name.Length == 0 || name.Length > 100)
+                throw new ArgumentException("Invalid place name.");
+
             string district = place.Region.Trim();
-            if (district.Length == 0) district = "Unknown";
-            if (district.Length > 50) district = district.Substring(0, 50);
 
-            const string findOrInsertQuery =  
-                "DECLARE @id INT; " +
-                "SELECT @id = LocationID FROM Locations WHERE Name = @Name; " +
-                "IF @id IS NULL " +
-                "BEGIN " +
-                "  INSERT INTO Locations (Name, District, Latitude, Longitude) VALUES (@Name, @District, @Latitude, @Longitude); " +
-                "  SET @id = SCOPE_IDENTITY(); " +
-                "END " +
-                "SELECT @id;";
+            if (district.Length == 0)
+                district = "Unknown";
 
-            using (SqlCommand command = new SqlCommand(findOrInsertQuery, connection, transaction))
+            if (district.Length > 50)
+                district = district.Substring(0, 50);
+
+            Location? existingLocation = databaseContext.Locations
+                .FirstOrDefault(location => location.Name == name);
+
+            if (existingLocation != null)
+                return existingLocation.LocationID;
+
+            Location newLocation = new Location
             {
-                command.Parameters.AddWithValue("@Name", name);
-                command.Parameters.AddWithValue("@District", district);
-                command.Parameters.AddWithValue("@Latitude", (decimal)place.Latitude);
-                command.Parameters.AddWithValue("@Longitude", (decimal)place.Longitude);
-                return Convert.ToInt32(command.ExecuteScalar());
-            }
+                Name = name,
+                District = district,
+                Latitude = Convert.ToDecimal(place.Latitude),
+                Longitude = Convert.ToDecimal(place.Longitude)
+            };
+
+            databaseContext.Locations.Add(newLocation);
+            databaseContext.SaveChanges();
+
+            return newLocation.LocationID;
         }
 
         // Creates a new LocationService instance with the stored places loaded from the database.
@@ -183,13 +195,13 @@ namespace DateConnect
         }
 
         // Gets the selected PlaceResult from a ComboBox, returning null if none is selected or if the selected item is not a PlaceResult.
-        public static PlaceResult? GetSelected(ComboBox combo)
+        public static DateConnect.Matching.PlaceResult? GetSelected(ComboBox combo)
         {
-            return combo.SelectedItem as PlaceResult;
+            return combo.SelectedItem as DateConnect.Matching.PlaceResult;
         }
 
         // Sets the selected PlaceResult in a ComboBox, clearing the selection if the provided place is null.
-        public static void SetSaved(ComboBox combo, PlaceResult place)
+        public static void SetSaved(ComboBox combo, DateConnect.Matching.PlaceResult place)
         {
             combo.Items.Clear();
             combo.Items.Add(place);

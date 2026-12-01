@@ -1,15 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
 using DateConnect.Models;
 using DateConnect.DataStructures;
 using System.Diagnostics;
-using System.Drawing.Drawing2D;
+using System.Linq;
+using DateConnect.Data;
 
 namespace DateConnect
 {
@@ -73,40 +70,27 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
-                    string query = @"SELECT Profiles.ProfileID, Profiles.UserID, Profiles.Name,
-                                            Profiles.Age, Profiles.Gender, Profiles.Location,
-                                            UserAccounts.Username, UserAccounts.Email, UserAccounts.RegisteredAt,
-                                            UserAccounts.AccountStatus
-                                     FROM Profiles
-                                     JOIN UserAccounts ON Profiles.UserID = UserAccounts.UserID
-                                     WHERE UserAccounts.Role = 'User'
-                                     ORDER BY Profiles.ProfileID";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    {
-                        while (reader.Read())
+                    allProfiles = (
+                        from profile in databaseContext.Profiles
+                        join userAccount in databaseContext.UserAccounts
+                            on profile.UserID equals userAccount.UserID
+                        where userAccount.Role == "User"
+                        orderby profile.ProfileID
+                        select new DatingProfile
                         {
-                            DatingProfile profile = new DatingProfile();
-                            profile.ProfileID = (int)reader["ProfileID"];
-                            profile.UserID = (int)reader["UserID"];
-                            profile.Name = reader["Name"].ToString() ?? "";
-                            profile.Age = (int)reader["Age"];
-                            profile.Gender = reader["Gender"].ToString() ?? "";
-                            profile.Location = reader["Location"].ToString() ?? "";
-                            profile.Username = reader["Username"].ToString() ?? "";
-                            profile.Email = reader["Email"].ToString() ?? "";
-                            profile.RegisteredAt = (DateTime)reader["RegisteredAt"];
-                            profile.AccountStatus = reader["AccountStatus"].ToString() ?? "Active";
-
-                            allProfiles.Add(profile);
+                            ProfileID = profile.ProfileID,
+                            UserID = profile.UserID,
+                            Name = profile.Name,
+                            Age = profile.Age,
+                            Gender = profile.Gender,
+                            Location = profile.Location,
+                            Username = userAccount.Username,
+                            Email = userAccount.Email,
+                            RegisteredAt = userAccount.RegisteredAt
                         }
-                    }
+                    ).ToList();
                 }
 
                 InsertBalanced(allProfiles, 0, allProfiles.Count - 1);
@@ -254,65 +238,67 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                using (var transaction = databaseContext.Database.BeginTransaction())
                 {
-                    connection.Open();
-
-                    using (SqlTransaction transaction = connection.BeginTransaction())
+                    try
                     {
-                        try
+                        // Delete the user's messages
+                        var userMessages = databaseContext.Messages
+                            .Where(message => message.SenderID == profile.UserID ||
+                                              message.ReceiverID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.Messages.RemoveRange(userMessages);
+
+                        // Delete the user's profile photos
+                        var userPhotos = databaseContext.ProfilePhotos
+                            .Where(photo => photo.UserID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.ProfilePhotos.RemoveRange(userPhotos);
+
+                        // Delete matches involving the user's profile
+                        var userMatches = databaseContext.Matches
+                            .Where(match => match.Profile1ID == profile.ProfileID ||
+                                            match.Profile2ID == profile.ProfileID)
+                            .ToList();
+
+                        databaseContext.Matches.RemoveRange(userMatches);
+
+                        // Delete the user's like and dislike decisions
+                        var userActions = databaseContext.MatchActions
+                            .Where(action => action.UserID == profile.UserID ||
+                                             action.TargetUserID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.MatchActions.RemoveRange(userActions);
+
+                        // Find and delete the user's profile
+                        DatingProfile? databaseProfile = databaseContext.Profiles
+                            .FirstOrDefault(databaseProfile => databaseProfile.UserID == profile.UserID);
+
+                        if (databaseProfile != null)
                         {
-                            string messagesQuery = "DELETE FROM Messages WHERE SenderID = @UserID OR ReceiverID = @UserID";
-                            using (SqlCommand command = new SqlCommand(messagesQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@UserID", profile.UserID);
-                                command.ExecuteNonQuery();
-                            }
-
-                            string matchesQuery = "DELETE FROM Matches WHERE Profile1ID = @ProfileID OR Profile2ID = @ProfileID";
-                            using (SqlCommand command = new SqlCommand(matchesQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@ProfileID", profile.ProfileID);
-                                command.ExecuteNonQuery();
-                            }
-
-                            string matchActionsQuery = "DELETE FROM MatchActions WHERE UserID = @UserID OR TargetUserID = @UserID";
-                            using (SqlCommand command = new SqlCommand(matchActionsQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@UserID", profile.UserID);
-                                command.ExecuteNonQuery();
-                            }
-
-                            string profileQuery = "DELETE FROM Profiles WHERE UserID = @UserID";
-                            using (SqlCommand command = new SqlCommand(profileQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@UserID", profile.UserID);
-                                command.ExecuteNonQuery();
-                            }
-
-                            string logQuery = "INSERT INTO ActivityLog (Username, Action) VALUES (@Username, 'Deleted by admin')";
-                            using (SqlCommand command = new SqlCommand(logQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@Username", profile.Username);
-                                command.ExecuteNonQuery();
-                            }
-
-                            string accountQuery = "DELETE FROM UserAccounts WHERE UserID = @UserID";
-
-                            using (SqlCommand command = new SqlCommand(accountQuery, connection, transaction))
-                            {
-                                command.Parameters.AddWithValue("@UserID", profile.UserID);
-                                command.ExecuteNonQuery();
-                            }
-
-                            transaction.Commit();
+                            databaseContext.Profiles.Remove(databaseProfile);
                         }
-                        catch
+
+                        // Find and delete the user's account
+                        UserAccount? userAccount = databaseContext.UserAccounts
+                            .FirstOrDefault(userAccount => userAccount.UserID == profile.UserID);
+
+                        if (userAccount != null)
                         {
-                            transaction.Rollback();
-                            throw;
+                            databaseContext.UserAccounts.Remove(userAccount);
                         }
+
+                        databaseContext.SaveChanges();
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
                     }
                 }
 

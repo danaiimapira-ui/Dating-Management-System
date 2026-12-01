@@ -1,13 +1,11 @@
 ﻿using System;
-using Microsoft.Data.SqlClient;
+using System.Linq;
+using DateConnect.Models;
 
 namespace DateConnect.Data
 {
     public class DecisionManager
     {
-        // Database connection string
-        private readonly string connectionString = @"Server=localhost;Database=DateConnectDB;Integrated Security=True;TrustServerCertificate=True;";
-
         // Saves a user's decision and checks for a mutual match
         public bool RecordDecision(int fromProfileID, int toProfileID, string decision)
         {
@@ -16,118 +14,101 @@ namespace DateConnect.Data
 
             if (decision != "LIKE" && decision != "DISLIKE")
                 throw new ArgumentException("Invalid decision.");
-            
-            using SqlConnection connection = new SqlConnection(connectionString);
 
-            connection.Open();
-
-            // Start a transaction for the database changes
-            using SqlTransaction transaction = connection.BeginTransaction();
-
-            try
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                int fromUserID;
-                int toUserID;
-
-                string getUserIDs = @"
-                    SELECT UserID
-                    FROM dbo.Profiles
-                    WHERE ProfileID = @ProfileID";
-
-                using (SqlCommand command = new SqlCommand(getUserIDs, connection, transaction))
+                using (var transaction = databaseContext.Database.BeginTransaction())
                 {
-                    command.Parameters.AddWithValue("@ProfileID", fromProfileID);
-                    object? fromResult = command.ExecuteScalar();
-
-                    if (fromResult == null)
-                        throw new ArgumentException("The current profile does not exist.");
-
-                    fromUserID = Convert.ToInt32(fromResult);
-
-                    command.Parameters["@ProfileID"].Value = toProfileID;
-                    object? toResult = command.ExecuteScalar();
-
-                    if (toResult == null)
-                        throw new ArgumentException("The selected profile does not exist.");
-
-                    toUserID = Convert.ToInt32(toResult);
-                }
-
-                // Save a new decision or update an existing one
-                string saveDecision = @"
-                     IF EXISTS (
-                        SELECT 1 FROM dbo.MatchActions
-                        WHERE UserID = @FromID AND TargetUserID = @ToID
-                    )
-                        UPDATE dbo.MatchActions
-                        SET Action = @Decision, ActionAt = GETDATE()
-                        WHERE UserID = @FromID AND TargetUserID = @ToID
-                    ELSE
-                        INSERT INTO dbo.MatchActions (UserID, TargetUserID, Action)
-                        VALUES (@FromID, @ToID, @Decision)";
-
-
-                using (SqlCommand command = new SqlCommand(saveDecision, connection, transaction))
-                {
-                    command.Parameters.AddWithValue("@FromID", fromUserID);
-                    command.Parameters.AddWithValue("@ToID", toUserID);
-                    command.Parameters.AddWithValue("@Decision", decision);
-                    command.ExecuteNonQuery();
-                }
-
-                bool mutualMatch = false;
-
-                if (decision == "LIKE")
-                {
-                    // Check whether the other user has also liked this profile
-                    string checkQuery = @"
-                        SELECT COUNT(*) FROM dbo.MatchActions
-                        WHERE UserID = @ToID
-                        AND TargetUserID = @FromID
-                        AND Action = 'LIKE'";
-
-                    using (SqlCommand checkCommand = new SqlCommand(checkQuery, connection, transaction))
+                    try
                     {
-                        checkCommand.Parameters.AddWithValue("@FromID", fromUserID);
-                        checkCommand.Parameters.AddWithValue("@ToID", toUserID);
+                        DatingProfile? fromProfile = databaseContext.Profiles
+                            .FirstOrDefault(profile =>
+                                profile.ProfileID == fromProfileID);
 
-                        mutualMatch = (int)checkCommand.ExecuteScalar()! > 0;
-                    }
+                        if (fromProfile == null)
+                            throw new ArgumentException("The current profile does not exist.");
 
-                    if (mutualMatch)
-                    {
-                        // Create a match if one does not already exist
-                        int firstID = Math.Min(fromProfileID, toProfileID);
-                        int secondID = Math.Max(fromProfileID, toProfileID);
+                        DatingProfile? toProfile = databaseContext.Profiles
+                            .FirstOrDefault(profile =>
+                                profile.ProfileID == toProfileID);
 
-                        string matchQuery = @"
-                            If NOT EXISTS (
-                                SELECT 1 FROM dbo.Matches
-                                WHERE Profile1ID = @First AND Profile2ID = @Second
-                            )                                        
-                                INSERT INTO dbo.Matches (Profile1ID, Profile2ID)
-                                VALUES (@First, @Second)";
+                        if (toProfile == null)
+                            throw new ArgumentException("The selected profile does not exist.");
 
-                        using (SqlCommand matchCommand = new SqlCommand(matchQuery, connection, transaction))
+                        int fromUserID = fromProfile.UserID;
+                        int toUserID = toProfile.UserID;
+
+                        LikeDislikeDecision? existingDecision =
+                            databaseContext.MatchActions.FirstOrDefault(action =>
+                                action.UserID == fromUserID &&
+                                action.TargetUserID == toUserID);
+
+                        if (existingDecision != null)
                         {
-                            matchCommand.Parameters.AddWithValue("@First", firstID);
-                            matchCommand.Parameters.AddWithValue("@Second", secondID);
-
-                            matchCommand.ExecuteNonQuery();
+                            existingDecision.Action = decision;
+                            existingDecision.ActionAt = DateTime.Now;
                         }
+                        else
+                        {
+                            LikeDislikeDecision newDecision = new LikeDislikeDecision
+                            {
+                                UserID = fromUserID,
+                                TargetUserID = toUserID,
+                                Action = decision,
+                                ActionAt = DateTime.Now
+                            };
+
+                            databaseContext.MatchActions.Add(newDecision);
+                        }
+
+                        bool mutualMatch = false;
+
+                        if (decision == "LIKE")
+                        {
+                            mutualMatch = databaseContext.MatchActions.Any(action =>
+                                action.UserID == toUserID &&
+                                action.TargetUserID == fromUserID &&
+                                action.Action == "LIKE");
+
+                            if (mutualMatch)
+                            {
+                                int firstProfileID = Math.Min(fromProfileID, toProfileID);
+                                int secondProfileID = Math.Max(fromProfileID, toProfileID);
+
+                                bool matchExists = databaseContext.Matches.Any(match =>
+                                    match.Profile1ID == firstProfileID &&
+                                    match.Profile2ID == secondProfileID);
+
+                                if (!matchExists)
+                                {
+                                    Match newMatch = new Match
+                                    {
+                                        Profile1ID = firstProfileID,
+                                        Profile2ID = secondProfileID
+                                    };
+
+                                    databaseContext.Matches.Add(newMatch);
+                                }
+                            }
+                        }
+
+                        databaseContext.SaveChanges();
+
+                        transaction.Commit();
+
+                        if (mutualMatch)
+                        {
+                            MutualMatchManager.AddToHashTable(fromProfileID, toProfileID);
+                        }
+
+                        return mutualMatch;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
                     }
                 }
-
-                // Save the changes or undo them if an error occurs
-                transaction.Commit();
-
-                return mutualMatch;
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-                
             }
         }
     }
