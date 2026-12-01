@@ -295,5 +295,78 @@ namespace DateConnect
                 }
             }
         }
+
+
+        // Saves a user's search, even when no profiles match
+        public void SaveSearchHistory(
+            int userID,
+            string searchText,
+            int? age,
+            string gender,
+            string location,
+            string interests)
+        {
+            string query = @"
+        INSERT INTO SearchHistory
+        (UserID, SearchText, Age, Gender, Location, Interests)
+        VALUES
+        (@UserID, @SearchText, @Age, @Gender, @Location, @Interests);";
+
+            using (SqlConnection connection = GetConnection())
+            {
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@UserID", userID);
+
+                    command.Parameters.AddWithValue("@SearchText",
+                        string.IsNullOrWhiteSpace(searchText) ? DBNull.Value : (object)searchText);
+
+                    command.Parameters.AddWithValue("@Age",
+                        age.HasValue ? (object)age.Value : DBNull.Value);
+
+                    command.Parameters.AddWithValue("@Gender",
+                        string.IsNullOrWhiteSpace(gender) || gender == "Any"
+                        ? DBNull.Value : (object)gender);
+
+                    command.Parameters.AddWithValue("@Location",
+                        string.IsNullOrWhiteSpace(location) ? DBNull.Value : (object)location);
+
+                    command.Parameters.AddWithValue("@Interests",
+                        string.IsNullOrWhiteSpace(interests) ? DBNull.Value : (object)interests);
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // Retrieves the search history of a specific user
+        public DataTable GetSearchHistory(int userID)
+        {
+            DataTable history = new DataTable();
+
+            string query = @"
+        SELECT SearchHistoryID, SearchText, Age, Gender,
+               Location, Interests, SearchDate
+        FROM SearchHistory
+        WHERE UserID = @UserID
+        ORDER BY SearchDate DESC;";
+
+            using (SqlConnection connection = GetConnection())
+            {
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@UserID", userID);
+
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                    {
+                        adapter.Fill(history);
+                    }
+                }
+            }
+
+            return history;
+        }
+
     }
 }
