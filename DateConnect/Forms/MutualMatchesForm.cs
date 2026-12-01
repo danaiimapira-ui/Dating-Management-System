@@ -36,7 +36,7 @@ namespace DateConnect.Forms
             string[] hiddenColumns =
             {
                 "ProfileID", "UserID", "ProfilePictureData","MinPreferredAge", "MaxPreferredAge",
-                "Username", "Interests", "Bio", "Email", "LocationID"
+                "Username", "Interests", "Bio", "Email", "LocationID", "AccountStatus"
             };
 
             foreach (DataGridViewColumn column in dataGridViewMatches.Columns)
@@ -57,7 +57,6 @@ namespace DateConnect.Forms
                 imageColumn.DefaultCellStyle.NullValue = null;
             }
 
-            // Share the remaining width between the other visible columns
             foreach (DataGridViewColumn column in dataGridViewMatches.Columns)
             {
                 if (column.Visible && column.Name != "ProfilePicture")

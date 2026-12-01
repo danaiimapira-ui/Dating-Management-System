@@ -54,22 +54,18 @@ namespace DateConnect
                     userID = savedProfile.UserID;
 
                     labelUserTitle.Text = savedProfile.Name + "'s profile";
-                    labelNameAge.Text = savedProfile.Name + ", " + savedProfile.Age;
+                    labelNameAge.Text = savedProfile.Name;
                     labelUsernameID.Text = "@" + savedUserAccount.Username + " · ID " + profileID;
 
-                    AddDetail("Email", savedUserAccount.Email);
-                    AddDetail("Gender", savedProfile.Gender);
-                    AddDetail("Location", savedProfile.Location);
-                    AddDetail("Joined", savedUserAccount.RegisteredAt.ToString("dd MMM yyyy"));
-                    AddDetail("Looking for ages",
+                    AddDetail("\uE823", "Age", savedProfile.Age.ToString());
+                    AddDetail("\uE715", "Email", savedUserAccount.Email);
+                    AddDetail("\uE779", "Gender", savedProfile.Gender);
+                    AddDetail("\uE707", "Location", savedProfile.Location);
+                    AddDetail("\uE787", "Joined", savedUserAccount.RegisteredAt.ToString("dd MMM yyyy"));
+                    AddDetail("\uE716", "Looking for ages",
                         savedProfile.MinPreferredAge + " to " + savedProfile.MaxPreferredAge);
 
-                    string interests = savedProfile.Interests ?? "";
-                    if (interests == "")
-                    {
-                        interests = "No interests added yet.";
-                    }
-                    labelInterests.Text = interests;
+                    ShowInterests(savedProfile.Interests ?? "");
 
                     string bio = savedProfile.Bio ?? "";
                     if (bio == "")
@@ -83,7 +79,9 @@ namespace DateConnect
                         using (MemoryStream stream = new MemoryStream(savedProfile.ProfilePictureData))
                         using (Image savedImage = Image.FromStream(stream))
                         {
-                            pictureBoxProfilePicture.Image = new Bitmap(savedImage);
+                            roundedPanelProfilePicture.BackgroundImage = new Bitmap(savedImage);
+                            roundedPanelProfilePicture.BackgroundImageLayout = ImageLayout.Zoom;
+                            labelDefaultPicture.Visible = false;
                         }
                     }
                 }
@@ -196,20 +194,11 @@ namespace DateConnect
 
                     foreach (byte[] photoBytes in savedPhotos)
                     {
-                        PictureBox photoBox = new PictureBox();
-                        photoBox.Size = new Size(90, 90);
-                        photoBox.Margin = new Padding(4);
-                        photoBox.SizeMode = PictureBoxSizeMode.Zoom;
-                        photoBox.BackColor = Color.FromArgb(251, 234, 240);
-
                         using (MemoryStream stream = new MemoryStream(photoBytes))
                         using (Image savedImage = Image.FromStream(stream))
                         {
-                            photoBox.Image = new Bitmap(savedImage);
+                            allPhotos.Add(new Bitmap(savedImage));
                         }
-
-                        flowLayoutPanelPhotos.Controls.Add(photoBox);
-                        photoCount++;
                     }
                 }
             }

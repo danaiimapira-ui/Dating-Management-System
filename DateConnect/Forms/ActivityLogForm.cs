@@ -2,21 +2,16 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
     public partial class ActivityLogForm : Form
     {
-        private class LogEntry
-        {
-            public DateTime ActionAt;
-            public string Username = "";
-            public string Action = "";
-        }
-
-        private List<LogEntry> allEntries = new List<LogEntry>();
+        private List<ActivityLog> allEntries = new List<ActivityLog>();
 
         private string chosenFilter = "All";
 
@@ -51,27 +46,11 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
-
-                    string query = @"SELECT ActionAt, Username, Action
-                                     FROM ActivityLog
-                                     ORDER BY ActionAt DESC";
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            LogEntry entry = new LogEntry();
-                            entry.ActionAt = (DateTime)reader["ActionAt"];
-                            entry.Username = reader["Username"].ToString() ?? "";
-                            entry.Action = reader["Action"].ToString() ?? "";
-                            allEntries.Add(entry);
-                        }
-                    }
+                    allEntries = databaseContext.ActivityLogs
+                        .OrderByDescending(logEntry => logEntry.ActionAt)
+                        .ToList();
                 }
             }
             catch (Exception ex)
@@ -88,7 +67,7 @@ namespace DateConnect
 
             string searchText = textBoxSearch.Text.Trim().ToLower();
 
-            foreach (LogEntry entry in allEntries)
+            foreach (ActivityLog entry in allEntries)
             {
                 bool matchesSearch = searchText == "" || entry.Username.ToLower().Contains(searchText);
 

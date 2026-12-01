@@ -13,7 +13,7 @@ using Message = DateConnect.Models.Message;
 
 namespace DateConnect
 {
-    public partial class Messaging : Form
+    public partial class MessagingForm : Form
     {
         private int userID;
         private readonly DateConnectDbContext databaseContext = new DateConnectDbContext();
@@ -21,7 +21,7 @@ namespace DateConnect
         private DateTime? lastDisplayedMessageDate = null;
 
         // Initialises the messaging form and configures its controls
-        public Messaging(int userID)
+        public MessagingForm(int userID)
         {
             InitializeComponent();
             this.userID = userID;

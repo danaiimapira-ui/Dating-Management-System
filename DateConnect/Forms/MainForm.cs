@@ -109,7 +109,7 @@ namespace DateConnect
 
         private void buttonMessaging_Click(object sender, EventArgs e)
         {
-            using (Messaging messagingForm = new Messaging(userID))
+            using (MessagingForm messagingForm = new MessagingForm(userID))
             {
                 messagingForm.ShowDialog(this);
             }

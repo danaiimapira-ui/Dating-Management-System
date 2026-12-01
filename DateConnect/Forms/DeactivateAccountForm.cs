@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -33,22 +35,18 @@ namespace DateConnect
 
             try
             {
-                DatabaseManager db = new DatabaseManager();
-
-                using (SqlConnection connection = db.GetConnection())
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    connection.Open();
+                    UserAccount? userAccount = databaseContext.UserAccounts
+                        .FirstOrDefault(account => account.UserID == userID);
 
-                    string query = "SELECT Password FROM UserAccounts WHERE UserID = @UserID";
-                    string storedPassword;
-
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (userAccount == null)
                     {
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        storedPassword = command.ExecuteScalar()?.ToString() ?? "";
+                        labelError.Text = "Account not found.";
+                        return;
                     }
 
-                    if (!PasswordHelper.VerifyPassword(password, storedPassword))
+                    if (!PasswordHelper.VerifyPassword(password, userAccount.Password))
                     {
                         textBoxPassword.Clear();
                         labelError.Text = "Incorrect password.";
@@ -56,17 +54,14 @@ namespace DateConnect
                         return;
                     }
 
-                    query = @"
-                        UPDATE UserAccounts SET AccountStatus = 'Deactivated' WHERE UserID = @UserID;
+                    userAccount.AccountStatus = "Deactivated";
 
-                        INSERT INTO ActivityLog (Username, Action)
-                        SELECT Username, 'Deactivated' FROM UserAccounts WHERE UserID = @UserID;";
+                    ActivityLog logEntry = new ActivityLog();
+                    logEntry.Username = userAccount.Username;
+                    logEntry.Action = "Deactivated";
+                    databaseContext.ActivityLogs.Add(logEntry);
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
-                    {
-                        command.Parameters.AddWithValue("@UserID", userID);
-                        command.ExecuteNonQuery();
-                    }
+                    databaseContext.SaveChanges();
                 }
 
                 AccountDeactivated = true;

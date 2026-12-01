@@ -1,6 +1,6 @@
 ﻿namespace DateConnect
 {
-    partial class Messaging
+    partial class MessagingForm
     {
         /// <summary>
         /// Required designer variable.
