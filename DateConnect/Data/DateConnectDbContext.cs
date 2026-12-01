@@ -8,11 +8,12 @@ namespace DateConnect.Data
         public DbSet<DatingProfile> Profiles { get; set; }
         public DbSet<Match> Matches { get; set; }
         public DbSet<LikeDislikeDecision> MatchActions { get; set; }
-        public DbSet<UserAccount> UserAccounts { get; set; }
+        public DbSet<UserAccount> UserAccounts { get; set; } 
         public DbSet<Location> Locations { get; set; }
         public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
         public DbSet<DateConnect.Models.Message> Messages { get; set; }
         public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
+        public DbSet<ActivityLog> ActivityLogs { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -50,6 +51,7 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.Username);
                 entity.Ignore(datingProfile => datingProfile.Email);
                 entity.Ignore(datingProfile => datingProfile.RegisteredAt);
+                entity.Ignore(datingProfile => datingProfile.AccountStatus);
             });
 
             modelBuilder.Entity<Match>(entity =>
@@ -114,6 +116,10 @@ namespace DateConnect.Data
                       .IsRequired();
 
                 entity.Property(userAccount => userAccount.RegisteredAt)
+                      .IsRequired();
+
+                entity.Property(userAccount => userAccount.AccountStatus)
+                      .HasMaxLength(12)
                       .IsRequired();
 
                 entity.HasIndex(userAccount => userAccount.Username)
@@ -209,6 +215,24 @@ namespace DateConnect.Data
                 entity.Property(message => message.AnswerSource);
 
                 entity.Property(message => message.UserID)
+    .IsRequired();
+            });
+
+            modelBuilder.Entity<ActivityLog>(entity =>
+            {
+                entity.ToTable("ActivityLog");
+
+                entity.HasKey(logEntry => logEntry.LogID);
+
+                entity.Property(logEntry => logEntry.LogID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(logEntry => logEntry.Username)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(logEntry => logEntry.Action)
+                    .HasMaxLength(20)
                     .IsRequired();
             });
         }

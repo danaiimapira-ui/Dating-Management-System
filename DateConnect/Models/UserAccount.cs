@@ -10,5 +10,6 @@ namespace DateConnect.Models
         public string Password { get; set; } = "";
         public string Role { get; set; } = "User";
         public DateTime RegisteredAt { get; set; }
+        public string AccountStatus { get; set; } = "Active";
     }
 }
