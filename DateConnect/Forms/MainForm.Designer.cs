@@ -34,6 +34,8 @@
             buttonMutualMatches = new Button();
             buttonMessaging = new Button();
             buttonAskCupid = new Button();
+            buttonSearchHistory = new Button();
+            buttonSearch = new Button();
             SuspendLayout();
             // 
             // labelWelcome
@@ -75,7 +77,7 @@
             buttonMutualMatches.Location = new Point(910, 320);
             buttonMutualMatches.Margin = new Padding(6);
             buttonMutualMatches.Name = "buttonMutualMatches";
-            buttonMutualMatches.Size = new Size(302, 79);
+            buttonMutualMatches.Size = new Size(356, 79);
             buttonMutualMatches.TabIndex = 3;
             buttonMutualMatches.Text = "My mutual matches";
             buttonMutualMatches.UseVisualStyleBackColor = true;
@@ -101,11 +103,33 @@
             buttonAskCupid.UseVisualStyleBackColor = true;
             buttonAskCupid.Click += buttonAskCupid_Click;
             // 
+            // buttonSearchHistory
+            // 
+            buttonSearchHistory.Location = new Point(961, 550);
+            buttonSearchHistory.Name = "buttonSearchHistory";
+            buttonSearchHistory.Size = new Size(282, 67);
+            buttonSearchHistory.TabIndex = 6;
+            buttonSearchHistory.Text = "Search history";
+            buttonSearchHistory.UseVisualStyleBackColor = true;
+            buttonSearchHistory.Click += button1_Click_1;
+            // 
+            // buttonSearch
+            // 
+            buttonSearch.Location = new Point(111, 381);
+            buttonSearch.Name = "buttonSearch";
+            buttonSearch.Size = new Size(223, 58);
+            buttonSearch.TabIndex = 7;
+            buttonSearch.Text = "Search users";
+            buttonSearch.UseVisualStyleBackColor = true;
+            buttonSearch.Click += buttonSearch_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(2584, 1617);
+            Controls.Add(buttonSearch);
+            Controls.Add(buttonSearchHistory);
             Controls.Add(buttonAskCupid);
             Controls.Add(buttonMessaging);
             Controls.Add(buttonMutualMatches);
@@ -128,5 +152,7 @@
         private Button buttonMutualMatches;
         private Button buttonMessaging;
         private Button buttonAskCupid;
+        private Button buttonSearchHistory;
+        private Button buttonSearch;
     }
 }
