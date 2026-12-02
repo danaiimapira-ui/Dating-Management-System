@@ -14,6 +14,7 @@ namespace DateConnect.Data
         public DbSet<DateConnect.Models.Message> Messages { get; set; }
         public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
+        public DbSet<SearchHistory> SearchHistories { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -215,7 +216,7 @@ namespace DateConnect.Data
                 entity.Property(message => message.AnswerSource);
 
                 entity.Property(message => message.UserID)
-    .IsRequired();
+                    .IsRequired();
             });
 
             modelBuilder.Entity<ActivityLog>(entity =>
@@ -234,6 +235,19 @@ namespace DateConnect.Data
                 entity.Property(logEntry => logEntry.Action)
                     .HasMaxLength(20)
                     .IsRequired();
+            });
+
+            modelBuilder.Entity<SearchHistory>(entity =>
+            {
+                entity.ToTable("SearchHistory");
+
+                entity.HasKey(history => history.SearchHistoryID);
+
+                entity.Property(history => history.SearchHistoryID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(history => history.SearchDate)
+                    .HasDefaultValueSql("GETDATE()");
             });
         }
     }
