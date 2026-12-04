@@ -61,6 +61,11 @@ CREATE TABLE ProfilePhotos (
 	CONSTRAINT FK_ProfilePhotos_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
 
+IF COL_LENGTH('dbo.ProfilePhotos', 'IsFavourite') IS NULL
+ALTER TABLE dbo.ProfilePhotos
+ADD IsFavourite BIT NOT NULL
+	CONSTRAINT DF_ProfilePhotos_IsFavourite DEFAULT 0 WITH VALUES;
+
 IF OBJECT_ID('dbo.Matches', 'U') IS NULL
 CREATE TABLE Matches (
 	MatchID INT IDENTITY(1,1) PRIMARY KEY,

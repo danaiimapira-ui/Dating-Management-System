@@ -45,6 +45,8 @@
             textMinAge = new TextBox();
             textMaxAge = new TextBox();
             labelMinAge = new Label();
+            labelPreferredGender = new Label();
+            checkedListBoxPreferredGender = new CheckedListBox();
             buttonEditProfile = new Button();
             buttonSaveChanges = new Button();
             buttonCancel = new Button();
@@ -380,6 +382,29 @@
             panel1.Size = new Size(575, 405);
             panel1.TabIndex = 24;
             // 
+            // labelPreferredGender
+            // 
+            labelPreferredGender.AutoSize = true;
+            labelPreferredGender.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold);
+            labelPreferredGender.Location = new Point(24, 230);
+            labelPreferredGender.Name = "labelPreferredGender";
+            labelPreferredGender.Size = new Size(160, 25);
+            labelPreferredGender.TabIndex = 19;
+            labelPreferredGender.Text = "Gender Preference:";
+            // 
+            // checkedListBoxPreferredGender
+            // 
+            checkedListBoxPreferredGender.BackColor = Color.White;
+            checkedListBoxPreferredGender.CheckOnClick = true;
+            checkedListBoxPreferredGender.Enabled = false;
+            checkedListBoxPreferredGender.Font = new Font("Segoe UI", 10F);
+            checkedListBoxPreferredGender.FormattingEnabled = true;
+            checkedListBoxPreferredGender.Items.AddRange(new object[] {"Male", "Female", "Other", "Prefer not to say" });
+            checkedListBoxPreferredGender.Location = new Point(24, 265);
+            checkedListBoxPreferredGender.Name = "checkedListBoxPreferredGender";
+            checkedListBoxPreferredGender.Size = new Size(250, 112);
+            checkedListBoxPreferredGender.TabIndex = 20;
+            // 
             // panel2
             // 
             panel2.Anchor = AnchorStyles.Top;
@@ -389,9 +414,11 @@
             panel2.Controls.Add(labelMaxAge);
             panel2.Controls.Add(textMinAge);
             panel2.Controls.Add(textMaxAge);
+            panel2.Controls.Add(labelPreferredGender);
+            panel2.Controls.Add(checkedListBoxPreferredGender);
             panel2.Location = new Point(669, 368);
             panel2.Name = "panel2";
-            panel2.Size = new Size(300, 239);
+            panel2.Size = new Size(300, 400);
             panel2.TabIndex = 25;
             // 
             // panelBanner
@@ -562,6 +589,8 @@
         private TextBox textBio;
         private TextBox textMinAge;
         private TextBox textMaxAge;
+        private Label labelPreferredGender;
+        private CheckedListBox checkedListBoxPreferredGender;
         private Label labelMinAge;
         private Button buttonEditProfile;
         private Button buttonSaveChanges;

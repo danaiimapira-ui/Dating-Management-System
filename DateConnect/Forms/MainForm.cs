@@ -46,7 +46,7 @@ namespace DateConnect
         {
             try
             {
-                using (MatchTestForm matchForm = new MatchTestForm(
+                using (MatchingSystemForm matchForm = new MatchingSystemForm(
             userID, new MatchRepository()))
                 {
                     matchForm.ShowDialog(this);
