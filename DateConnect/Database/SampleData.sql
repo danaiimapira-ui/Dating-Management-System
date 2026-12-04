@@ -99,7 +99,7 @@ VALUES
 ('tyler.l', 'tyler.l@example.test', 'TEST_PASSWORD', 'Tyler Lockwood', 26, 'Male', 22, 'Football, Fitness, Adventure', 'Sporty, adventurous and always up for a challenge.', 22, 31),
 ('lexi.b', 'lexi.b@example.test', 'TEST_PASSWORD', 'Lexi Branson', 28, 'Female', 33, 'Music, Travelling, Dancing', 'Life is too short not to enjoy every moment.', 24, 35),
 ('niklaus.m', 'niklaus.m@example.test', 'TEST_PASSWORD', 'Niklaus Mikaelson', 32, 'Male', 18, 'Painting, History, Art', 'Artist at heart. Passionate about everything I do.', 27, 40),
-('elijah.m', 'elijah.m@example.test', 'TEST_PASSWORD', 'Elijah Mikaelson', 34, 'Male', 1, 'Reading, Classical Music, History', 'I value loyalty, honesty and a well-made suit.', 28, 42),
+('elijah.mikaelson', 'elijah.mikaelson@example.test', 'TEST_PASSWORD', 'Elijah Mikaelson', 34, 'Male', 1, 'Reading, Classical Music, History', 'I value loyalty, honesty and a well-made suit.', 28, 42),
 ('rebekah.m', 'rebekah.m@example.test', 'TEST_PASSWORD', 'Rebekah Mikaelson', 26, 'Female', 4, 'Fashion, Shopping, Travelling', 'Looking for adventure, romance and a little excitement.', 23, 34),
 ('hayley.m', 'hayley.m@example.test', 'TEST_PASSWORD', 'Hayley Marshall', 25, 'Female', 20, 'Fitness, Nature, Adventure', 'Strong-minded, protective and happiest outdoors.', 22, 32),
 ('marcel.g', 'marcel.g@example.test', 'TEST_PASSWORD', 'Marcel Gerard', 29, 'Male', 1, 'Music, Business, Nightlife', 'Ambitious with a soft spot for good music and good people.', 25, 36),
