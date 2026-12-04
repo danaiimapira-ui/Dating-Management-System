@@ -35,6 +35,7 @@ namespace DateConnect
         private readonly int adminUserID;
         private string apiKey = "";
         private Panel? chatBottomSpace;
+        private string forcedToolName = "";
 
         public AdminAssistantForm(int adminUserID)
         {
@@ -201,9 +202,12 @@ namespace DateConnect
             SetBusy(true);
             Control typingBubble = AddBubble("Thinking...", false, "");
 
+            string toolToForce = forcedToolName;
+            forcedToolName = "";
+
             List<string> toolsUsed = new List<string>();
             tools.ClearLastResults();
-            string answer = await AskAssistant(question, toolsUsed);
+            string answer = await AskAssistant(question, toolsUsed, toolToForce);
 
             flowLayoutPanelChat.Controls.Remove(typingBubble);
             typingBubble.Dispose();
@@ -229,7 +233,7 @@ namespace DateConnect
             SetBusy(false);
         }
 
-        private async Task<string> AskAssistant(string question, List<string> toolsUsed)
+        private async Task<string> AskAssistant(string question, List<string> toolsUsed, string toolToForce)
         {
             List<object> contents = new List<object>();
 
@@ -242,7 +246,7 @@ namespace DateConnect
 
             for (int step = 1; step <= MaximumSteps; step++)
             {
-                JsonElement? modelContent = await SendToGemini(contents);
+                JsonElement? modelContent = await SendToGemini(contents, step == 1 ? toolToForce : "");
 
                 if (modelContent == null)
                 {
@@ -298,10 +302,12 @@ namespace DateConnect
             return "Sorry, that question needed too many steps. Please ask something simpler.";
         }
 
-        private async Task<JsonElement?> SendToGemini(List<object> contents)
+        private async Task<JsonElement?> SendToGemini(List<object> contents, string toolToForce)
         {
             string instructions = "You are the DateConnect admin assistant. You help the admin understand users, profiles and activity. " +
                                   "Always use the tools to get real data. Never guess or invent numbers or users. " +
+                                  "Call the tools for every question about data, even if the same question was answered earlier in this chat, " +
+                                  "because the data may have changed and the admin needs the latest numbers. " +
                                   "You can only read data. If the admin asks you to delete, deactivate or change anything, " +
                                   "say they must do it themselves in User management. " +
                                   "Answer with short bullet points starting with •, no more than 8. " +
@@ -315,6 +321,24 @@ namespace DateConnect
                 contents = contents,
                 tools = tools.GetToolDeclarations()
             };
+
+            if (toolToForce != "")
+            {
+                requestBody = new
+                {
+                    system_instruction = new { parts = new[] { new { text = instructions } } },
+                    contents = contents,
+                    tools = tools.GetToolDeclarations(),
+                    tool_config = new
+                    {
+                        function_calling_config = new
+                        {
+                            mode = "ANY",
+                            allowed_function_names = new[] { toolToForce }
+                        }
+                    }
+                };
+            }
 
             string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent";
 
@@ -569,7 +593,7 @@ namespace DateConnect
             string[] values = { details.Matches.ToString(), (details.MessagesSent + details.MessagesReceived).ToString(), details.LikesReceived.ToString() };
             string[] captions = { "Matches", "Messages", "Likes received" };
             AddNumberTiles(card, top, values, captions);
-            top += 84 + 18;
+            top += 98 + 18;
 
             top = AddSectionTitle(card, "Profile details", top);
 
@@ -857,7 +881,7 @@ namespace DateConnect
 
         private void AddUserCountsCard(int[] userCounts)
         {
-            RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 182);
+            RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 196);
 
             string[] captions = { "Total users", "Active", "Deactivated" };
             AddNumberTiles(card, 78, new[] { userCounts[0].ToString(), userCounts[1].ToString(), userCounts[2].ToString() }, captions);
@@ -867,19 +891,19 @@ namespace DateConnect
 
         private void AddProfileStatisticsCard(Dictionary<string, int> genderCounts, List<KeyValuePair<string, int>> topLocations)
         {
-            RoundedPanel card = CreateCard("Profile statistics", "Overview of all dating profiles", 330);
+            RoundedPanel card = CreateCard("Profile statistics", "Overview of all dating profiles", 350);
 
             string[] values = { tools.LastProfileCount.ToString(), tools.LastAverageAge + " yrs", tools.LastTotalMatches.ToString() };
             string[] captions = { "Total profiles", "Average age", "Total matches" };
             AddNumberTiles(card, 78, values, captions);
 
             Label genderTitle = CreateCardLabel("Gender distribution", 10.2F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
-            genderTitle.Location = new Point(20, 180);
+            genderTitle.Location = new Point(20, 194);
             card.Controls.Add(genderTitle);
 
             Panel genderBar = new Panel();
             genderBar.BackColor = Color.White;
-            genderBar.Location = new Point(20, 208);
+            genderBar.Location = new Point(20, 224);
             genderBar.Size = new Size(card.Width - 40, 52);
             genderBar.Paint += (sender, e) => DrawGenderBar(e.Graphics, genderBar.Width, genderCounts, false);
             card.Controls.Add(genderBar);
@@ -889,7 +913,7 @@ namespace DateConnect
 
             Label locationLabel = CreateCardLabel(locationText, 10.2F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
             locationLabel.MaximumSize = new Size(card.Width - 40, 0);
-            locationLabel.Location = new Point(20, 276);
+            locationLabel.Location = new Point(20, 292);
             card.Controls.Add(locationLabel);
 
             AddCardRow(card);
@@ -925,14 +949,14 @@ namespace DateConnect
                 tile.BackColor = Color.FromArgb(253, 240, 244);
                 tile.CornerRadius = 10;
                 tile.Location = new Point(20 + index * (tileWidth + gap), top);
-                tile.Size = new Size(tileWidth, 84);
+                tile.Size = new Size(tileWidth, 98);
 
                 Label valueLabel = CreateCardLabel(values[index], 19F, FontStyle.Bold, Color.FromArgb(139, 30, 63));
                 valueLabel.Location = new Point(12, 6);
                 tile.Controls.Add(valueLabel);
 
                 Label captionLabel = CreateCardLabel(captions[index], 9.6F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
-                captionLabel.Location = new Point(14, 54);
+                captionLabel.Location = new Point(14, 66);
                 tile.Controls.Add(captionLabel);
 
                 card.Controls.Add(tile);
@@ -1064,6 +1088,19 @@ namespace DateConnect
         {
             if (sender is Button suggestionButton)
             {
+                if (suggestionButton == buttonSuggestionUsers)
+                {
+                    forcedToolName = "count_users";
+                }
+                else if (suggestionButton == buttonSuggestionDeactivated)
+                {
+                    forcedToolName = "get_recent_activity";
+                }
+                else if (suggestionButton == buttonSuggestionStatistics)
+                {
+                    forcedToolName = "get_profile_statistics";
+                }
+
                 textBoxMessage.Text = suggestionButton.Text;
                 buttonSend.PerformClick();
             }

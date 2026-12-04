@@ -29,6 +29,7 @@ namespace DateConnect
         private ActivityLogForm? activityLogForm;
         private AdminSettingsForm? adminSettingsForm;
         private AdminAssistantForm? adminAssistantForm;
+        private AdminInsightsForm? adminInsightsForm;
 
         public AdminDashboardForm(int adminUserID, LoginForm loginForm)
         {
@@ -270,8 +271,8 @@ namespace DateConnect
 
             int left = 30;
             int right = panelAgeChart.Width - 30;
-            int top = 60;
-            int bottom = panelAgeChart.Height - 35;
+            int top = labelAgeChartTitle.Bottom + GetTextHeight(graphics, 10F, FontStyle.Bold) + 12;
+            int bottom = panelAgeChart.Height - GetTextHeight(graphics, 9F, FontStyle.Regular) - 14;
 
             int chartWidth = right - left;
             int chartHeight = bottom - top;
@@ -332,6 +333,14 @@ namespace DateConnect
             }
         }
 
+        private static int GetTextHeight(Graphics graphics, float size, FontStyle style)
+        {
+            using (Font font = new Font("Segoe UI", size, style))
+            {
+                return (int)Math.Ceiling(graphics.MeasureString("Ag", font).Height);
+            }
+        }
+
         private void PanelAgeChart_Resize(object sender, EventArgs e)
         {
             panelAgeChart.Invalidate();
@@ -364,18 +373,18 @@ namespace DateConnect
             {
                 if (total == 0)
                 {
-                    graphics.DrawString("No users yet", legendFont, greyBrush, 20, 60);
+                    graphics.DrawString("No users yet", legendFont, greyBrush, 20, labelGenderChartTitle.Bottom + 31);
                     return;
                 }
 
-                int diameter = Math.Min(panelGenderChart.Width / 2, panelGenderChart.Height - 80);
+                int donutY = labelGenderChartTitle.Bottom + 31;
+                int diameter = Math.Min(panelGenderChart.Width / 2, panelGenderChart.Height - donutY - 20);
                 if (diameter <= 0)
                 {
                     return;
                 }
 
                 int donutX = 30;
-                int donutY = 60;
                 float startAngle = -90;
 
                 for (int index = 0; index < counts.Length; index++)
@@ -404,13 +413,14 @@ namespace DateConnect
                 graphics.DrawString("users", smallFont, greyBrush,
                     centreX - usersSize.Width / 2, centreY + 2);
 
+                int legendRowHeight = Math.Max(28, (int)graphics.MeasureString("Ag", legendFont).Height + 8);
                 int legendX = donutX + diameter + 30;
-                int legendY = donutY + diameter / 2 - counts.Length * 14;
+                int legendY = donutY + diameter / 2 - counts.Length * legendRowHeight / 2;
 
                 for (int index = 0; index < counts.Length; index++)
                 {
                     int percent = (int)Math.Round(counts[index] * 100.0 / total);
-                    int rowY = legendY + index * 28;
+                    int rowY = legendY + index * legendRowHeight;
 
                     using (Brush squareBrush = new SolidBrush(colours[index]))
                     {
@@ -452,7 +462,7 @@ namespace DateConnect
             {
                 if (locationNames.Count == 0)
                 {
-                    graphics.DrawString("No locations yet", nameFont, nameBrush, 20, 60);
+                    graphics.DrawString("No locations yet", nameFont, nameBrush, 20, labelLocationChartTitle.Bottom + 31);
                     return;
                 }
 
@@ -469,8 +479,8 @@ namespace DateConnect
                 left += 20;
 
                 int right = panelLocationChart.Width - 50;
-                int top = 60;
-                int bottom = panelLocationChart.Height - 25;
+                int top = labelLocationChartTitle.Bottom + 31;
+                int bottom = panelLocationChart.Height - 20;
 
                 if (right <= left || bottom <= top)
                 {
@@ -529,8 +539,8 @@ namespace DateConnect
 
             int left = 30;
             int right = panelMessagesChart.Width - 30;
-            int top = 60;
-            int bottom = panelMessagesChart.Height - 35;
+            int top = labelMessagesChartSubtitle.Bottom + GetTextHeight(graphics, 10F, FontStyle.Bold) + 4;
+            int bottom = panelMessagesChart.Height - GetTextHeight(graphics, 9F, FontStyle.Regular) - 14;
 
             int chartWidth = right - left;
             int chartHeight = bottom - top;
@@ -556,7 +566,7 @@ namespace DateConnect
             {
                 if (biggestCount == 0)
                 {
-                    graphics.DrawString("No messages in the last 7 days", nameFont, nameBrush, 20, 60);
+                    graphics.DrawString("No messages in the last 7 days", nameFont, nameBrush, 20, labelMessagesChartSubtitle.Bottom + 12);
                     return;
                 }
 
@@ -640,7 +650,8 @@ namespace DateConnect
 
             int spaceLeft = panelMain.ClientSize.Height - usedHeight;
 
-            tableLayoutPanelCharts.Height = Math.Max(520, spaceLeft);
+            int minimumChartsHeight = (int)Math.Round(520 * DeviceDpi / 96f);
+            tableLayoutPanelCharts.Height = Math.Max(minimumChartsHeight, spaceLeft);
         }
 
         private void ButtonManageUsers_Click(object sender, EventArgs e)
@@ -657,6 +668,7 @@ namespace DateConnect
             HideActivityLog();
             HideSettings();
             HideAssistant();
+            HideInsights();
             panelMain.Visible = false;
             manageUsersForm.Show();
             manageUsersForm.BringToFront();
@@ -686,6 +698,7 @@ namespace DateConnect
 
             HideSettings();
             HideAssistant();
+            HideInsights();
             panelMain.Visible = false;
             activityLogForm.Show();
             activityLogForm.BringToFront();
@@ -720,6 +733,7 @@ namespace DateConnect
             HideActivityLog();
             HideSettings();
             HideAssistant();
+            HideInsights();
             panelMain.Visible = true;
             HighlightSidebarButton(buttonDashboard);
         }
@@ -742,6 +756,7 @@ namespace DateConnect
 
             HideActivityLog();
             HideAssistant();
+            HideInsights();
             panelMain.Visible = false;
             adminSettingsForm.Show();
             adminSettingsForm.BringToFront();
@@ -775,6 +790,7 @@ namespace DateConnect
 
             HideActivityLog();
             HideSettings();
+            HideInsights();
             panelMain.Visible = false;
             adminAssistantForm.Show();
             adminAssistantForm.BringToFront();
@@ -790,6 +806,40 @@ namespace DateConnect
             }
         }
 
+        private void ButtonInsights_Click(object sender, EventArgs e)
+        {
+            if (adminInsightsForm == null || adminInsightsForm.IsDisposed)
+            {
+                adminInsightsForm = new AdminInsightsForm();
+                adminInsightsForm.TopLevel = false;
+                adminInsightsForm.FormBorderStyle = FormBorderStyle.None;
+                adminInsightsForm.Dock = DockStyle.Fill;
+                Controls.Add(adminInsightsForm);
+            }
+
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
+            {
+                manageUsersForm.Hide();
+            }
+
+            HideActivityLog();
+            HideSettings();
+            HideAssistant();
+            panelMain.Visible = false;
+            adminInsightsForm.Show();
+            adminInsightsForm.BringToFront();
+
+            HighlightSidebarButton(buttonInsights);
+        }
+
+        private void HideInsights()
+        {
+            if (adminInsightsForm != null && !adminInsightsForm.IsDisposed)
+            {
+                adminInsightsForm.Hide();
+            }
+        }
+
         private void HighlightSidebarButton(RoundedButton selectedButton)
         {
             Color normalColour = Color.FromArgb(139, 30, 63);
@@ -798,6 +848,7 @@ namespace DateConnect
             buttonDashboard.BackColor = normalColour;
             buttonUserManagement.BackColor = normalColour;
             buttonActivityLog.BackColor = normalColour;
+            buttonInsights.BackColor = normalColour;
             buttonAssistant.BackColor = normalColour;
             buttonSettings.BackColor = normalColour;
 
