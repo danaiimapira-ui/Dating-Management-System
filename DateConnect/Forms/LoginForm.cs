@@ -127,7 +127,7 @@ namespace DateConnect
 
                     if (userAccount.Role == "Admin")
                     {
-                        AdminDashboardForm adminDashboardForm = new AdminDashboardForm(this);
+                        AdminDashboardForm adminDashboardForm = new AdminDashboardForm(userAccount.UserID, this);
                         adminDashboardForm.Show();
                     }
                     else
