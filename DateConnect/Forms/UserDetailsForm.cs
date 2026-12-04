@@ -102,7 +102,7 @@ namespace DateConnect
         private void AddDetail(string icon, string title, string value)
         {
             Panel rowPanel = new Panel();
-            rowPanel.Size = new Size(flowLayoutPanelDetails.ClientSize.Width, 42);
+            rowPanel.Size = new Size(flowLayoutPanelDetails.ClientSize.Width, 52);
             rowPanel.Margin = new Padding(0);
             rowPanel.BackColor = Color.White;
 
@@ -111,7 +111,7 @@ namespace DateConnect
             iconLabel.Font = new Font("Segoe MDL2 Assets", 12F);
             iconLabel.ForeColor = Color.FromArgb(139, 30, 63);
             iconLabel.Location = new Point(2, 10);
-            iconLabel.Size = new Size(26, 22);
+            iconLabel.Size = new Size(30, 30);
 
             Label titleLabel = new Label();
             titleLabel.Text = title;
@@ -126,7 +126,7 @@ namespace DateConnect
             valueLabel.ForeColor = Color.FromArgb(70, 55, 62);
             valueLabel.AutoEllipsis = true;
             valueLabel.Location = new Point(176, 11);
-            valueLabel.Size = new Size(Math.Max(40, rowPanel.Width - 176), 22);
+            valueLabel.Size = new Size(Math.Max(40, rowPanel.Width - 176), 30);
             valueLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             Panel linePanel = new Panel();
