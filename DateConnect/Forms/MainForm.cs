@@ -134,11 +134,11 @@ namespace DateConnect
         private void SearchUsers()
         {
             // Get search criteria
-            string searchText = "";
-            string ageText = "";
-            string location = "";
-            string interest = "";
-            string gender = "Any";
+            string searchText = txtSearch.Text.Trim();
+            string ageText = txtAge.Text.Trim();
+            string location = txtLocation.Text.Trim();
+            string interest = txtInterest.Text.Trim();
+            string gender = cmbGender.Text;
 
             // Validate age
             int? age = null;
