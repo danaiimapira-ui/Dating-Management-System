@@ -68,7 +68,7 @@ CREATE TABLE Matches (
 	Profile2ID INT NOT NULL,
 
 	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
-		CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
 
 	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
 	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
@@ -122,3 +122,16 @@ IF NOT EXISTS (SELECT 1 FROM UserAccounts WHERE Role = 'Admin')
 INSERT INTO UserAccounts (Username, Email, Password, Role, RegisteredAt, AccountStatus)
 VALUES ('admin', 'admin@dateconnect.com', 'PBKDF2-SHA256:600000:+bWWQxA8w/ciJdyauBBUJA==:Rv+sePmRbms9mNbYbPbzchiE0VJqgKWlgDY4fM5OzbI=', 'Admin', GETDATE(), 'Active');
 
+IF OBJECT_ID('dbo.SearchHistory', 'U') IS NULL
+CREATE TABLE SearchHistory
+(
+    SearchHistoryID INT IDENTITY(1,1) PRIMARY KEY,
+    UserID INT NOT NULL,
+    SearchText NVARCHAR(255) NULL,
+    Age INT NULL,
+    Gender NVARCHAR(20) NULL,
+    Location NVARCHAR(100) NULL,
+    Interests NVARCHAR(255) NULL,
+    SearchDate DATETIME NOT NULL DEFAULT GETDATE(),
+	CONSTRAINT FK_SearchHistory_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
