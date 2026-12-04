@@ -14,6 +14,7 @@ namespace DateConnect
         private Color hoverBackColor = Color.Empty;
         private bool isHovering = false;
         private string iconText = "";
+        private bool drawSparkleIcon = false;
 
         public RoundedButton()
         {
@@ -62,6 +63,13 @@ namespace DateConnect
             set { iconText = value ?? ""; Invalidate(); }
         }
 
+        [Category("Appearance"), DefaultValue(false)]
+        public bool DrawSparkleIcon
+        {
+            get { return drawSparkleIcon; }
+            set { drawSparkleIcon = value; Invalidate(); }
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             isHovering = true;
@@ -108,7 +116,7 @@ namespace DateConnect
                 }
             }
 
-            if (iconText == "")
+            if (iconText == "" && !drawSparkleIcon)
             {
                 TextRenderer.DrawText(graphics, Text, Font, ClientRectangle, ForeColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
@@ -120,7 +128,8 @@ namespace DateConnect
 
             using (Font iconFont = new Font("Segoe MDL2 Assets", Font.Size + 1, FontStyle.Regular))
             {
-                Size iconSize = TextRenderer.MeasureText(graphics, iconText, iconFont, Size.Empty, flags);
+                string measuredIcon = drawSparkleIcon ? "\uE713" : iconText;
+                Size iconSize = TextRenderer.MeasureText(graphics, measuredIcon, iconFont, Size.Empty, flags);
                 Size textSize = TextRenderer.MeasureText(graphics, Text, Font, Size.Empty, flags);
                 int gap = Text == "" ? 0 : 8;
                 int left = (Width - (iconSize.Width + gap + textSize.Width)) / 2;
@@ -133,8 +142,51 @@ namespace DateConnect
                 Rectangle iconArea = new Rectangle(left, 0, iconSize.Width, Height);
                 Rectangle textArea = new Rectangle(left + iconSize.Width + gap, 0, textSize.Width + 2, Height);
 
-                TextRenderer.DrawText(graphics, iconText, iconFont, iconArea, ForeColor, flags);
+                if (drawSparkleIcon)
+                {
+                    DrawSparkle(graphics, iconArea, iconSize.Height);
+                }
+                else
+                {
+                    TextRenderer.DrawText(graphics, iconText, iconFont, iconArea, ForeColor, flags);
+                }
+
                 TextRenderer.DrawText(graphics, Text, Font, textArea, ForeColor, flags);
+            }
+        }
+
+        private void DrawSparkle(Graphics graphics, Rectangle iconArea, int iconHeight)
+        {
+            float centreX = iconArea.X + iconArea.Width / 2f;
+            float centreY = iconArea.Y + iconArea.Height / 2f;
+            float size = iconHeight * 0.55f;
+            float pinch = size * 0.18f;
+
+            PointF top = new PointF(centreX, centreY - size);
+            PointF right = new PointF(centreX + size, centreY);
+            PointF bottom = new PointF(centreX, centreY + size);
+            PointF left = new PointF(centreX - size, centreY);
+
+            using (GraphicsPath sparklePath = new GraphicsPath())
+            using (Pen sparklePen = new Pen(ForeColor, 1.8f))
+            {
+                sparklePath.AddBezier(top, new PointF(centreX, centreY - pinch), new PointF(centreX + pinch, centreY), right);
+                sparklePath.AddBezier(right, new PointF(centreX + pinch, centreY), new PointF(centreX, centreY + pinch), bottom);
+                sparklePath.AddBezier(bottom, new PointF(centreX, centreY + pinch), new PointF(centreX - pinch, centreY), left);
+                sparklePath.AddBezier(left, new PointF(centreX - pinch, centreY), new PointF(centreX, centreY - pinch), top);
+                sparklePath.CloseFigure();
+
+                sparklePen.LineJoin = LineJoin.Round;
+                graphics.DrawPath(sparklePen, sparklePath);
+
+                float circleSize = size * 0.45f;
+                float circleX = centreX + size * 0.6f;
+                float circleY = centreY - size * 0.6f - circleSize;
+
+                using (Pen circlePen = new Pen(ForeColor, 1.5f))
+                {
+                    graphics.DrawEllipse(circlePen, circleX, circleY, circleSize, circleSize);
+                }
             }
         }
     }

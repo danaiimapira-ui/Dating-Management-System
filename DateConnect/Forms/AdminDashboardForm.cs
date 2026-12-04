@@ -24,12 +24,16 @@ namespace DateConnect
         private readonly List<int> locationCounts = new List<int>();
 
         private readonly LoginForm loginForm;
+        private readonly int adminUserID;
         private ManageUsersForm? manageUsersForm;
         private ActivityLogForm? activityLogForm;
+        private AdminSettingsForm? adminSettingsForm;
+        private AdminAssistantForm? adminAssistantForm;
 
-        public AdminDashboardForm(LoginForm loginForm)
+        public AdminDashboardForm(int adminUserID, LoginForm loginForm)
         {
             InitializeComponent();
+            this.adminUserID = adminUserID;
             this.loginForm = loginForm;
             this.Shown += AdminDashboardForm_Shown;
         }
@@ -651,6 +655,8 @@ namespace DateConnect
             }
 
             HideActivityLog();
+            HideSettings();
+            HideAssistant();
             panelMain.Visible = false;
             manageUsersForm.Show();
             manageUsersForm.BringToFront();
@@ -678,6 +684,8 @@ namespace DateConnect
                 manageUsersForm.Hide();
             }
 
+            HideSettings();
+            HideAssistant();
             panelMain.Visible = false;
             activityLogForm.Show();
             activityLogForm.BringToFront();
@@ -710,8 +718,76 @@ namespace DateConnect
             }
 
             HideActivityLog();
+            HideSettings();
+            HideAssistant();
             panelMain.Visible = true;
             HighlightSidebarButton(buttonDashboard);
+        }
+
+        private void ButtonSettings_Click(object sender, EventArgs e)
+        {
+            if (adminSettingsForm == null || adminSettingsForm.IsDisposed)
+            {
+                adminSettingsForm = new AdminSettingsForm(adminUserID);
+                adminSettingsForm.TopLevel = false;
+                adminSettingsForm.FormBorderStyle = FormBorderStyle.None;
+                adminSettingsForm.Dock = DockStyle.Fill;
+                Controls.Add(adminSettingsForm);
+            }
+
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
+            {
+                manageUsersForm.Hide();
+            }
+
+            HideActivityLog();
+            HideAssistant();
+            panelMain.Visible = false;
+            adminSettingsForm.Show();
+            adminSettingsForm.BringToFront();
+
+            HighlightSidebarButton(buttonSettings);
+        }
+
+        private void HideSettings()
+        {
+            if (adminSettingsForm != null && !adminSettingsForm.IsDisposed)
+            {
+                adminSettingsForm.Hide();
+            }
+        }
+
+        private void ButtonAssistant_Click(object sender, EventArgs e)
+        {
+            if (adminAssistantForm == null || adminAssistantForm.IsDisposed)
+            {
+                adminAssistantForm = new AdminAssistantForm(adminUserID);
+                adminAssistantForm.TopLevel = false;
+                adminAssistantForm.FormBorderStyle = FormBorderStyle.None;
+                adminAssistantForm.Dock = DockStyle.Fill;
+                Controls.Add(adminAssistantForm);
+            }
+
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
+            {
+                manageUsersForm.Hide();
+            }
+
+            HideActivityLog();
+            HideSettings();
+            panelMain.Visible = false;
+            adminAssistantForm.Show();
+            adminAssistantForm.BringToFront();
+
+            HighlightSidebarButton(buttonAssistant);
+        }
+
+        private void HideAssistant()
+        {
+            if (adminAssistantForm != null && !adminAssistantForm.IsDisposed)
+            {
+                adminAssistantForm.Hide();
+            }
         }
 
         private void HighlightSidebarButton(RoundedButton selectedButton)
@@ -722,6 +798,8 @@ namespace DateConnect
             buttonDashboard.BackColor = normalColour;
             buttonUserManagement.BackColor = normalColour;
             buttonActivityLog.BackColor = normalColour;
+            buttonAssistant.BackColor = normalColour;
+            buttonSettings.BackColor = normalColour;
 
             selectedButton.BackColor = selectedColour;
         }

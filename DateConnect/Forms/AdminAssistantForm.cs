@@ -1,0 +1,1096 @@
+﻿using DateConnect.Data;
+using DateConnect.Models;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace DateConnect
+{
+    public partial class AdminAssistantForm : Form
+    {
+        private const string GeminiModel = "gemini-3.5-flash-lite";
+        private const int MemorySize = 10;
+        private const int MaximumSteps = 5;
+
+        private static readonly HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+
+        private readonly AdminAssistantTools tools = new AdminAssistantTools();
+        private readonly Queue<KeyValuePair<string, string>> conversationMemory = new Queue<KeyValuePair<string, string>>();
+
+        private readonly Color adminBubbleColour = Color.FromArgb(139, 30, 63);
+        private readonly Color assistantBubbleColour = Color.White;
+        private readonly Color normalBorderColour = Color.FromArgb(223, 197, 204);
+        private readonly Color focusBorderColour = Color.FromArgb(139, 30, 63);
+
+        private const string AnswerLabel = "Answered by DateConnect Assistant";
+        private const int HistorySize = 50;
+
+        private readonly int adminUserID;
+        private string apiKey = "";
+        private Panel? chatBottomSpace;
+
+        public AdminAssistantForm(int adminUserID)
+        {
+            InitializeComponent();
+            this.adminUserID = adminUserID;
+            LoadApiKey();
+        }
+
+        private void AdminAssistantForm_Load(object sender, EventArgs e)
+        {
+            if (apiKey == "")
+            {
+                AddBubble("The assistant is offline. Add GEMINI_API_KEY to the .env file to use it.", false, "");
+                return;
+            }
+
+            int messageCount = LoadChatHistory();
+
+            if (messageCount == 0)
+            {
+                ShowWelcomeMessage();
+            }
+        }
+
+        private void ShowWelcomeMessage()
+        {
+            AddBubble("Welcome. I can answer questions about users, profiles and platform activity. " +
+                      "Access is read-only, so no account can be changed or deleted.", false, "");
+        }
+
+        private int LoadChatHistory()
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    List<ChatbotMessage> previousMessages = databaseContext.ChatbotMessages
+                        .Where(message => message.UserID == adminUserID)
+                        .OrderByDescending(message => message.ChatbotMessageID)
+                        .Take(HistorySize)
+                        .OrderBy(message => message.ChatbotMessageID)
+                        .ToList();
+
+                    foreach (ChatbotMessage previousMessage in previousMessages)
+                    {
+                        bool fromAdmin = previousMessage.MessageType == "admin";
+                        AddBubble(previousMessage.MessageText, fromAdmin, previousMessage.AnswerSource);
+                        RememberMessage(fromAdmin ? "user" : "model", previousMessage.MessageText);
+                    }
+
+                    return previousMessages.Count;
+                }
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        private void SaveChatMessage(string text, string messageType, string answerSource)
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    ChatbotMessage newMessage = new ChatbotMessage();
+                    newMessage.MessageText = text;
+                    newMessage.MessageType = messageType;
+                    newMessage.AnswerSource = answerSource;
+                    newMessage.UserID = adminUserID;
+
+                    databaseContext.ChatbotMessages.Add(newMessage);
+                    databaseContext.SaveChanges();
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private void ButtonClearChat_Click(object sender, EventArgs e)
+        {
+            DialogResult answer = MessageBox.Show(
+                "Delete the whole assistant chat history?\n\nThis cannot be undone.",
+                "Clear chat",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    List<ChatbotMessage> adminMessages = databaseContext.ChatbotMessages
+                        .Where(message => message.UserID == adminUserID)
+                        .ToList();
+
+                    databaseContext.ChatbotMessages.RemoveRange(adminMessages);
+                    databaseContext.SaveChanges();
+                }
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("Could not clear the chat. Please try again.", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            foreach (Control row in flowLayoutPanelChat.Controls.Cast<Control>().ToList())
+            {
+                if (row != chatBottomSpace)
+                {
+                    flowLayoutPanelChat.Controls.Remove(row);
+                    row.Dispose();
+                }
+            }
+
+            conversationMemory.Clear();
+            ShowWelcomeMessage();
+        }
+
+        private void LoadApiKey()
+        {
+            string envPath = Path.Combine(AppContext.BaseDirectory, ".env");
+
+            if (!File.Exists(envPath))
+            {
+                return;
+            }
+
+            foreach (string line in File.ReadAllLines(envPath))
+            {
+                if (line.StartsWith("GEMINI_API_KEY="))
+                {
+                    apiKey = line.Substring("GEMINI_API_KEY=".Length).Trim();
+                }
+            }
+        }
+
+        private async void ButtonSend_Click(object sender, EventArgs e)
+        {
+            string question = textBoxMessage.Text.Trim();
+
+            if (question == "")
+            {
+                return;
+            }
+
+            textBoxMessage.Clear();
+            AddBubble(question, true, "");
+            SaveChatMessage(question, "admin", "");
+
+            if (apiKey == "")
+            {
+                AddBubble("The assistant is offline. Add GEMINI_API_KEY to the .env file to use it.", false, "");
+                return;
+            }
+
+            SetBusy(true);
+            Control typingBubble = AddBubble("Thinking...", false, "");
+
+            List<string> toolsUsed = new List<string>();
+            tools.ClearLastResults();
+            string answer = await AskAssistant(question, toolsUsed);
+
+            flowLayoutPanelChat.Controls.Remove(typingBubble);
+            typingBubble.Dispose();
+
+            if (answer == "")
+            {
+                AddBubble("Sorry, I couldn't reach the AI service. Please try again.", false, "");
+            }
+            else
+            {
+                AddBubble(answer, false, AnswerLabel);
+                SaveChatMessage(answer, "assistant", AnswerLabel);
+
+                foreach (string toolName in toolsUsed.Distinct())
+                {
+                    AddCardForTool(toolName);
+                }
+
+                RememberMessage("user", question);
+                RememberMessage("model", answer);
+            }
+
+            SetBusy(false);
+        }
+
+        private async Task<string> AskAssistant(string question, List<string> toolsUsed)
+        {
+            List<object> contents = new List<object>();
+
+            foreach (KeyValuePair<string, string> message in conversationMemory)
+            {
+                contents.Add(new { role = message.Key, parts = new[] { new { text = message.Value } } });
+            }
+
+            contents.Add(new { role = "user", parts = new[] { new { text = question } } });
+
+            for (int step = 1; step <= MaximumSteps; step++)
+            {
+                JsonElement? modelContent = await SendToGemini(contents);
+
+                if (modelContent == null)
+                {
+                    return "";
+                }
+
+                List<JsonElement> functionCalls = new List<JsonElement>();
+                string answer = "";
+
+                if (modelContent.Value.TryGetProperty("parts", out JsonElement parts))
+                {
+                    foreach (JsonElement part in parts.EnumerateArray())
+                    {
+                        if (part.TryGetProperty("functionCall", out JsonElement functionCall))
+                        {
+                            functionCalls.Add(functionCall);
+                        }
+                        else if (part.TryGetProperty("text", out JsonElement textElement))
+                        {
+                            answer += textElement.GetString();
+                        }
+                    }
+                }
+
+                if (functionCalls.Count == 0)
+                {
+                    return answer.Replace("**", "").Trim();
+                }
+
+                contents.Add(modelContent.Value);
+
+                List<object> toolResults = new List<object>();
+
+                foreach (JsonElement functionCall in functionCalls)
+                {
+                    string toolName = functionCall.GetProperty("name").GetString() ?? "";
+                    JsonElement arguments = default;
+
+                    if (functionCall.TryGetProperty("args", out JsonElement argumentsElement))
+                    {
+                        arguments = argumentsElement;
+                    }
+
+                    string result = await Task.Run(() => tools.RunTool(toolName, arguments));
+
+                    toolsUsed.Add(toolName);
+                    toolResults.Add(new { functionResponse = new { name = toolName, response = new { result = result } } });
+                }
+
+                contents.Add(new { role = "user", parts = toolResults });
+            }
+
+            return "Sorry, that question needed too many steps. Please ask something simpler.";
+        }
+
+        private async Task<JsonElement?> SendToGemini(List<object> contents)
+        {
+            string instructions = "You are the DateConnect admin assistant. You help the admin understand users, profiles and activity. " +
+                                  "Always use the tools to get real data. Never guess or invent numbers or users. " +
+                                  "You can only read data. If the admin asks you to delete, deactivate or change anything, " +
+                                  "say they must do it themselves in User management. " +
+                                  "Answer with short bullet points starting with •, no more than 8. " +
+                                  "Use plain text only, no markdown and no asterisks. " +
+                                  "If the question is not about DateConnect users or activity, politely say you can only help with that. " +
+                                  "Today's date is " + DateTime.Now.ToString("dd MMMM yyyy") + ".";
+
+            object requestBody = new
+            {
+                system_instruction = new { parts = new[] { new { text = instructions } } },
+                contents = contents,
+                tools = tools.GetToolDeclarations()
+            };
+
+            string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent";
+
+            try
+            {
+                using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, url))
+                {
+                    request.Headers.Add("x-goog-api-key", apiKey);
+                    request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+
+                    using (HttpResponseMessage response = await httpClient.SendAsync(request))
+                    {
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            return null;
+                        }
+
+                        string responseText = await response.Content.ReadAsStringAsync();
+
+                        using (JsonDocument document = JsonDocument.Parse(responseText))
+                        {
+                            return document.RootElement
+                                .GetProperty("candidates")[0]
+                                .GetProperty("content")
+                                .Clone();
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private void RememberMessage(string role, string text)
+        {
+            conversationMemory.Enqueue(new KeyValuePair<string, string>(role, text));
+
+            while (conversationMemory.Count > MemorySize)
+            {
+                conversationMemory.Dequeue();
+            }
+        }
+
+        private Control AddBubble(string text, bool fromAdmin, string toolText)
+        {
+            Panel row = new Panel();
+            row.BackColor = flowLayoutPanelChat.BackColor;
+            row.Width = GetRowWidth();
+            row.Margin = new Padding(0, 0, 0, 12);
+
+            int bubbleMaximumWidth = row.Width * 70 / 100;
+
+            Label bubbleText = new Label();
+            bubbleText.AutoSize = false;
+            bubbleText.Font = new Font("Segoe UI", 11F);
+            bubbleText.BackColor = Color.Transparent;
+            bubbleText.Location = new Point(16, 11);
+            bubbleText.Text = text;
+
+            Size textSize = TextRenderer.MeasureText(text, bubbleText.Font,
+                new Size(bubbleMaximumWidth - 32, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+            bubbleText.Size = new Size(textSize.Width + 6, textSize.Height + 6);
+
+            RoundedPanel bubble = new RoundedPanel();
+            bubble.CornerRadius = 14;
+            bubble.Controls.Add(bubbleText);
+
+            if (fromAdmin)
+            {
+                bubble.BackColor = adminBubbleColour;
+                bubbleText.ForeColor = Color.White;
+            }
+            else
+            {
+                bubble.BackColor = assistantBubbleColour;
+                bubble.BorderColor = Color.FromArgb(232, 205, 213);
+                bubbleText.ForeColor = Color.FromArgb(40, 30, 35);
+            }
+
+            bubble.Size = new Size(bubbleText.Width + 32, bubbleText.Height + 22);
+
+            if (fromAdmin)
+            {
+                bubble.Location = new Point(row.Width - bubble.Width, 0);
+                bubble.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            }
+            else
+            {
+                bubble.Location = new Point(0, 0);
+            }
+
+            row.Controls.Add(bubble);
+            row.Height = bubble.Height;
+
+            if (toolText != "")
+            {
+                Label toolLabel = new Label();
+                toolLabel.AutoSize = true;
+                toolLabel.Font = new Font("Segoe UI", 8.4F);
+                toolLabel.ForeColor = Color.FromArgb(150, 110, 125);
+                toolLabel.Text = "\u2726  " + toolText;
+                toolLabel.Location = new Point(6, bubble.Bottom + 4);
+
+                row.Controls.Add(toolLabel);
+                row.Height = toolLabel.Bottom;
+            }
+
+            flowLayoutPanelChat.Controls.Add(row);
+            ScrollToBottom();
+
+            return row;
+        }
+
+
+        private void PanelStarIcon_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            Rectangle area = new Rectangle(0, 0, panelStarIcon.Width - 1, panelStarIcon.Height - 1);
+
+            using (System.Drawing.Drawing2D.GraphicsPath squarePath = RoundedPanel.CreateRoundedPath(area, 14))
+            using (SolidBrush squareBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            {
+                graphics.FillPath(squareBrush, squarePath);
+            }
+
+            float centreX = panelStarIcon.Width / 2f;
+            float centreY = panelStarIcon.Height / 2f;
+            float size = panelStarIcon.Width * 0.28f;
+            float pinch = size * 0.18f;
+
+            PointF top = new PointF(centreX, centreY - size);
+            PointF right = new PointF(centreX + size, centreY);
+            PointF bottom = new PointF(centreX, centreY + size);
+            PointF left = new PointF(centreX - size, centreY);
+
+            using (System.Drawing.Drawing2D.GraphicsPath sparklePath = new System.Drawing.Drawing2D.GraphicsPath())
+            using (Pen sparklePen = new Pen(Color.White, 2.4f))
+            {
+                sparklePath.AddBezier(top, new PointF(centreX, centreY - pinch), new PointF(centreX + pinch, centreY), right);
+                sparklePath.AddBezier(right, new PointF(centreX + pinch, centreY), new PointF(centreX, centreY + pinch), bottom);
+                sparklePath.AddBezier(bottom, new PointF(centreX, centreY + pinch), new PointF(centreX - pinch, centreY), left);
+                sparklePath.AddBezier(left, new PointF(centreX - pinch, centreY), new PointF(centreX, centreY - pinch), top);
+                sparklePath.CloseFigure();
+
+                sparklePen.LineJoin = System.Drawing.Drawing2D.LineJoin.Round;
+                graphics.DrawPath(sparklePen, sparklePath);
+
+                float circleSize = size * 0.45f;
+                float circleX = centreX + size * 0.6f;
+                float circleY = centreY - size * 0.6f - circleSize;
+
+                using (Pen circlePen = new Pen(Color.White, 1.8f))
+                {
+                    graphics.DrawEllipse(circlePen, circleX, circleY, circleSize, circleSize);
+                }
+            }
+        }
+
+        private void ScrollToBottom()
+        {
+            if (chatBottomSpace == null || chatBottomSpace.IsDisposed)
+            {
+                chatBottomSpace = new Panel();
+                chatBottomSpace.Size = new Size(10, 30);
+                chatBottomSpace.Margin = new Padding(0);
+                chatBottomSpace.BackColor = flowLayoutPanelChat.BackColor;
+            }
+
+            flowLayoutPanelChat.Controls.Add(chatBottomSpace);
+            flowLayoutPanelChat.Controls.SetChildIndex(chatBottomSpace, flowLayoutPanelChat.Controls.Count - 1);
+            flowLayoutPanelChat.PerformLayout();
+            flowLayoutPanelChat.AutoScrollPosition = new Point(0, flowLayoutPanelChat.DisplayRectangle.Height);
+
+            if (IsHandleCreated)
+            {
+                BeginInvoke(new Action(ScrollToBottomAgain));
+            }
+        }
+
+        private void ScrollToBottomAgain()
+        {
+            flowLayoutPanelChat.AutoScrollPosition = new Point(0, flowLayoutPanelChat.DisplayRectangle.Height);
+        }
+
+        private void AddCardForTool(string toolName)
+        {
+            if (toolName == "count_users" && tools.LastUserCounts != null)
+            {
+                AddUserCountsCard(tools.LastUserCounts);
+            }
+            else if (toolName == "get_profile_statistics" && tools.LastGenderCounts != null && tools.LastTopLocations != null)
+            {
+                AddProfileStatisticsCard(tools.LastGenderCounts, tools.LastTopLocations);
+            }
+            else if (toolName == "get_gender_split" && tools.LastGenderCounts != null)
+            {
+                AddGenderCard(tools.LastGenderCounts);
+            }
+            else if (toolName == "get_top_locations" && tools.LastTopLocations != null)
+            {
+                AddLocationsCard(tools.LastTopLocations);
+            }
+            else if (toolName == "get_message_activity" && tools.LastMessageDayCounts != null)
+            {
+                AddMessagesCard(tools.LastMessageDayCounts);
+            }
+            else if (toolName == "get_registration_trend" && tools.LastTrendCounts != null && tools.LastTrendLabels != null)
+            {
+                AddRegistrationTrendCard(tools.LastTrendCounts, tools.LastTrendLabels, tools.LastTrendPeriod);
+            }
+            else if (toolName == "get_user_details" && tools.LastUserDetails != null)
+            {
+                AddUserDetailsCard(tools.LastUserDetails);
+            }
+        }
+
+        private void AddUserDetailsCard(AssistantUserDetails details)
+        {
+            RoundedPanel card = new RoundedPanel();
+            card.BackColor = Color.White;
+            card.BorderColor = Color.FromArgb(232, 205, 213);
+            card.CornerRadius = 14;
+            card.Width = Math.Min(620, GetRowWidth() * 70 / 100);
+
+            string displayName = details.Name != "" ? details.Name : details.Username;
+            string initial = displayName.Substring(0, 1).ToUpper();
+
+            Panel avatar = new Panel();
+            avatar.BackColor = Color.White;
+            avatar.Location = new Point(20, 18);
+            avatar.Size = new Size(56, 56);
+            avatar.Paint += (sender, e) => DrawAvatar(e.Graphics, avatar.Size, initial);
+            card.Controls.Add(avatar);
+
+            Label nameLabel = CreateCardLabel(displayName, 13F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
+            nameLabel.Location = new Point(88, 18);
+            card.Controls.Add(nameLabel);
+
+            Label handleLabel = CreateCardLabel("@" + details.Username + "  ·  " + details.Email, 9.6F, FontStyle.Regular, Color.FromArgb(130, 100, 112));
+            handleLabel.Location = new Point(90, 50);
+            card.Controls.Add(handleLabel);
+
+            AddStatusPill(card, details.Status);
+
+            int top = 92;
+
+            string[] values = { details.Matches.ToString(), (details.MessagesSent + details.MessagesReceived).ToString(), details.LikesReceived.ToString() };
+            string[] captions = { "Matches", "Messages", "Likes received" };
+            AddNumberTiles(card, top, values, captions);
+            top += 84 + 18;
+
+            top = AddSectionTitle(card, "Profile details", top);
+
+            if (details.HasProfile)
+            {
+                top = AddDetailRow(card, "Age", details.Age.ToString(), top);
+                top = AddDetailRow(card, "Gender", details.Gender, top);
+                top = AddDetailRow(card, "Location", details.Location, top);
+                top = AddDetailRow(card, "Looking for", "Ages " + details.MinPreferredAge + " to " + details.MaxPreferredAge, top);
+                top = AddDetailRow(card, "Interests", details.Interests == "" ? "Not added" : details.Interests, top);
+                top = AddDetailRow(card, "Bio", details.Bio == "" ? "Not added" : details.Bio, top);
+            }
+            else
+            {
+                top = AddDetailRow(card, "Profile", "Not created yet", top);
+            }
+
+            top = AddDetailRow(card, "Joined", details.RegisteredAt.ToString("dd MMM yyyy"), top);
+            top = AddDetailRow(card, "Photos", details.Photos.ToString(), top);
+            top = AddDetailRow(card, "Likes given", details.LikesGiven.ToString(), top);
+            top = AddDetailRow(card, "Messages", details.MessagesSent + " sent  ·  " + details.MessagesReceived + " received", top);
+
+            top += 10;
+            top = AddSectionTitle(card, "Recent activity", top);
+
+            if (details.RecentActivity.Count == 0)
+            {
+                top = AddDetailRow(card, "", "No recent activity", top);
+            }
+
+            foreach (ActivityLog log in details.RecentActivity)
+            {
+                top = AddDetailRow(card, log.ActionAt.ToString("dd MMM yyyy"), log.Action, top);
+            }
+
+            card.Height = top + 14;
+
+            AddCardRow(card);
+        }
+
+        private void AddStatusPill(RoundedPanel card, string status)
+        {
+            Color pillColour = Color.FromArgb(253, 240, 244);
+            Color textColour = Color.FromArgb(139, 30, 63);
+
+            if (status != "Active")
+            {
+                pillColour = Color.FromArgb(240, 236, 238);
+                textColour = Color.FromArgb(110, 100, 105);
+            }
+
+            Label statusLabel = CreateCardLabel(status, 9.6F, FontStyle.Bold, textColour);
+            Size textSize = TextRenderer.MeasureText(status, statusLabel.Font);
+
+            RoundedPanel pill = new RoundedPanel();
+            pill.BackColor = pillColour;
+            pill.CornerRadius = 12;
+            pill.Size = new Size(textSize.Width + 24, 28);
+            pill.Location = new Point(card.Width - pill.Width - 20, 22);
+
+            statusLabel.Location = new Point(12, (28 - textSize.Height) / 2);
+            pill.Controls.Add(statusLabel);
+            card.Controls.Add(pill);
+        }
+
+        private int AddSectionTitle(RoundedPanel card, string title, int top)
+        {
+            Label titleLabel = CreateCardLabel(title, 10.2F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
+            titleLabel.Location = new Point(20, top);
+            card.Controls.Add(titleLabel);
+
+            Panel line = new Panel();
+            line.BackColor = Color.FromArgb(240, 225, 230);
+            line.Location = new Point(20, top + 28);
+            line.Size = new Size(card.Width - 40, 1);
+            card.Controls.Add(line);
+
+            return top + 38;
+        }
+
+        private int AddDetailRow(RoundedPanel card, string name, string value, int top)
+        {
+            Label nameLabel = CreateCardLabel(name, 9.6F, FontStyle.Regular, Color.FromArgb(130, 100, 112));
+            nameLabel.Location = new Point(20, top);
+            card.Controls.Add(nameLabel);
+
+            int valueWidth = card.Width - 170 - 20;
+
+            Label valueLabel = CreateCardLabel(value, 10.2F, FontStyle.Regular, Color.FromArgb(40, 30, 35));
+            valueLabel.AutoSize = false;
+
+            Size valueSize = TextRenderer.MeasureText(value, valueLabel.Font, new Size(valueWidth, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+
+            valueLabel.Size = new Size(valueWidth, valueSize.Height + 4);
+            valueLabel.Location = new Point(170, top - 1);
+            card.Controls.Add(valueLabel);
+
+            return top + Math.Max(28, valueLabel.Height + 8);
+        }
+
+        private void DrawAvatar(Graphics graphics, Size size, string initial)
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            using (SolidBrush circleBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            {
+                graphics.FillEllipse(circleBrush, 0, 0, size.Width - 1, size.Height - 1);
+            }
+
+            using (Font initialFont = new Font("Segoe UI", 18F, FontStyle.Bold))
+            {
+                TextRenderer.DrawText(graphics, initial, initialFont,
+                    new Rectangle(0, 0, size.Width, size.Height), Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+
+        private void AddGenderCard(Dictionary<string, int> genderCounts)
+        {
+            int total = genderCounts.Values.Sum();
+            RoundedPanel card = CreateCard("Gender distribution", "Split of all " + total + " profiles", 160);
+
+            Panel genderBar = new Panel();
+            genderBar.BackColor = Color.White;
+            genderBar.Location = new Point(20, 84);
+            genderBar.Size = new Size(card.Width - 40, 56);
+            genderBar.Paint += (sender, e) => DrawGenderBar(e.Graphics, genderBar.Width, genderCounts, true);
+            card.Controls.Add(genderBar);
+
+            AddCardRow(card);
+        }
+
+        private void AddLocationsCard(List<KeyValuePair<string, int>> topLocations)
+        {
+            int rowHeight = 36;
+            RoundedPanel card = CreateCard("Top locations", "Where most users live", 84 + topLocations.Count * rowHeight + 16);
+
+            Panel locationChart = new Panel();
+            locationChart.BackColor = Color.White;
+            locationChart.Location = new Point(20, 80);
+            locationChart.Size = new Size(card.Width - 40, topLocations.Count * rowHeight);
+            locationChart.Paint += (sender, e) => DrawLocationBars(e.Graphics, locationChart.Width, rowHeight, topLocations);
+            card.Controls.Add(locationChart);
+
+            AddCardRow(card);
+        }
+
+        private void AddMessagesCard(int[] messageDayCounts)
+        {
+            RoundedPanel card = CreateCard("Messaging activity",
+                messageDayCounts.Sum() + " messages sent in the last 7 days", 270);
+
+            Panel messagesChart = new Panel();
+            messagesChart.BackColor = Color.White;
+            messagesChart.Location = new Point(20, 80);
+            messagesChart.Size = new Size(card.Width - 40, 170);
+            string[] dayNames = new string[7];
+
+            for (int index = 0; index < 7; index++)
+            {
+                dayNames[index] = DateTime.Today.AddDays(index - 6).ToString("ddd");
+            }
+
+            messagesChart.Paint += (sender, e) => DrawBarChart(e.Graphics, messagesChart.Width, messagesChart.Height, messageDayCounts, dayNames);
+            card.Controls.Add(messagesChart);
+
+            AddCardRow(card);
+        }
+
+        private void AddRegistrationTrendCard(int[] counts, string[] labels, string period)
+        {
+            string periodText = "the last 7 days";
+
+            if (period == "month")
+            {
+                periodText = "the last 4 weeks";
+            }
+            else if (period == "year")
+            {
+                periodText = "the last 12 months";
+            }
+
+            RoundedPanel card = CreateCard("Registration trend",
+                counts.Sum() + " new users in " + periodText, 270);
+
+            Panel trendChart = new Panel();
+            trendChart.BackColor = Color.White;
+            trendChart.Location = new Point(20, 80);
+            trendChart.Size = new Size(card.Width - 40, 170);
+            trendChart.Paint += (sender, e) => DrawBarChart(e.Graphics, trendChart.Width, trendChart.Height, counts, labels);
+            card.Controls.Add(trendChart);
+
+            AddCardRow(card);
+        }
+
+        private void DrawLocationBars(Graphics graphics, int width, int rowHeight, List<KeyValuePair<string, int>> topLocations)
+        {
+            Color[] barColours =
+            {
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(168, 72, 102),
+                Color.FromArgb(190, 112, 137),
+                Color.FromArgb(210, 152, 171),
+                Color.FromArgb(226, 190, 202)
+            };
+
+            using (Font nameFont = new Font("Segoe UI", 10F))
+            using (Font numberFont = new Font("Segoe UI", 10F, FontStyle.Bold))
+            using (SolidBrush nameBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(90, 60, 72)))
+            {
+                int nameWidth = 0;
+
+                foreach (KeyValuePair<string, int> location in topLocations)
+                {
+                    nameWidth = Math.Max(nameWidth, (int)graphics.MeasureString(location.Key, nameFont).Width);
+                }
+
+                int barLeft = nameWidth + 14;
+                int barSpace = width - barLeft - 40;
+                int biggestCount = Math.Max(1, topLocations.Max(location => location.Value));
+
+                for (int index = 0; index < topLocations.Count; index++)
+                {
+                    int rowTop = index * rowHeight;
+                    int barHeight = rowHeight * 55 / 100;
+                    int barTop = rowTop + (rowHeight - barHeight) / 2;
+                    int barWidth = Math.Max(4, topLocations[index].Value * barSpace / biggestCount);
+
+                    SizeF nameSize = graphics.MeasureString(topLocations[index].Key, nameFont);
+                    graphics.DrawString(topLocations[index].Key, nameFont, nameBrush,
+                        barLeft - 10 - nameSize.Width, barTop + (barHeight - nameSize.Height) / 2);
+
+                    using (SolidBrush barBrush = new SolidBrush(barColours[index % barColours.Length]))
+                    {
+                        graphics.FillRectangle(barBrush, barLeft, barTop, barWidth, barHeight);
+                    }
+
+                    string countText = topLocations[index].Value.ToString();
+                    SizeF countSize = graphics.MeasureString(countText, numberFont);
+                    graphics.DrawString(countText, numberFont, numberBrush,
+                        barLeft + barWidth + 6, barTop + (barHeight - countSize.Height) / 2);
+                }
+            }
+        }
+
+        private void DrawBarChart(Graphics graphics, int width, int height, int[] counts, string[] labels)
+        {
+            int bottom = height - 26;
+            int top = 24;
+            int chartHeight = bottom - top;
+            int slotWidth = width / counts.Length;
+            int barWidth = slotWidth * 55 / 100;
+            int biggestCount = Math.Max(1, counts.Max());
+
+            using (Font numberFont = new Font("Segoe UI", 9.6F, FontStyle.Bold))
+            using (Font dayFont = new Font("Segoe UI", 9F))
+            using (Pen axisPen = new Pen(Color.FromArgb(236, 220, 226), 2))
+            using (SolidBrush barBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(90, 60, 72)))
+            using (SolidBrush dayBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                graphics.DrawLine(axisPen, 0, bottom, width, bottom);
+
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    int barHeight = counts[index] * chartHeight / biggestCount;
+                    int barX = index * slotWidth + (slotWidth - barWidth) / 2;
+                    int barY = bottom - barHeight;
+
+                    graphics.FillRectangle(barBrush, barX, barY, barWidth, barHeight);
+
+                    string countText = counts[index].ToString();
+                    SizeF countSize = graphics.MeasureString(countText, numberFont);
+                    graphics.DrawString(countText, numberFont, numberBrush,
+                        barX + (barWidth - countSize.Width) / 2, barY - countSize.Height);
+
+                    SizeF labelSize = graphics.MeasureString(labels[index], dayFont);
+                    graphics.DrawString(labels[index], dayFont, dayBrush,
+                        barX + (barWidth - labelSize.Width) / 2, bottom + 4);
+                }
+            }
+        }
+
+        private void AddUserCountsCard(int[] userCounts)
+        {
+            RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 182);
+
+            string[] captions = { "Total users", "Active", "Deactivated" };
+            AddNumberTiles(card, 78, new[] { userCounts[0].ToString(), userCounts[1].ToString(), userCounts[2].ToString() }, captions);
+
+            AddCardRow(card);
+        }
+
+        private void AddProfileStatisticsCard(Dictionary<string, int> genderCounts, List<KeyValuePair<string, int>> topLocations)
+        {
+            RoundedPanel card = CreateCard("Profile statistics", "Overview of all dating profiles", 330);
+
+            string[] values = { tools.LastProfileCount.ToString(), tools.LastAverageAge + " yrs", tools.LastTotalMatches.ToString() };
+            string[] captions = { "Total profiles", "Average age", "Total matches" };
+            AddNumberTiles(card, 78, values, captions);
+
+            Label genderTitle = CreateCardLabel("Gender distribution", 10.2F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
+            genderTitle.Location = new Point(20, 180);
+            card.Controls.Add(genderTitle);
+
+            Panel genderBar = new Panel();
+            genderBar.BackColor = Color.White;
+            genderBar.Location = new Point(20, 208);
+            genderBar.Size = new Size(card.Width - 40, 52);
+            genderBar.Paint += (sender, e) => DrawGenderBar(e.Graphics, genderBar.Width, genderCounts, false);
+            card.Controls.Add(genderBar);
+
+            string locationText = "Top locations: " + string.Join(",  ",
+                topLocations.Select(location => location.Key + " (" + location.Value + ")"));
+
+            Label locationLabel = CreateCardLabel(locationText, 10.2F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
+            locationLabel.MaximumSize = new Size(card.Width - 40, 0);
+            locationLabel.Location = new Point(20, 276);
+            card.Controls.Add(locationLabel);
+
+            AddCardRow(card);
+        }
+
+        private RoundedPanel CreateCard(string title, string subtitle, int height)
+        {
+            RoundedPanel card = new RoundedPanel();
+            card.BackColor = Color.White;
+            card.BorderColor = Color.FromArgb(232, 205, 213);
+            card.CornerRadius = 14;
+            card.Size = new Size(Math.Min(620, GetRowWidth() * 70 / 100), height);
+
+            Label titleLabel = CreateCardLabel(title, 12F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
+            titleLabel.Location = new Point(20, 16);
+            card.Controls.Add(titleLabel);
+
+            Label subtitleLabel = CreateCardLabel(subtitle, 9.6F, FontStyle.Regular, Color.FromArgb(130, 100, 112));
+            subtitleLabel.Location = new Point(20, 44);
+            card.Controls.Add(subtitleLabel);
+
+            return card;
+        }
+
+        private void AddNumberTiles(RoundedPanel card, int top, string[] values, string[] captions)
+        {
+            int gap = 10;
+            int tileWidth = (card.Width - 40 - gap * 2) / 3;
+
+            for (int index = 0; index < values.Length; index++)
+            {
+                RoundedPanel tile = new RoundedPanel();
+                tile.BackColor = Color.FromArgb(253, 240, 244);
+                tile.CornerRadius = 10;
+                tile.Location = new Point(20 + index * (tileWidth + gap), top);
+                tile.Size = new Size(tileWidth, 84);
+
+                Label valueLabel = CreateCardLabel(values[index], 19F, FontStyle.Bold, Color.FromArgb(139, 30, 63));
+                valueLabel.Location = new Point(12, 6);
+                tile.Controls.Add(valueLabel);
+
+                Label captionLabel = CreateCardLabel(captions[index], 9.6F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
+                captionLabel.Location = new Point(14, 54);
+                tile.Controls.Add(captionLabel);
+
+                card.Controls.Add(tile);
+            }
+        }
+
+        private Label CreateCardLabel(string text, float size, FontStyle style, Color colour)
+        {
+            Label label = new Label();
+            label.AutoSize = true;
+            label.BackColor = Color.Transparent;
+            label.Font = new Font("Segoe UI", size, style);
+            label.ForeColor = colour;
+            label.Text = text;
+            return label;
+        }
+
+        private void DrawGenderBar(Graphics graphics, int width, Dictionary<string, int> genderCounts, bool showPercent)
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int total = genderCounts.Values.Sum();
+
+            if (total == 0)
+            {
+                return;
+            }
+
+            float barX = 0;
+            int legendX = 0;
+
+            using (Font legendFont = new Font("Segoe UI", 9.6F))
+            {
+                foreach (KeyValuePair<string, int> gender in genderCounts.OrderByDescending(gender => gender.Value))
+                {
+                    Color colour = GetGenderColour(gender.Key);
+                    float segmentWidth = gender.Value * (float)width / total;
+
+                    using (SolidBrush brush = new SolidBrush(colour))
+                    {
+                        graphics.FillRectangle(brush, barX, 0, segmentWidth, 14);
+                        graphics.FillEllipse(brush, legendX, 30, 10, 10);
+                    }
+
+                    string legendText = gender.Key + " " + gender.Value;
+
+                    if (showPercent)
+                    {
+                        legendText += " (" + Math.Round(gender.Value * 100.0 / total) + "%)";
+                    }
+
+                    using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+                    {
+                        graphics.DrawString(legendText, legendFont, textBrush, legendX + 14, 25);
+                    }
+
+                    barX += segmentWidth;
+                    legendX += 14 + (int)graphics.MeasureString(legendText, legendFont).Width + 16;
+                }
+            }
+        }
+
+        private Color GetGenderColour(string gender)
+        {
+            if (gender == "Female")
+            {
+                return Color.FromArgb(139, 30, 63);
+            }
+
+            if (gender == "Male")
+            {
+                return Color.FromArgb(196, 130, 153);
+            }
+
+            if (gender == "Other")
+            {
+                return Color.FromArgb(232, 200, 210);
+            }
+
+            return Color.FromArgb(196, 160, 120);
+        }
+
+        private void AddCardRow(RoundedPanel card)
+        {
+            Panel row = new Panel();
+            row.BackColor = flowLayoutPanelChat.BackColor;
+            row.Width = GetRowWidth();
+            row.Height = card.Height;
+            row.Margin = new Padding(0, 0, 0, 12);
+            row.Controls.Add(card);
+
+            flowLayoutPanelChat.Controls.Add(row);
+            ScrollToBottom();
+        }
+
+        private int GetRowWidth()
+        {
+            return flowLayoutPanelChat.ClientSize.Width
+                 - flowLayoutPanelChat.Padding.Horizontal
+                 - SystemInformation.VerticalScrollBarWidth;
+        }
+
+        private void FlowLayoutPanelChat_Resize(object sender, EventArgs e)
+        {
+            int rowWidth = GetRowWidth();
+
+            foreach (Control row in flowLayoutPanelChat.Controls)
+            {
+                row.Width = rowWidth;
+            }
+        }
+
+        private void SetBusy(bool isBusy)
+        {
+            textBoxMessage.Enabled = !isBusy;
+            buttonSend.Enabled = !isBusy;
+            buttonSuggestionUsers.Enabled = !isBusy;
+            buttonSuggestionDeactivated.Enabled = !isBusy;
+            buttonSuggestionStatistics.Enabled = !isBusy;
+            buttonClearChat.Enabled = !isBusy;
+
+            if (!isBusy)
+            {
+                textBoxMessage.Focus();
+            }
+        }
+
+        private void ButtonSuggestion_Click(object? sender, EventArgs e)
+        {
+            if (sender is Button suggestionButton)
+            {
+                textBoxMessage.Text = suggestionButton.Text;
+                buttonSend.PerformClick();
+            }
+        }
+
+        private void TextBoxMessage_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                buttonSend.PerformClick();
+            }
+        }
+
+        private void TextBoxMessage_Enter(object sender, EventArgs e)
+        {
+            roundedPanelMessage.BorderColor = focusBorderColour;
+        }
+
+        private void TextBoxMessage_Leave(object sender, EventArgs e)
+        {
+            roundedPanelMessage.BorderColor = normalBorderColour;
+        }
+
+        private void RoundedPanelMessage_Click(object sender, EventArgs e)
+        {
+            textBoxMessage.Focus();
+        }
+    }
+}

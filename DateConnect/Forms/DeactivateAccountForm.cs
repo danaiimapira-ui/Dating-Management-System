@@ -85,6 +85,11 @@ namespace DateConnect
             this.Close();
         }
 
+        private void buttonGoBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
         private void textBoxPassword_TextChanged(object sender, EventArgs e)
         {
             labelError.Text = "";
