@@ -4,6 +4,9 @@ using System.Linq;
 using DateConnect.Data;
 using DateConnect.DataStructures;
 using DateConnect.Models;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using DateConnect.MachineLearning;
 
 namespace DateConnect.Matching
 {
@@ -13,24 +16,40 @@ namespace DateConnect.Matching
         public bool Liked;
     }
 
+    // Represents a historical decision made by any DateConnect user.
+    public class MatchTrainingAction
+    {
+        public int UserId;
+        public int TargetUserId;
+        public bool Liked;
+    }
+
     // Reads and writes profiles and like/pass actions in SQL Server for the matching engine.
     public class MatchRepository
     {
         // Converts a database profile into a MatchProfile for the matching engine.
-        private static MatchProfile CreateMatchProfile(DatingProfile profile, Location? location)
+        private static MatchProfile CreateMatchProfile(DatingProfile profile, Location? location, bool isActive,List<ProfileGenderPreference> preferredGenders)
         {
             MatchProfile matchProfile = new MatchProfile();
 
             matchProfile.UserId = profile.UserID;
             matchProfile.Name = profile.Name;
             matchProfile.Age = profile.Age;
+            matchProfile.Gender = profile.Gender ?? "";
+
+            foreach (ProfileGenderPreference preference in preferredGenders)
+            {
+                matchProfile.PreferredGenders.Add(preference.PreferredGender);
+            }
+
             matchProfile.Interests = profile.Interests ?? "";
             matchProfile.Bio = profile.Bio ?? "";
             matchProfile.MinAgePref = profile.MinPreferredAge;
             matchProfile.MaxAgePref = profile.MaxPreferredAge;
-            matchProfile.IsActive = true;
-            matchProfile.LastActive = DateTime.MinValue;
 
+            matchProfile.IsActive = isActive;
+
+            matchProfile.LastActive = DateTime.MinValue;
             matchProfile.LocationName = location?.Name ?? profile.Location ?? "";
 
             if (location != null)
@@ -42,65 +61,120 @@ namespace DateConnect.Matching
             return matchProfile;
         }
 
-        // Returns the logged-in user's profile, or null if they have not created one.
-        public MatchProfile? LoadProfile(int userId)
+        // Returns the logged-in user's profile asynchronously, or null if they have not created one.
+        public async Task<MatchProfile?> LoadProfileAsync(int userId)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                DatingProfile? profile = databaseContext.Profiles
-                    .FirstOrDefault(profile => profile.UserID == userId);
+                // Finds the user's dating profile.
+                DatingProfile? profile = await databaseContext.Profiles
+                    .FirstOrDefaultAsync(profile => profile.UserID == userId);
 
                 if (profile == null)
                 {
                     return null;
                 }
 
-                Location? location = databaseContext.Locations
-                    .FirstOrDefault(savedLocation =>
+                // Finds the user's location.
+                Location? location = await databaseContext.Locations
+                    .FirstOrDefaultAsync(savedLocation =>
                         savedLocation.LocationID == profile.LocationID);
 
-                return CreateMatchProfile(profile, location);
+                // Finds the user's account.
+                UserAccount? userAccount = await databaseContext.UserAccounts
+                    .FirstOrDefaultAsync(account => account.UserID == userId);
+
+                // Checks whether the account is active.
+                bool isActive = userAccount != null &&
+                    !string.Equals(
+                        userAccount.AccountStatus,
+                        "Deactivated",
+                        StringComparison.OrdinalIgnoreCase);
+
+                // Loads the user's preferred genders.
+                List<ProfileGenderPreference> preferredGenders =
+                    await databaseContext.ProfileGenderPreferences
+                        .Where(preference => preference.ProfileID == profile.ProfileID)
+                        .ToListAsync();
+
+                // Creates the matching profile.
+                return CreateMatchProfile(profile, location, isActive, preferredGenders);
             }
         }
 
-        // Returns every profile; the engine itself removes the viewer and already-seen users.
-        public DynamicArray<MatchProfile> LoadAllProfiles()
+        // Returns every profile asynchronously. The matching engine removes the viewer and already-seen users.
+        public async Task<DynamicArray<MatchProfile>> LoadAllProfilesAsync()
         {
-            DynamicArray<MatchProfile> allProfiles = new DynamicArray<MatchProfile>();
+            DynamicArray<MatchProfile> allProfiles =
+                new DynamicArray<MatchProfile>();
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                List<DatingProfile> profiles = databaseContext.Profiles.ToList();
-                List<Location> allLocations = databaseContext.Locations.ToList();
+                // Loads all dating profiles.
+                List<DatingProfile> profiles =
+                    await databaseContext.Profiles.ToListAsync();
+
+                // Loads all locations.
+                List<Location> allLocations =
+                    await databaseContext.Locations.ToListAsync();
+
+                // Loads all user accounts.
+                List<UserAccount> allAccounts =
+                    await databaseContext.UserAccounts.ToListAsync();
+
+                // Loads all gender preferences.
+                List<ProfileGenderPreference> allPreferences =
+                    await databaseContext.ProfileGenderPreferences.ToListAsync();
 
                 foreach (DatingProfile profile in profiles)
                 {
                     Location? location = allLocations.FirstOrDefault(
                         savedLocation => savedLocation.LocationID == profile.LocationID);
 
-                    allProfiles.Add(CreateMatchProfile(profile, location));
+                    // Finds the account associated with this profile.
+                    UserAccount? userAccount = allAccounts.FirstOrDefault(
+                        account => account.UserID == profile.UserID);
+
+                    // Checks whether the account is deactivated.
+                    bool isActive = userAccount != null &&
+                        !string.Equals(
+                            userAccount.AccountStatus,
+                            "Deactivated",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    // Gets all gender preferences belonging to this profile.
+                    List<ProfileGenderPreference> preferredGenders =
+                        allPreferences
+                            .Where(preference => preference.ProfileID == profile.ProfileID)
+                            .ToList();
+
+                    // Adds the profile with its gender preferences.
+                    allProfiles.Add(
+                        CreateMatchProfile(profile, location, isActive, preferredGenders));
                 }
             }
 
             return allProfiles;
         }
 
-        // Returns the past likes/passes of this user, oldest first.
-        public DynamicArray<MatchAction> LoadActions(int userId)
+        // Returns the past likes/passes of this user asynchronously, oldest first.
+        public async Task<DynamicArray<MatchAction>> LoadActionsAsync(int userId)
         {
             DynamicArray<MatchAction> actions = new DynamicArray<MatchAction>();
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                List<LikeDislikeDecision> savedActions = databaseContext.MatchActions
-                    .Where(action => action.UserID == userId)
-                    .OrderBy(action => action.ActionAt)
-                    .ThenBy(action => action.ActionID)
-                    .ToList();
+                List<LikeDislikeDecision> savedActions =
+                    await databaseContext.MatchActions
+                        .Where(action => action.UserID == userId)
+                        .OrderBy(action => action.ActionAt)
+                        .ThenBy(action => action.ActionID)
+                        .ToListAsync();
 
                 foreach (LikeDislikeDecision savedAction in savedActions)
                 {
                     MatchAction matchAction = new MatchAction();
+
                     matchAction.TargetUserId = savedAction.TargetUserID;
                     matchAction.Liked = savedAction.Action == "LIKE";
 
@@ -111,8 +185,122 @@ namespace DateConnect.Matching
             return actions;
         }
 
-        // Saves a like or pass, updating the existing row if this user already acted on the target.
-        public void SaveAction(int userId, int targetUserId, bool liked)
+        // Retrieves historical Like and Pass decisions from all users for shared ML.NET training.
+        public async Task<List<MatchTrainingAction>> LoadAllTrainingActionsAsync()
+        {
+            List<MatchTrainingAction> trainingActions =
+                new List<MatchTrainingAction>();
+
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                // Loads the historical decisions made by all users.
+                List<LikeDislikeDecision> savedActions =
+                    await databaseContext.MatchActions
+                        .OrderBy(action => action.ActionAt)
+                        .ThenBy(action => action.ActionID)
+                        .ToListAsync();
+
+                // Converts each database decision into a training action.
+                foreach (LikeDislikeDecision savedAction in savedActions)
+                {
+                    MatchTrainingAction trainingAction = new MatchTrainingAction();
+
+                    trainingAction.UserId = savedAction.UserID;
+                    trainingAction.TargetUserId = savedAction.TargetUserID;
+
+                    trainingAction.Liked = string.Equals(
+                        savedAction.Action,
+                        "LIKE",
+                        StringComparison.OrdinalIgnoreCase);
+
+                    trainingActions.Add(trainingAction);
+                }
+            }
+
+            return trainingActions;
+        }
+
+        // Converts historical Like and Pass decisions into ML.NET training data.
+        public async Task<List<MatchTrainingData>> LoadTrainingDataAsync()
+        {
+            List<MatchTrainingData> trainingData =
+                new List<MatchTrainingData>();
+
+            List<MatchTrainingAction> trainingActions =
+                await LoadAllTrainingActionsAsync();
+
+            DynamicArray<MatchProfile> profiles =
+                await LoadAllProfilesAsync();
+
+            WeightedMatchingStrategy matchingStrategy =
+                new WeightedMatchingStrategy();
+
+            foreach (MatchTrainingAction action in trainingActions)
+            {
+                MatchProfile? viewer = null;
+                MatchProfile? target = null;
+
+                // Find the profile of the person who made the decision and the profile of the person they evaluated.
+                for (int i = 0; i < profiles.Count; i++)
+                {
+                    if (profiles[i].UserId == action.UserId)
+                    {
+                        viewer = profiles[i];
+                    }
+
+                    if (profiles[i].UserId == action.TargetUserId)
+                    {
+                        target = profiles[i];
+                    }
+
+                    // Stop searching when both profiles are found.
+                    if (viewer != null && target != null)
+                    {
+                        break;
+                    }
+                }
+
+                // Skip the decision if either profile cannot be found.
+                if (viewer == null || target == null)
+                {
+                    continue;
+                }
+
+                // Calculate the four compatibility features.
+                CompatibilityResult result =
+                    matchingStrategy.Calculate(viewer, target);
+
+                MatchTrainingData trainingRecord = new MatchTrainingData();
+
+                trainingRecord.InterestScore =
+                    result.InterestScore.HasValue
+                        ? (float)result.InterestScore.Value
+                        : 0.2f;
+
+                trainingRecord.AgeScore =
+                    result.AgeScore.HasValue
+                        ? (float)result.AgeScore.Value
+                        : 0.2f;
+
+                trainingRecord.BioScore =
+                    result.BioScore.HasValue
+                        ? (float)result.BioScore.Value
+                        : 0.2f;
+
+                trainingRecord.LocationScore =
+                    result.LocationScore.HasValue
+                        ? (float)result.LocationScore.Value
+                        : 0.2f;
+                trainingRecord.Liked = action.Liked;
+
+                trainingData.Add(trainingRecord);
+            }
+
+            return trainingData;
+        }
+
+        // Saves a like or pass asynchronously. Updates the existing row if this user has already acted on the target.
+        public async Task SaveActionAsync(int userId, int targetUserId, bool liked)
         {
             if (userId == targetUserId)
             {
@@ -121,10 +309,12 @@ namespace DateConnect.Matching
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                LikeDislikeDecision? existingAction = databaseContext.MatchActions
-                    .FirstOrDefault(action =>
-                        action.UserID == userId &&
-                        action.TargetUserID == targetUserId);
+                // Checks whether an action already exists.
+                LikeDislikeDecision? existingAction =
+                    await databaseContext.MatchActions
+                        .FirstOrDefaultAsync(action =>
+                            action.UserID == userId &&
+                            action.TargetUserID == targetUserId);
 
                 string actionName = liked ? "LIKE" : "DISLIKE";
 
@@ -146,21 +336,36 @@ namespace DateConnect.Matching
                     databaseContext.MatchActions.Add(newAction);
                 }
 
-                databaseContext.SaveChanges();
+                // Saves the action without blocking the UI thread.
+                await databaseContext.SaveChangesAsync();
             }
         }
 
         // Deletes all of this user's likes/passes; used by the Start / Reset button so the learning can be demoed again.
-        public void ClearActions(int userId)
+        public async Task ClearActionsAsync(int userId)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                List<LikeDislikeDecision> savedActions = databaseContext.MatchActions
-                    .Where(action => action.UserID == userId)
-                    .ToList();
+                List<LikeDislikeDecision> savedActions =
+                    await databaseContext.MatchActions
+                        .Where(action => action.UserID == userId)
+                        .ToListAsync();
 
                 databaseContext.MatchActions.RemoveRange(savedActions);
-                databaseContext.SaveChanges();
+
+                await databaseContext.SaveChangesAsync();
+            }
+        }
+
+        public async Task<List<byte[]>> LoadFavouritePhotosAsync(int userId)
+        {
+            using (DateConnectDbContext db = new DateConnectDbContext())
+            {
+                return await db.ProfilePhotos
+                    .Where(p => p.UserID == userId && p.IsFavourite)
+                    .OrderBy(p => p.UploadedAt)
+                    .Select(p => p.Photo)
+                    .ToListAsync();  
             }
         }
     }

@@ -6,11 +6,12 @@ namespace DateConnect.Data
     public class DateConnectDbContext : DbContext
     {
         public DbSet<DatingProfile> Profiles { get; set; }
-        public DbSet<Match> Matches { get; set; }
+        public DbSet<ProfileGenderPreference> ProfileGenderPreferences { get; set; }
         public DbSet<LikeDislikeDecision> MatchActions { get; set; }
         public DbSet<UserAccount> UserAccounts { get; set; } 
         public DbSet<Location> Locations { get; set; }
         public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
+        public DbSet<Match> Matches { get; set; }
         public DbSet<DateConnect.Models.Message> Messages { get; set; }
         public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -53,6 +54,32 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.Email);
                 entity.Ignore(datingProfile => datingProfile.RegisteredAt);
                 entity.Ignore(datingProfile => datingProfile.AccountStatus);
+            });
+
+            modelBuilder.Entity<ProfileGenderPreference>(entity =>
+            {
+                entity.ToTable("ProfileGenderPreferences");
+
+                entity.HasKey(preference => preference.PreferenceID);
+
+                entity.Property(preference => preference.PreferenceID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(preference =>
+                    preference.PreferredGender)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.HasIndex(preference => new
+                {
+                    preference.ProfileID,
+                    preference.PreferredGender
+                }).IsUnique();
+
+                entity.HasOne<DatingProfile>()
+                    .WithMany()
+                    .HasForeignKey(preference => preference.ProfileID)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Match>(entity =>

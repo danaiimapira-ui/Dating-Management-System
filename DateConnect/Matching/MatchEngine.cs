@@ -1,5 +1,6 @@
 ﻿using System;
 using DateConnect.DataStructures;
+using DateConnect.MachineLearning;
 
 namespace DateConnect.Matching
 {
@@ -11,6 +12,8 @@ namespace DateConnect.Matching
         public double AffinityScore;   
         public double FinalScore;    
         public bool UsedLearning;
+        public float? MlProbability;
+        public string? MlPredictionMessage;
     }
 
     // The matching engine that scores and ranks candidate profiles for a viewer based on compatibility and affinity.
@@ -21,6 +24,8 @@ namespace DateConnect.Matching
         public const double AffinityShare = 0.3;
         private readonly MatchProfile viewer;
         private readonly DynamicArray<MatchProfile> candidates;
+        private readonly IMatchingStrategy matchingStrategy;
+        private readonly MatchPredictionModel? mlModel;
         private readonly StringHashTable acted = new StringHashTable();
         private readonly AffinityProfile affinity = new AffinityProfile();
         private MaxHeap<ScoredMatch> heap;
@@ -29,18 +34,83 @@ namespace DateConnect.Matching
 
         // Initializes a new instance of the MatchEngine class with the specified viewer and candidate profiles.
         public MatchEngine(MatchProfile viewer, DynamicArray<MatchProfile> candidates)
+            : this(
+                viewer,
+                candidates,
+                new WeightedMatchingStrategy(),
+                null)
         {
-            if (viewer == null) throw new ArgumentNullException("viewer");
-            if (candidates == null) throw new ArgumentNullException("candidates");
+        }
+
+        // Allows a different matching strategy to be supplied.
+        public MatchEngine(MatchProfile viewer, DynamicArray<MatchProfile> candidates, IMatchingStrategy matchingStrategy)
+            : this(
+                viewer,
+                candidates,
+                matchingStrategy,
+                null)
+        {
+        }
+
+        // Allows the matching engine to receive an optional ML.NET model.
+        internal MatchEngine(MatchProfile viewer, DynamicArray<MatchProfile> candidates, IMatchingStrategy matchingStrategy, MatchPredictionModel? mlModel)
+        {
+            if (viewer == null)
+                throw new ArgumentNullException("viewer");
+
+            if (candidates == null)
+                throw new ArgumentNullException("candidates");
+
+            if (matchingStrategy == null)
+                throw new ArgumentNullException("matchingStrategy");
+
             this.viewer = viewer;
             this.candidates = candidates;
+            this.matchingStrategy = matchingStrategy;
+            this.mlModel = mlModel;
+
             heap = BuildHeap();
         }
 
-        // Determines if a candidate profile is eligible for scoring and ranking, based on whether the viewer has already acted on it and if it is active.
-        public bool IsEligible(MatchProfile candidate)  
+        // Checks whether a user has selected a particular gender.
+        private static bool HasGenderPreference(
+            MatchProfile profile,
+            string gender)
         {
-            return candidate != null && candidate.UserId != viewer.UserId && candidate.IsActive && !acted.ContainsKey(candidate.UserId.ToString());
+            for (int i = 0; i < profile.PreferredGenders.Count; i++)
+            {
+                if (string.Equals(
+                    profile.PreferredGenders[i],
+                    gender,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Determines whether two users are mutually compatible by gender.
+        private bool HasMutualGenderPreference(MatchProfile candidate)
+        {
+            bool viewerAcceptsCandidate =
+                HasGenderPreference(viewer, candidate.Gender);
+
+            bool candidateAcceptsViewer =
+                HasGenderPreference(candidate, viewer.Gender);
+
+            return viewerAcceptsCandidate && candidateAcceptsViewer;
+        }
+
+        // Determines whether a candidate is eligible for matching.
+        public bool IsEligible(MatchProfile candidate)
+        {
+            return candidate != null
+                && candidate.UserId != viewer.UserId
+                && candidate.IsActive
+                && !acted.ContainsKey(candidate.UserId.ToString())
+                && HasMutualGenderPreference(candidate);
         }
 
         // Scores a candidate profile, returning a ScoredMatch that includes compatibility and affinity scores, as well as the final score based on the viewer's learning state.
@@ -49,13 +119,59 @@ namespace DateConnect.Matching
             ScoredMatch scoredMatch = new ScoredMatch
             {
                 Profile = candidate,
-                Compat = CompatibilityCalculator.Calculate(viewer, candidate)
+                Compat = matchingStrategy.Calculate(viewer, candidate)
             };
+
+            // Calculate the existing individual affinity score.
             scoredMatch.AffinityScore = affinity.Score(candidate);
-            scoredMatch.UsedLearning = affinity.ActionCount >= ColdStartThreshold;
+
+            scoredMatch.UsedLearning =
+                affinity.ActionCount >= ColdStartThreshold;
+
+            // Preserve the existing final scoring formula.
             scoredMatch.FinalScore = scoredMatch.UsedLearning
-                ? BaseShare * scoredMatch.Compat.BaseScore + AffinityShare * scoredMatch.AffinityScore
+                ? BaseShare * scoredMatch.Compat.BaseScore
+                    + AffinityShare * scoredMatch.AffinityScore
                 : scoredMatch.Compat.BaseScore;
+
+            // Make an ML.NET prediction only when a trained model is available.
+            if (mlModel != null && mlModel.IsTrained)
+            {
+                MatchTrainingData input = new MatchTrainingData
+                {
+                    InterestScore = scoredMatch.Compat.InterestScore.HasValue
+                        ? (float)scoredMatch.Compat.InterestScore.Value
+                        : 0.2f,
+
+                    AgeScore = scoredMatch.Compat.AgeScore.HasValue
+                        ? (float)scoredMatch.Compat.AgeScore.Value
+                        : 0.2f,
+
+                    BioScore = scoredMatch.Compat.BioScore.HasValue
+                        ? (float)scoredMatch.Compat.BioScore.Value
+                        : 0.2f,
+
+                    LocationScore = scoredMatch.Compat.LocationScore.HasValue
+                        ? (float)scoredMatch.Compat.LocationScore.Value
+                        : 0.2f,
+
+                    Liked = false
+                };
+
+                if (mlModel.TryPredict(
+                    input,
+                    out MatchPrediction? prediction,
+                    out string predictionMessage)
+                    && prediction != null)
+                {
+                    scoredMatch.MlProbability = prediction.Probability;
+                }
+                else
+                {
+                    scoredMatch.MlPredictionMessage = predictionMessage;
+                }
+            }
+
             return scoredMatch;
         }
 
