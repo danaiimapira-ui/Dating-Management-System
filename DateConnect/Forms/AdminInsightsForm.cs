@@ -53,7 +53,59 @@ namespace DateConnect
 
         private async void AdminInsightsForm_Load(object? sender, EventArgs e)
         {
+            FitToText();
             await LoadUserGroups();
+        }
+
+        private void FitToText()
+        {
+            using (Graphics graphics = CreateGraphics())
+            using (Font nameFont = new Font("Segoe UI", 10.2F, FontStyle.Bold))
+            using (Font countFont = new Font("Segoe UI", 18F, FontStyle.Bold))
+            using (Font detailFont = new Font("Segoe UI", 9F))
+            {
+                int nameHeight = GetTextHeight(graphics, nameFont);
+                int countHeight = GetTextHeight(graphics, countFont);
+                int detailHeight = GetTextHeight(graphics, detailFont);
+
+                int groupTileHeight = 10 + nameHeight + 2 + countHeight + 4 + detailHeight + 4 + detailHeight + 12;
+                int groupsExtra = 26 + groupTileHeight + 2 - panelGroupsChart.Height;
+
+                if (groupsExtra > 0)
+                {
+                    panelGroupsChart.Height += groupsExtra;
+                    panelGroupsArea.Height += groupsExtra;
+                }
+
+                int riskTileHeight = 10 + nameHeight + 2 + countHeight + 4 + detailHeight + 12;
+                int riskExtra = riskTileHeight + 12 - panelRiskLevels.Height;
+
+                if (riskExtra > 0)
+                {
+                    panelRiskLevels.Height += riskExtra;
+                    panelChurnArea.Height += riskExtra;
+                }
+            }
+
+            FitGridToText(dataGridViewMembers);
+            FitGridToText(dataGridViewRisk);
+        }
+
+        private static void FitGridToText(DataGridView grid)
+        {
+            Font rowFont = grid.DefaultCellStyle.Font ?? grid.Font;
+            Font headerFont = grid.ColumnHeadersDefaultCellStyle.Font ?? grid.Font;
+
+            int rowHeight = TextRenderer.MeasureText("Ag", rowFont).Height + 22;
+            int headerHeight = TextRenderer.MeasureText("Ag", headerFont).Height + 20;
+
+            grid.RowTemplate.Height = Math.Max(grid.RowTemplate.Height, rowHeight);
+            grid.ColumnHeadersHeight = Math.Max(grid.ColumnHeadersHeight, headerHeight);
+        }
+
+        private static int GetTextHeight(Graphics graphics, Font font)
+        {
+            return (int)Math.Ceiling(graphics.MeasureString("Ag", font).Height);
         }
 
         private async Task LoadUserGroups()
@@ -301,16 +353,20 @@ namespace DateConnect
                         graphics.FillPath(tileBrush, tilePath);
                     }
 
+                    int nameHeight = GetTextHeight(graphics, nameFont);
+                    int countTop = 10 + nameHeight + 2;
+                    int rangeTop = countTop + GetTextHeight(graphics, countFont) + 4;
+
                     using (SolidBrush dotBrush = new SolidBrush(riskColours[index]))
                     {
-                        graphics.FillEllipse(dotBrush, tile.X + 14, tile.Y + 17, 10, 10);
+                        graphics.FillEllipse(dotBrush, tile.X + 14, tile.Y + 10 + (nameHeight - 10) / 2, 10, 10);
                     }
 
                     graphics.DrawString(names[index], nameFont, nameBrush, tile.X + 30, tile.Y + 10);
 
                     string countText = counts[index] + (counts[index] == 1 ? " user" : " users");
-                    graphics.DrawString(countText, countFont, countBrush, tile.X + 12, tile.Y + 34);
-                    graphics.DrawString(ranges[index], detailFont, detailBrush, tile.X + 14, tile.Y + 86);
+                    graphics.DrawString(countText, countFont, countBrush, tile.X + 12, tile.Y + countTop);
+                    graphics.DrawString(ranges[index], detailFont, detailBrush, tile.X + 14, tile.Y + rangeTop);
                 }
             }
         }
@@ -320,7 +376,7 @@ namespace DateConnect
             Graphics graphics = e.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-            DrawChartFrame(graphics, panelWarningSigns, "Top warning signs");
+            int titleBottom = DrawChartFrame(graphics, panelWarningSigns, "Top warning signs");
 
             if (churnPredictor == null)
             {
@@ -329,7 +385,7 @@ namespace DateConnect
 
             int left = 14;
             int barWidth = panelWarningSigns.Width - 28;
-            int rowTop = 48;
+            int rowTop = titleBottom + 10;
 
             using (Font textFont = new Font("Segoe UI", 9.6F))
             using (Font strengthFont = new Font("Segoe UI", 8.4F))
@@ -338,6 +394,8 @@ namespace DateConnect
             using (SolidBrush mutedBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             using (SolidBrush trackBrush = new SolidBrush(Color.FromArgb(245, 235, 239)))
             {
+                int textHeight = GetTextHeight(graphics, textFont);
+
                 foreach (WarningSign sign in churnPredictor.WarningSigns)
                 {
                     graphics.DrawString(sign.Text, textFont, textBrush, left, rowTop);
@@ -346,7 +404,7 @@ namespace DateConnect
                     graphics.DrawString(sign.StrengthText, strengthFont, mutedBrush,
                         left + barWidth - strengthSize.Width, rowTop + 2);
 
-                    Rectangle track = new Rectangle(left, rowTop + 26, barWidth, 8);
+                    Rectangle track = new Rectangle(left, rowTop + textHeight + 4, barWidth, 8);
 
                     using (GraphicsPath trackPath = RoundedPanel.CreateRoundedPath(track, 4))
                     {
@@ -354,7 +412,7 @@ namespace DateConnect
                     }
 
                     int fillWidth = Math.Max(8, (int)(barWidth * sign.Strength));
-                    Rectangle fill = new Rectangle(left, rowTop + 26, fillWidth, 8);
+                    Rectangle fill = new Rectangle(left, rowTop + textHeight + 4, fillWidth, 8);
                     Color fillColour = sign.Strength >= 0.66 ? riskColours[0] : riskColours[1];
 
                     using (GraphicsPath fillPath = RoundedPanel.CreateRoundedPath(fill, 4))
@@ -363,11 +421,11 @@ namespace DateConnect
                         graphics.FillPath(fillBrush, fillPath);
                     }
 
-                    rowTop += 50;
+                    rowTop += textHeight + 4 + 8 + 14;
                 }
 
                 graphics.DrawString("Based on the weights the model learned", noteFont, mutedBrush,
-                    left, panelWarningSigns.Height - 28);
+                    left, panelWarningSigns.Height - GetTextHeight(graphics, noteFont) - 8);
             }
         }
 
@@ -475,6 +533,12 @@ namespace DateConnect
                 oneLine.Trimming = StringTrimming.EllipsisCharacter;
                 oneLine.FormatFlags = StringFormatFlags.NoWrap;
 
+                int nameHeight = GetTextHeight(graphics, nameFont);
+                int detailHeight = GetTextHeight(graphics, detailFont);
+                int countTop = 10 + nameHeight + 2;
+                int descriptionTop = countTop + GetTextHeight(graphics, countFont) + 4;
+                int detailTop = descriptionTop + detailHeight + 4;
+
                 for (int index = 0; index < userGroups.Count; index++)
                 {
                     UserGroup group = userGroups[index];
@@ -488,22 +552,22 @@ namespace DateConnect
 
                     using (SolidBrush dotBrush = new SolidBrush(GetGroupColour(index)))
                     {
-                        graphics.FillEllipse(dotBrush, tile.X + 14, tile.Y + 17, 10, 10);
+                        graphics.FillEllipse(dotBrush, tile.X + 14, tile.Y + 10 + (nameHeight - 10) / 2, 10, 10);
                     }
 
-                    RectangleF nameArea = new RectangleF(tile.X + 30, tile.Y + 10, tile.Width - 40, 24);
+                    RectangleF nameArea = new RectangleF(tile.X + 30, tile.Y + 10, tile.Width - 40, nameHeight);
                     graphics.DrawString(group.Name, nameFont, nameBrush, nameArea, oneLine);
 
                     string countText = group.Count + (group.Count == 1 ? " user" : " users");
-                    graphics.DrawString(countText, countFont, countBrush, tile.X + 12, tile.Y + 34);
+                    graphics.DrawString(countText, countFont, countBrush, tile.X + 12, tile.Y + countTop);
 
-                    RectangleF descriptionArea = new RectangleF(tile.X + 14, tile.Y + 82, tile.Width - 24, 26);
+                    RectangleF descriptionArea = new RectangleF(tile.X + 14, tile.Y + descriptionTop, tile.Width - 24, detailHeight);
                     graphics.DrawString(group.Description, descriptionFont, detailBrush, descriptionArea, oneLine);
 
                     string detailText = Math.Round(group.AverageLikesSent, 1) + " likes  ·  " +
                                         Math.Round(group.AverageMessagesSent, 1) + " messages  ·  age " +
                                         Math.Round(group.AverageAge);
-                    RectangleF detailArea = new RectangleF(tile.X + 14, tile.Y + 110, tile.Width - 24, 26);
+                    RectangleF detailArea = new RectangleF(tile.X + 14, tile.Y + detailTop, tile.Width - 24, detailHeight);
                     graphics.DrawString(detailText, detailFont, detailBrush, detailArea, oneLine);
                 }
             }
@@ -572,12 +636,13 @@ namespace DateConnect
             using (Font pillFont = new Font("Segoe UI Semibold", 9F, FontStyle.Bold))
             {
                 Size textSize = TextRenderer.MeasureText(status, pillFont);
-                Rectangle pill = new Rectangle(e.CellBounds.X + 10, e.CellBounds.Y + (e.CellBounds.Height - 24) / 2,
-                                               textSize.Width + 14, 24);
+                int pillHeight = textSize.Height + 8;
+                Rectangle pill = new Rectangle(e.CellBounds.X + 10, e.CellBounds.Y + (e.CellBounds.Height - pillHeight) / 2,
+                                               textSize.Width + 14, pillHeight);
 
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-                using (GraphicsPath pillPath = RoundedPanel.CreateRoundedPath(pill, 12))
+                using (GraphicsPath pillPath = RoundedPanel.CreateRoundedPath(pill, pillHeight / 2))
                 using (SolidBrush pillBrush = new SolidBrush(pillBackColour))
                 {
                     e.Graphics.FillPath(pillBrush, pillPath);
@@ -600,7 +665,7 @@ namespace DateConnect
             HideMembers();
         }
 
-        private void DrawChartFrame(Graphics graphics, Panel chartPanel, string title)
+        private int DrawChartFrame(Graphics graphics, Panel chartPanel, string title)
         {
             Rectangle frame = new Rectangle(0, 0, chartPanel.Width - 1, chartPanel.Height - 1);
 
@@ -614,15 +679,16 @@ namespace DateConnect
             using (SolidBrush titleBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
             {
                 graphics.DrawString(title, titleFont, titleBrush, 12, 10);
+                return 10 + GetTextHeight(graphics, titleFont);
             }
         }
 
-        private void DrawNoDataMessage(Graphics graphics)
+        private void DrawNoDataMessage(Graphics graphics, int top)
         {
             using (Font messageFont = new Font("Segoe UI", 9.6F))
             using (SolidBrush messageBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
             {
-                graphics.DrawString(userGroupsMessage, messageFont, messageBrush, 12, 44);
+                graphics.DrawString(userGroupsMessage, messageFont, messageBrush, 12, top + 8);
             }
         }
 
@@ -634,18 +700,27 @@ namespace DateConnect
             scatterUsers.Clear();
             scatterGroupIndexes.Clear();
 
-            DrawChartFrame(graphics, panelScatterChart, "How users spread across groups");
+            int titleBottom = DrawChartFrame(graphics, panelScatterChart, "How users spread across groups");
 
             if (userGroups.Count == 0)
             {
-                DrawNoDataMessage(graphics);
+                DrawNoDataMessage(graphics, titleBottom);
                 return;
             }
 
-            int left = 52;
-            int top = 60;
+            int axisHeight;
+            int tickWidth;
+
+            using (Font measureFont = new Font("Segoe UI", 8.4F))
+            {
+                axisHeight = GetTextHeight(graphics, measureFont);
+                tickWidth = (int)Math.Ceiling(graphics.MeasureString("200", measureFont).Width);
+            }
+
+            int left = 12 + tickWidth + 8;
+            int top = titleBottom + 4 + axisHeight + 10;
             int right = panelScatterChart.Width - 20;
-            int bottom = panelScatterChart.Height - 48;
+            int bottom = panelScatterChart.Height - axisHeight * 2 - 16;
 
             if (right <= left || bottom <= top)
             {
@@ -696,8 +771,8 @@ namespace DateConnect
 
                 string bottomTitle = "Messages sent (last " + UserGroupClustering.RecentDays + " days, log scale)";
                 SizeF bottomTitleSize = graphics.MeasureString(bottomTitle, axisFont);
-                graphics.DrawString(bottomTitle, axisFont, axisBrush, left + (right - left - bottomTitleSize.Width) / 2, bottom + 22);
-                graphics.DrawString("Likes sent", axisFont, axisBrush, 12, top - 24);
+                graphics.DrawString(bottomTitle, axisFont, axisBrush, left + (right - left - bottomTitleSize.Width) / 2, bottom + axisHeight + 8);
+                graphics.DrawString("Likes sent", axisFont, axisBrush, 12, titleBottom + 4);
             }
 
             for (int groupIndex = 0; groupIndex < userGroups.Count; groupIndex++)
@@ -760,18 +835,25 @@ namespace DateConnect
             comparisonBars.Clear();
             comparisonBarTexts.Clear();
 
-            DrawChartFrame(graphics, panelComparisonChart, "Group comparison (averages)");
+            int titleBottom = DrawChartFrame(graphics, panelComparisonChart, "Group comparison (averages)");
 
             if (userGroups.Count == 0)
             {
-                DrawNoDataMessage(graphics);
+                DrawNoDataMessage(graphics, titleBottom);
                 return;
             }
 
+            int nameHeight;
+
+            using (Font measureFont = new Font("Segoe UI", 9F))
+            {
+                nameHeight = GetTextHeight(graphics, measureFont);
+            }
+
             int left = 20;
-            int top = 60;
+            int top = titleBottom + 14;
             int right = panelComparisonChart.Width - 20;
-            int bottom = panelComparisonChart.Height - 48;
+            int bottom = panelComparisonChart.Height - nameHeight - 16;
 
             if (right <= left || bottom <= top)
             {
