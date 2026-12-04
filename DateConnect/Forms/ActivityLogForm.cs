@@ -20,8 +20,20 @@ namespace DateConnect
         public ActivityLogForm()
         {
             InitializeComponent();
+            FitRowsToText();
             SetUpColumns();
             RefreshLog();
+        }
+
+        private void FitRowsToText()
+        {
+            int pillHeight = TextRenderer.MeasureText("Ag", pillFont).Height + 8;
+            dataGridViewLog.RowTemplate.Height = Math.Max(dataGridViewLog.RowTemplate.Height, pillHeight + 18);
+
+            Font headerFont = dataGridViewLog.ColumnHeadersDefaultCellStyle.Font ?? dataGridViewLog.Font;
+            int headerHeight = TextRenderer.MeasureText("Ag", headerFont).Height + 20;
+            dataGridViewLog.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dataGridViewLog.ColumnHeadersHeight = Math.Max(dataGridViewLog.ColumnHeadersHeight, headerHeight);
         }
 
         private void SetUpColumns()
@@ -161,7 +173,7 @@ namespace DateConnect
             }
 
             Size textSize = TextRenderer.MeasureText(action, pillFont);
-            int pillHeight = 26;
+            int pillHeight = textSize.Height + 8;
             Rectangle pillArea = new Rectangle(
                 e.CellBounds.X + 10,
                 e.CellBounds.Y + (e.CellBounds.Height - pillHeight) / 2,
