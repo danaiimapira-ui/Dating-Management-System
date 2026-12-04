@@ -140,3 +140,19 @@ CREATE TABLE SearchHistory
     SearchDate DATETIME NOT NULL DEFAULT GETDATE(),
 	CONSTRAINT FK_SearchHistory_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
+
+IF OBJECT_ID('dbo.ProfileGenderPreferences', 'U') IS NULL
+CREATE TABLE ProfileGenderPreferences
+(
+    PreferenceID INT IDENTITY(1,1) PRIMARY KEY,
+    UserID INT NOT NULL,
+    PreferredGender NVARCHAR(20) NOT NULL,
+
+    CONSTRAINT FK_ProfileGenderPreferences_UserAccounts
+        FOREIGN KEY (UserID)
+        REFERENCES UserAccounts(UserID)
+        ON DELETE CASCADE,
+
+    CONSTRAINT UQ_ProfileGenderPreferences
+        UNIQUE (UserID, PreferredGender)
+);
