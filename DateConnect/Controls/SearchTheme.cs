@@ -1,0 +1,64 @@
+using System.Drawing;
+
+namespace DateConnect.Controls
+{
+    // The ONE place the search screens get their colours from.
+    // Values copied from the app's existing burgundy style
+    // (AdminDashboardForm, ManageUsersForm, ChatbotForm) so Search matches it.
+    //
+    // "static" means there is only one shared copy: use it directly,
+    // e.g. SearchTheme.Burgundy, without writing "new SearchTheme()".
+    public static class SearchTheme
+    {
+        // Page titles, primary buttons, chip text (labelAdminTitle, buttonSearch)
+        public static readonly Color Burgundy = Color.FromArgb(139, 30, 63);        // #8B1E3F
+
+        // Primary button hover (buttonSearch.HoverBackColor in ManageUsersForm)
+        public static readonly Color BurgundyHover = Color.FromArgb(112, 22, 50);   // #701632
+
+        // Blush off-white page background (AdminDashboardForm, ManageUsersForm)
+        public static readonly Color PageBackground = Color.FromArgb(255, 248, 245); // #FFF8F5
+
+        // Cards: white with a thin soft border (dashboard stat cards)
+        public static readonly Color CardBackground = Color.White;
+        public static readonly Color CardBorder = Color.FromArgb(232, 205, 213);    // #E8CDD5
+
+        // Search box and secondary-button border (roundedPanelSearchBox, buttonShowAllUsers)
+        public static readonly Color InputBorder = Color.FromArgb(223, 197, 204);   // #DFC5CC
+
+        // Pale chips and avatar circle (Cupid quick replies, admin avatar)
+        public static readonly Color ChipBackground = Color.FromArgb(248, 222, 230); // #F8DEE6
+
+        // Secondary button hover (buttonShowAllUsers.HoverBackColor)
+        public static readonly Color PaleHover = Color.FromArgb(250, 228, 234);     // #FAE4EA
+
+        // Normal and muted text (stat-card titles / subtitles)
+        public static readonly Color Text = Color.FromArgb(40, 30, 35);             // #281E23
+        public static readonly Color MutedText = Color.FromArgb(130, 100, 112);     // #826470
+
+        public static readonly Color OnBurgundy = Color.White;
+
+        public const int CardCornerRadius = 14;
+        public const int ButtonCornerRadius = 10;
+
+        // Filled burgundy with white text, like Search / View profile in User management
+        public static void StylePrimaryButton(RoundedButton button)
+        {
+            button.BackColor = Burgundy;
+            button.ForeColor = OnBurgundy;
+            button.HoverBackColor = BurgundyHover;
+            button.BorderColor = Color.Transparent;
+            button.CornerRadius = ButtonCornerRadius;
+        }
+
+        // White with a pale border and dark text, like "Show all users"
+        public static void StyleSecondaryButton(RoundedButton button)
+        {
+            button.BackColor = CardBackground;
+            button.ForeColor = Text;
+            button.HoverBackColor = PaleHover;
+            button.BorderColor = InputBorder;
+            button.CornerRadius = ButtonCornerRadius;
+        }
+    }
+}
