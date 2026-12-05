@@ -16,7 +16,12 @@ namespace DateConnect.Controls
         public SearchUsersControl(int userID)
         {
             InitializeComponent();
+            ApplyTheme();
             this.userID = userID;
+
+            // Clicking anywhere in the rounded search box puts the cursor in it
+            roundedPanelSearchBox.Click += (sender, e) => txtSearch.Focus();
+            labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
 
             cmbGender.SelectedIndex = 0; // "Any"
 
@@ -24,6 +29,35 @@ namespace DateConnect.Controls
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
             {
                 box.KeyDown += SearchBox_KeyDown;
+            }
+        }
+
+        // All colours come from SearchTheme (the designer file has layout only)
+        private void ApplyTheme()
+        {
+            BackColor = SearchTheme.PageBackground;
+            panelTop.BackColor = SearchTheme.PageBackground;
+            panelFilters.BackColor = SearchTheme.PageBackground;
+            flpSearchResults.BackColor = SearchTheme.PageBackground;
+
+            labelTitle.ForeColor = SearchTheme.Burgundy;
+            labelResultsTitle.ForeColor = SearchTheme.Burgundy;
+            labelResultCount.ForeColor = SearchTheme.MutedText;
+
+            // Rounded search box, like User management
+            roundedPanelSearchBox.BackColor = SearchTheme.CardBackground;
+            roundedPanelSearchBox.BorderColor = SearchTheme.InputBorder;
+            labelSearchIcon.BackColor = SearchTheme.CardBackground;
+            labelSearchIcon.ForeColor = SearchTheme.MutedText;
+            txtSearch.BackColor = SearchTheme.CardBackground;
+            txtSearch.ForeColor = SearchTheme.Text;
+
+            SearchTheme.StylePrimaryButton(buttonSearch);
+            SearchTheme.StyleSecondaryButton(buttonFilters);
+
+            foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
+            {
+                label.ForeColor = SearchTheme.Text;
             }
         }
 
@@ -64,7 +98,39 @@ namespace DateConnect.Controls
 
             cmbGender.SelectedItem = genderToSelect;
 
+            // Show the filter panel if the saved search used any filters
+            if (CountActiveFilters() > 0)
+            {
+                panelFilters.Visible = true;
+            }
+
             SearchUsers();
+        }
+
+        // Shows or hides the age / gender / location / interest boxes
+        private void buttonFilters_Click(object? sender, EventArgs e)
+        {
+            panelFilters.Visible = !panelFilters.Visible;
+        }
+
+        // Runs whenever a filter box changes, so the button always shows
+        // how many filters are set - even while the panel is hidden
+        private void Filter_Changed(object? sender, EventArgs e)
+        {
+            int count = CountActiveFilters();
+            buttonFilters.Text = count == 0 ? "Filters" : "Filters (" + count + ")";
+        }
+
+        private int CountActiveFilters()
+        {
+            int count = 0;
+
+            if (!string.IsNullOrWhiteSpace(txtAge.Text)) count++;
+            if (cmbGender.Text != "Any" && !string.IsNullOrWhiteSpace(cmbGender.Text)) count++;
+            if (!string.IsNullOrWhiteSpace(txtLocation.Text)) count++;
+            if (!string.IsNullOrWhiteSpace(txtInterest.Text)) count++;
+
+            return count;
         }
 
         private void buttonSearch_Click(object? sender, EventArgs e)
@@ -130,7 +196,7 @@ namespace DateConnect.Controls
                 List<DatingProfile> profiles =
                     searchInfo.SearchProfiles(searchText, age, gender, location, interest);
 
-                ShowResults(profiles);
+                ShowResults(searchText, profiles);
             }
             catch (Exception ex)
             {
@@ -138,12 +204,24 @@ namespace DateConnect.Controls
             }
         }
 
-        private void ShowResults(List<DatingProfile> profiles)
+        private void ShowResults(string searchText, List<DatingProfile> profiles)
         {
-            // SuspendLayout stops the panel redrawing after every card
+            // Header: Results for "anna"  ·  7 profiles
+            labelResultsTitle.Text = string.IsNullOrWhiteSpace(searchText)
+                ? "Results for your filters"
+                : "Results for \"" + searchText + "\"";
+
+            labelResultCount.Text = profiles.Count == 1
+                ? "1 profile"
+                : profiles.Count + " profiles";
+
+            // Place the count just after the title, whatever the title's width
+            labelResultCount.Left = labelResultsTitle.Right + 8;
+
+            // SuspendLayout stops the panel re-arranging after every card
             flpSearchResults.SuspendLayout();
 
-            // Dispose old cards so their window handles are freed
+            // Dispose old cards so their window handles and photos are freed
             while (flpSearchResults.Controls.Count > 0)
             {
                 flpSearchResults.Controls[0].Dispose();
@@ -151,69 +229,48 @@ namespace DateConnect.Controls
 
             if (profiles.Count == 0)
             {
-                labelResultCount.Text = "No profiles match your search.";
                 flpSearchResults.Controls.Add(new Label
                 {
                     Text = "No profiles match your search. Try fewer filters.",
                     AutoSize = true,
-                    Font = new Font("Segoe UI", 11F, FontStyle.Italic),
-                    ForeColor = Color.FromArgb(107, 13, 30),
+                    Font = new Font("Segoe UI", 10.2F, FontStyle.Regular),
+                    ForeColor = SearchTheme.MutedText,
                     Margin = new Padding(10)
                 });
             }
-            else
-            {
-                labelResultCount.Text = profiles.Count == 1
-                    ? "1 profile found"
-                    : profiles.Count + " profiles found";
 
-                foreach (DatingProfile profile in profiles)
-                {
-                    flpSearchResults.Controls.Add(CreateProfileCard(profile));
-                }
+            foreach (DatingProfile profile in profiles)
+            {
+                // 1. create a card, 2. give it the profile, 3. listen to its buttons,
+                // 4. add it - the FlowLayoutPanel positions it automatically
+                ProfileCardControl card = new ProfileCardControl();
+                card.SetProfile(profile);
+
+                card.ViewClicked += Card_ViewClicked;
+                card.LikeClicked += Card_LikeClicked;
+                card.MessageClicked += Card_MessageClicked;
+
+                flpSearchResults.Controls.Add(card);
             }
 
             flpSearchResults.ResumeLayout();
         }
 
-        // Simple card for now; View / Like / Message buttons come with the results-page design
-        private Panel CreateProfileCard(DatingProfile profile)
+        // Placeholders: viewing, liking and messaging belong to teammates.
+        // When their features are ready, only these three methods change.
+        private void Card_ViewClicked(object? sender, DatingProfile profile)
         {
-            Panel card = new Panel
-            {
-                Size = new Size(260, 130),
-                Margin = new Padding(8),
-                BackColor = Color.FromArgb(253, 244, 248),
-                BorderStyle = BorderStyle.FixedSingle
-            };
+            MessageBox.Show("View " + profile.Name + "'s profile - coming soon.", "View profile");
+        }
 
-            card.Controls.Add(new Label
-            {
-                Text = profile.Name + ", " + profile.Age,
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(107, 13, 30),
-                Location = new Point(10, 8),
-                Size = new Size(240, 25)
-            });
+        private void Card_LikeClicked(object? sender, DatingProfile profile)
+        {
+            MessageBox.Show("You liked " + profile.Name + " - coming soon.", "Like");
+        }
 
-            card.Controls.Add(new Label
-            {
-                Text = profile.Gender + " · " + profile.Location,
-                Location = new Point(10, 36),
-                Size = new Size(240, 22)
-            });
-
-            card.Controls.Add(new Label
-            {
-                Text = string.IsNullOrWhiteSpace(profile.Interests)
-                    ? "No interests listed"
-                    : "Interests: " + profile.Interests,
-                ForeColor = Color.DimGray,
-                Location = new Point(10, 62),
-                Size = new Size(240, 58)
-            });
-
-            return card;
+        private void Card_MessageClicked(object? sender, DatingProfile profile)
+        {
+            MessageBox.Show("Message " + profile.Name + " - coming soon.", "Message");
         }
     }
 }
