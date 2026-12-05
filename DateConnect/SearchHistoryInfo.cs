@@ -1,5 +1,6 @@
 ﻿using DateConnect.Data;
 using DateConnect.Models;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -51,6 +52,34 @@ namespace DateConnect
                     .Where(history => history.UserID == userID)
                     .OrderByDescending(history => history.SearchDate)
                     .ToList();
+            }
+        }
+
+        // Deletes one saved search. Checking UserID too means a user can only
+        // delete their own searches. Returns true if a row was deleted.
+        public bool DeleteSearchHistory(int searchHistoryID, int userID)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                // ExecuteDelete sends one SQL "DELETE ... WHERE ..." straight to
+                // the database, without loading the row into memory first
+                int deleted = context.SearchHistories
+                    .Where(history => history.SearchHistoryID == searchHistoryID &&
+                                      history.UserID == userID)
+                    .ExecuteDelete();
+
+                return deleted > 0;
+            }
+        }
+
+        // Deletes all of a user's saved searches. Returns how many were deleted.
+        public int ClearSearchHistory(int userID)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                return context.SearchHistories
+                    .Where(history => history.UserID == userID)
+                    .ExecuteDelete();
             }
         }
     }

@@ -63,14 +63,28 @@ namespace DateConnect.Controls
 
         // Temporary way to open the page until MainForm has a content area.
         // MainForm only needs one line: SearchUsersControl.ShowInWindow(this, userID);
-        public static void ShowInWindow(IWin32Window owner, int userID)
+        // savedSearch is optional ("= null"): MainForm's call without it still works.
+        // Search History passes a saved search to re-run it with all its criteria.
+        public static void ShowInWindow(IWin32Window owner, int userID,
+                                        SearchHistory? savedSearch = null)
         {
             using (Form window = new Form())
             {
+                SearchUsersControl page = new SearchUsersControl(userID) { Dock = DockStyle.Fill };
+
                 window.Text = "Search Users";
                 window.Size = new Size(950, 650);
                 window.StartPosition = FormStartPosition.CenterParent;
-                window.Controls.Add(new SearchUsersControl(userID) { Dock = DockStyle.Fill });
+                window.Controls.Add(page);
+
+                if (savedSearch != null)
+                {
+                    // Run it once the window is on screen
+                    window.Shown += (sender, e) => page.RunSearch(
+                        savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
+                        savedSearch.Location, savedSearch.Interests);
+                }
+
                 window.ShowDialog(owner);
             }
         }

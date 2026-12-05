@@ -1,4 +1,6 @@
-﻿using System;
+﻿using DateConnect.Controls;
+using DateConnect.Models;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -14,13 +16,32 @@ namespace DateConnect.Forms
             this.userID = userID;
 
             Text = "Search History";
-            Size = new Size(900, 550);
+            Size = new Size(900, 650);
             StartPosition = FormStartPosition.CenterScreen;
 
-            CreateHistoryTable();
-            LoadSearchHistory();
+            // New grouped history list (Step 3) instead of the DataGridView
+            SearchHistoryControl historyControl = new SearchHistoryControl(userID)
+            {
+                Dock = DockStyle.Fill
+            };
+            historyControl.SearchSelected += HistoryControl_SearchSelected;
+            Controls.Add(historyControl);
         }
 
+        // A saved search was clicked: re-run it with all its saved criteria,
+        // then refresh the list (the re-run was saved to history again)
+        private void HistoryControl_SearchSelected(object? sender, SearchHistory savedSearch)
+        {
+            SearchUsersControl.ShowInWindow(this, userID, savedSearch);
+
+            if (sender is SearchHistoryControl historyControl)
+            {
+                historyControl.LoadHistory();
+            }
+        }
+
+        // OLD DataGridView version: no longer called. Kept until the new
+        // SearchHistoryControl is confirmed to work, then it will be removed.
         private void CreateHistoryTable()
         {
             dgvSearchHistory = new DataGridView
