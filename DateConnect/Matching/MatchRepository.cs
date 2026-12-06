@@ -157,6 +157,94 @@ namespace DateConnect.Matching
             return allProfiles;
         }
 
+        // Retrieves users who must be excluded from the current user's suggestions.
+        public async Task<DynamicArray<int>> LoadExcludedUsersAsync(int userId)
+        {
+            DynamicArray<int> excludedUsers = new DynamicArray<int>();
+
+            using (DateConnectDbContext databaseContext =
+                   new DateConnectDbContext())
+            {
+                // Find all pending and rejected requests involving this user.
+                List<MatchRequest> requests =
+                    await databaseContext.MatchRequests
+                        .Where(request =>
+                            (request.SenderUserID == userId ||
+                             request.ReceiverUserID == userId)
+                            &&
+                            (request.Status == "PENDING" ||
+                             request.Status == "REJECTED"))
+                        .ToListAsync();
+
+                // Add the other user from each request.
+                foreach (MatchRequest request in requests)
+                {
+                    int otherUserID =
+                        request.SenderUserID == userId
+                            ? request.ReceiverUserID
+                            : request.SenderUserID;
+
+                    AddExcludedUser(excludedUsers, otherUserID);
+                }
+
+                // Find the current user's dating profile.
+                DatingProfile? currentProfile =
+                    await databaseContext.Profiles
+                        .FirstOrDefaultAsync(profile =>
+                            profile.UserID == userId);
+
+                if (currentProfile == null)
+                {
+                    return excludedUsers;
+                }
+
+                // Find confirmed matches involving the current profile.
+                List<Match> confirmedMatches =
+                    await databaseContext.Matches
+                        .Where(match =>
+                            match.Profile1ID == currentProfile.ProfileID ||
+                            match.Profile2ID == currentProfile.ProfileID)
+                        .ToListAsync();
+
+                foreach (Match match in confirmedMatches)
+                {
+                    int otherProfileID =
+                        match.Profile1ID == currentProfile.ProfileID
+                            ? match.Profile2ID
+                            : match.Profile1ID;
+
+                    // Convert the other profile ID into its account UserID.
+                    DatingProfile? otherProfile =
+                        await databaseContext.Profiles
+                            .FirstOrDefaultAsync(profile =>
+                                profile.ProfileID == otherProfileID);
+
+                    if (otherProfile != null)
+                    {
+                        AddExcludedUser(excludedUsers, otherProfile.UserID);
+                    }
+                }
+            }
+
+            return excludedUsers;
+        }
+
+        // Adds a user only once to the exclusion collection.
+        private void AddExcludedUser(
+            DynamicArray<int> excludedUsers,
+            int userID)
+        {
+            for (int i = 0; i < excludedUsers.Count; i++)
+            {
+                if (excludedUsers[i] == userID)
+                {
+                    return;
+                }
+            }
+
+            excludedUsers.Add(userID);
+        }
+
         // Returns the past likes/passes of this user asynchronously, oldest first.
         public async Task<DynamicArray<MatchAction>> LoadActionsAsync(int userId)
         {
