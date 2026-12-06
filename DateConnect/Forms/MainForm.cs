@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using DateConnect.Models;
+using System.Drawing.Drawing2D;
 
 namespace DateConnect
 {
@@ -18,6 +19,8 @@ namespace DateConnect
             InitializeComponent();
             this.userID = userID;
             this.loginForm = loginForm;
+            UpdateUnreadMessageCount();
+            timerUnreadMessages.Start();
 
             labelWelcome.Text = "Welcome!";
 
@@ -32,6 +35,7 @@ namespace DateConnect
 
         private void MainForm_Load(object sender, EventArgs e)
         {
+            MakeUnreadBadgeRound();
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -113,6 +117,9 @@ namespace DateConnect
             {
                 messagingForm.ShowDialog(this);
             }
+
+            // Refresh the unread message count after closing MessagingForm
+            UpdateUnreadMessageCount();
         }
 
         private void buttonAskCupid_Click(object sender, EventArgs e)
@@ -200,6 +207,55 @@ namespace DateConnect
 
                 MessageBox.Show("Profiles found: " + filteredProfiles.Count);
             }
+        }
+
+        // Makes the unread message badge circular
+        private void MakeUnreadBadgeRound()
+        {
+            labelUnreadMessages.AutoSize = false;
+            labelUnreadMessages.Size = new Size(38, 38);
+            labelUnreadMessages.Padding = new Padding(0);
+            labelUnreadMessages.Margin = new Padding(0);
+            labelUnreadMessages.BackColor = Color.FromArgb(139, 30, 63);
+            labelUnreadMessages.ForeColor = Color.White;
+            labelUnreadMessages.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            labelUnreadMessages.TextAlign = ContentAlignment.MiddleCenter;
+            labelUnreadMessages.UseCompatibleTextRendering = true;
+
+            using GraphicsPath path = new GraphicsPath();
+
+            path.AddEllipse(0, 0,
+                labelUnreadMessages.Width,
+                labelUnreadMessages.Height);
+
+            labelUnreadMessages.Region = new Region(path);
+            labelUnreadMessages.BringToFront();
+        }
+
+        // Retrieves the total number of unread messages
+        private void UpdateUnreadMessageCount()
+        {
+            using DateConnectDbContext databaseContext = new DateConnectDbContext();
+
+            int unreadCount = databaseContext.Messages
+                .Count(message => message.ReceiverID == userID
+                               && !message.IsRead);
+
+            // Display the number of unread messages
+            labelUnreadMessages.Text = unreadCount > 99
+                ? "99+"
+                : unreadCount.ToString();
+
+            // Hide the badge when there are no unread messages
+            labelUnreadMessages.Visible = unreadCount > 0;
+
+            labelUnreadMessages.BringToFront();
+        }
+
+        // Refreshes the unread message count every five seconds
+        private void timerUnreadMessages_Tick(object sender, EventArgs e)
+        {
+            UpdateUnreadMessageCount();
         }
 
         private void buttonSearch_Click(object sender, EventArgs e)
