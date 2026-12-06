@@ -44,10 +44,45 @@ namespace DateConnect
         private string churnMessage = "Training the model...";
         private bool churnLoaded = false;
 
+        private readonly string[] statusNames = { "Active", "Reactivated", "Deactivated", "Deleted" };
+
+        private readonly Color[] statusColours =
+        {
+            Color.FromArgb(139, 30, 63),
+            Color.FromArgb(212, 83, 126),
+            Color.FromArgb(237, 147, 177),
+            Color.FromArgb(211, 196, 201)
+        };
+
+        private readonly Color[] heatColours =
+        {
+            Color.FromArgb(251, 234, 240),
+            Color.FromArgb(240, 194, 209),
+            Color.FromArgb(216, 138, 163),
+            Color.FromArgb(176, 74, 108),
+            Color.FromArgb(122, 27, 56)
+        };
+
+        private readonly string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+        private TrendStatistics? trendStatistics;
+        private string trendsMessage = "Loading trends...";
+        private bool trendsLoaded = false;
+        private string registrationRange = "3 months";
+        private int selectedStatusIndex = -1;
+        private Point donutCentre;
+        private int donutOuterRadius = 0;
+        private int donutInnerRadius = 0;
+        private readonly List<RectangleF> statusLegendAreas = new List<RectangleF>();
+        private readonly Dictionary<Control, List<KeyValuePair<RectangleF, string>>> hoverAreas =
+            new Dictionary<Control, List<KeyValuePair<RectangleF, string>>>();
+
         public AdminInsightsForm()
         {
             InitializeComponent();
             BuildGroupCountMenu();
+            HighlightRangeButton();
+            roundedPanelRegistrationsCard.Resize += RoundedPanelRegistrationsCard_Resize;
             this.Load += AdminInsightsForm_Load;
         }
 
@@ -206,12 +241,12 @@ namespace DateConnect
 
         private void LabelTabGroups_Click(object? sender, EventArgs e)
         {
-            ShowTab(true);
+            ShowTab(labelTabGroups);
         }
 
         private async void LabelTabChurn_Click(object? sender, EventArgs e)
         {
-            ShowTab(false);
+            ShowTab(labelTabChurn);
 
             if (!churnLoaded)
             {
@@ -219,21 +254,31 @@ namespace DateConnect
             }
         }
 
-        private void ShowTab(bool showGroups)
+        private async void LabelTabTrends_Click(object? sender, EventArgs e)
         {
-            Label activeTab = showGroups ? labelTabGroups : labelTabChurn;
-            Label inactiveTab = showGroups ? labelTabChurn : labelTabGroups;
+            ShowTab(labelTabTrends);
 
-            if (!showGroups)
+            if (!trendsLoaded)
+            {
+                await LoadTrends();
+            }
+        }
+
+        private void ShowTab(Label activeTab)
+        {
+            if (activeTab != labelTabGroups)
             {
                 HideMembers();
             }
 
-            panelGroupsArea.Visible = showGroups;
-            panelChurnArea.Visible = !showGroups;
+            panelGroupsArea.Visible = activeTab == labelTabGroups;
+            panelChurnArea.Visible = activeTab == labelTabChurn;
+            panelTrendsArea.Visible = activeTab == labelTabTrends;
 
+            labelTabGroups.ForeColor = Color.FromArgb(130, 100, 112);
+            labelTabChurn.ForeColor = Color.FromArgb(130, 100, 112);
+            labelTabTrends.ForeColor = Color.FromArgb(130, 100, 112);
             activeTab.ForeColor = Color.FromArgb(139, 30, 63);
-            inactiveTab.ForeColor = Color.FromArgb(130, 100, 112);
             panelTabUnderline.Left = activeTab.Left;
             panelTabUnderline.Width = activeTab.Width;
             panelMain.AutoScrollPosition = new Point(0, 0);
@@ -987,6 +1032,805 @@ namespace DateConnect
         private void ChartPanel_Resize(object sender, EventArgs e)
         {
             ((Control)sender).Invalidate();
+        }
+
+        private async Task LoadTrends()
+        {
+            trendsLoaded = true;
+            trendStatistics = null;
+            trendsMessage = "Loading trends...";
+            selectedStatusIndex = -1;
+            InvalidateTrendCharts();
+
+            TrendStatistics statistics = new TrendStatistics();
+            bool succeeded = await Task.Run(() => statistics.Load());
+
+            if (succeeded)
+            {
+                trendStatistics = statistics;
+            }
+            else
+            {
+                trendsMessage = statistics.Message;
+            }
+
+            InvalidateTrendCharts();
+        }
+
+        private void InvalidateTrendCharts()
+        {
+            panelRegistrationsChart.Invalidate();
+            panelStatusChart.Invalidate();
+            panelHeatmapChart.Invalidate();
+            panelMatchTrendChart.Invalidate();
+            panelSwipeTrendChart.Invalidate();
+            panelInterestsChart.Invalidate();
+        }
+
+        private void RegistrationRangeButton_Click(object? sender, EventArgs e)
+        {
+            if (sender is not RoundedButton clickedButton)
+            {
+                return;
+            }
+
+            registrationRange = clickedButton.Text;
+            HighlightRangeButton();
+            panelRegistrationsChart.Invalidate();
+        }
+
+        private void RoundedPanelRegistrationsCard_Resize(object? sender, EventArgs e)
+        {
+            flowLayoutPanelRegistrationRange.Left = roundedPanelRegistrationsCard.ClientSize.Width -
+                                                    roundedPanelRegistrationsCard.Padding.Right -
+                                                    flowLayoutPanelRegistrationRange.Width;
+            flowLayoutPanelRegistrationRange.Top = roundedPanelRegistrationsCard.Padding.Top;
+            flowLayoutPanelRegistrationRange.BringToFront();
+        }
+
+        private void HighlightRangeButton()
+        {
+            RoundedButton[] rangeButtons = { buttonRangeWeek, buttonRangeMonth, buttonRangeThreeMonths, buttonRangeAllTime };
+
+            foreach (RoundedButton button in rangeButtons)
+            {
+                bool isSelected = button.Text == registrationRange;
+                button.BackColor = isSelected ? Color.FromArgb(139, 30, 63) : Color.White;
+                button.ForeColor = isSelected ? Color.White : Color.FromArgb(139, 30, 63);
+                button.BorderColor = isSelected ? Color.FromArgb(139, 30, 63) : Color.FromArgb(223, 197, 204);
+                button.HoverBackColor = isSelected ? Color.FromArgb(112, 22, 50) : Color.FromArgb(250, 228, 234);
+            }
+        }
+
+        private int DrawCardTitle(Graphics graphics, string title, string subtitle)
+        {
+            using (Font titleFont = new Font("Segoe UI", 11F, FontStyle.Bold))
+            using (Font subtitleFont = new Font("Segoe UI", 8.4F))
+            using (SolidBrush titleBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush subtitleBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                graphics.DrawString(title, titleFont, titleBrush, 0, 0);
+
+                int subtitleTop = GetTextHeight(graphics, titleFont) + 2;
+                graphics.DrawString(subtitle, subtitleFont, subtitleBrush, 1, subtitleTop);
+
+                return subtitleTop + GetTextHeight(graphics, subtitleFont);
+            }
+        }
+
+        private bool DrawTrendsMessage(Graphics graphics, int top)
+        {
+            if (trendStatistics != null)
+            {
+                return false;
+            }
+
+            using (Font messageFont = new Font("Segoe UI", 9.6F))
+            using (SolidBrush messageBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                graphics.DrawString(trendsMessage, messageFont, messageBrush, 1, top + 12);
+            }
+
+            return true;
+        }
+
+        private List<KeyValuePair<RectangleF, string>> StartHoverAreas(Control chartPanel)
+        {
+            List<KeyValuePair<RectangleF, string>> areas = new List<KeyValuePair<RectangleF, string>>();
+            hoverAreas[chartPanel] = areas;
+            return areas;
+        }
+
+        private void TrendChart_MouseMove(object? sender, MouseEventArgs e)
+        {
+            if (sender is not Control chartPanel)
+            {
+                return;
+            }
+
+            if (hoverAreas.TryGetValue(chartPanel, out List<KeyValuePair<RectangleF, string>>? areas))
+            {
+                foreach (KeyValuePair<RectangleF, string> area in areas)
+                {
+                    if (area.Key.Contains(e.Location))
+                    {
+                        ShowChartToolTip(area.Value, chartPanel, e.Location);
+                        return;
+                    }
+                }
+            }
+
+            HideChartToolTip(chartPanel);
+        }
+
+        private static int GetAxisStep(int biggestValue)
+        {
+            return Math.Max(1, (int)Math.Ceiling(biggestValue / 4.0));
+        }
+
+        private void DrawLineChart(Graphics graphics, Panel chartPanel, int top, List<string> labels, List<int> values,
+                                   string singularName, string pluralName, bool showChange)
+        {
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(chartPanel);
+
+            if (values.Count == 0)
+            {
+                return;
+            }
+
+            int step = GetAxisStep(values.Max());
+            int axisMaximum = step * 4;
+
+            using (Font axisFont = new Font("Segoe UI", 8.4F))
+            using (Pen gridPen = new Pen(Color.FromArgb(243, 228, 233)))
+            using (Pen linePen = new Pen(Color.FromArgb(139, 30, 63), 2.5F))
+            using (Pen pointPen = new Pen(Color.FromArgb(139, 30, 63), 2F))
+            using (SolidBrush areaBrush = new SolidBrush(Color.FromArgb(251, 234, 240)))
+            using (SolidBrush axisBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                int labelHeight = GetTextHeight(graphics, axisFont);
+                int left = (int)Math.Ceiling(graphics.MeasureString(axisMaximum.ToString(), axisFont).Width) + 10;
+                int right = chartPanel.Width - 14;
+                int chartTop = top + 16;
+                int bottom = chartPanel.Height - labelHeight - 10;
+
+                if (right <= left || bottom <= chartTop)
+                {
+                    return;
+                }
+
+                for (int gridIndex = 0; gridIndex <= 4; gridIndex++)
+                {
+                    int gridValue = step * gridIndex;
+                    float gridY = bottom - gridValue * (bottom - chartTop) / (float)axisMaximum;
+                    string gridText = gridValue.ToString();
+                    SizeF gridTextSize = graphics.MeasureString(gridText, axisFont);
+
+                    graphics.DrawLine(gridPen, left, gridY, right, gridY);
+                    graphics.DrawString(gridText, axisFont, axisBrush, left - 6 - gridTextSize.Width, gridY - gridTextSize.Height / 2);
+                }
+
+                float slotWidth = values.Count > 1 ? (right - left) / (float)(values.Count - 1) : 0;
+                PointF[] points = new PointF[values.Count];
+
+                for (int index = 0; index < values.Count; index++)
+                {
+                    float pointX = values.Count > 1 ? left + index * slotWidth : (left + right) / 2f;
+                    float pointY = bottom - values[index] * (bottom - chartTop) / (float)axisMaximum;
+                    points[index] = new PointF(pointX, pointY);
+                }
+
+                if (points.Length > 1)
+                {
+                    List<PointF> areaPoints = new List<PointF>(points);
+                    areaPoints.Add(new PointF(points[points.Length - 1].X, bottom));
+                    areaPoints.Add(new PointF(points[0].X, bottom));
+
+                    graphics.FillPolygon(areaBrush, areaPoints.ToArray());
+                    graphics.DrawLines(linePen, points);
+                }
+
+                int labelStep = (int)Math.Ceiling(values.Count / 8.0);
+                float hoverWidth = Math.Max(slotWidth, 16);
+
+                for (int index = 0; index < values.Count; index++)
+                {
+                    PointF point = points[index];
+                    graphics.FillEllipse(Brushes.White, point.X - 4, point.Y - 4, 8, 8);
+                    graphics.DrawEllipse(pointPen, point.X - 4, point.Y - 4, 8, 8);
+
+                    if (index % labelStep == 0)
+                    {
+                        SizeF labelSize = graphics.MeasureString(labels[index], axisFont);
+                        float labelX = Math.Max(0, Math.Min(chartPanel.Width - labelSize.Width, point.X - labelSize.Width / 2));
+                        graphics.DrawString(labels[index], axisFont, axisBrush, labelX, bottom + 4);
+                    }
+
+                    string hoverText = labels[index] + ":  " + values[index] + " " + (values[index] == 1 ? singularName : pluralName);
+
+                    if (showChange && index > 0)
+                    {
+                        int change = values[index] - values[index - 1];
+                        hoverText += Environment.NewLine + (change >= 0 ? "+" : "") + change + " on " + labels[index - 1];
+                    }
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(point.X - hoverWidth / 2, chartTop, hoverWidth, bottom - chartTop), hoverText));
+                }
+            }
+        }
+
+        private void PanelRegistrationsChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            string subtitle = "Sign-ups per month, all time";
+
+            if (registrationRange == "7 days")
+            {
+                subtitle = "Sign-ups per day, last 7 days";
+            }
+            else if (registrationRange == "30 days")
+            {
+                subtitle = "Sign-ups per day, last 30 days";
+            }
+            else if (registrationRange == "3 months")
+            {
+                subtitle = "Sign-ups per week, last 3 months";
+            }
+
+            List<string> labels = new List<string>();
+            List<int> counts = new List<int>();
+
+            if (trendStatistics != null)
+            {
+                trendStatistics.GetRegistrations(registrationRange, labels, counts);
+                subtitle += "  ·  " + counts.Sum() + " in total";
+            }
+
+            int top = DrawCardTitle(graphics, "New registrations", subtitle);
+
+            if (DrawTrendsMessage(graphics, top))
+            {
+                StartHoverAreas(panelRegistrationsChart);
+                return;
+            }
+
+            DrawLineChart(graphics, panelRegistrationsChart, top, labels, counts, "sign-up", "sign-ups", false);
+        }
+
+        private int[] GetStatusCounts()
+        {
+            if (trendStatistics == null)
+            {
+                return new int[4];
+            }
+
+            return new int[]
+            {
+                trendStatistics.ActiveCount,
+                trendStatistics.ReactivatedCount,
+                trendStatistics.DeactivatedCount,
+                trendStatistics.DeletedCount
+            };
+        }
+
+        private void PanelStatusChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            statusLegendAreas.Clear();
+            donutOuterRadius = 0;
+
+            int top = DrawCardTitle(graphics, "Account status", "All user accounts by their current status");
+
+            if (DrawTrendsMessage(graphics, top))
+            {
+                return;
+            }
+
+            int[] counts = GetStatusCounts();
+            int total = counts.Sum();
+
+            using (Font legendFont = new Font("Segoe UI", 9.6F))
+            using (Font countFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold))
+            using (Font totalFont = new Font("Segoe UI", 18F, FontStyle.Bold))
+            using (Font smallFont = new Font("Segoe UI", 8.4F))
+            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush mutedBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            using (SolidBrush fadedBrush = new SolidBrush(Color.FromArgb(200, 185, 191)))
+            {
+                if (total == 0)
+                {
+                    graphics.DrawString("No accounts yet", legendFont, mutedBrush, 1, top + 12);
+                    return;
+                }
+
+                int available = panelStatusChart.Height - top - 20;
+                int diameter = Math.Min(available, panelStatusChart.Width * 45 / 100);
+
+                if (diameter < 40)
+                {
+                    return;
+                }
+
+                donutOuterRadius = diameter / 2;
+                donutInnerRadius = diameter * 31 / 100;
+                donutCentre = new Point(10 + donutOuterRadius, top + 12 + available / 2);
+
+                float startAngle = -90;
+
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    float sweepAngle = counts[index] * 360f / total;
+
+                    if (sweepAngle <= 0)
+                    {
+                        continue;
+                    }
+
+                    Color sliceColour = selectedStatusIndex == -1 || selectedStatusIndex == index
+                        ? statusColours[index]
+                        : Color.FromArgb(90, statusColours[index]);
+
+                    double middleAngle = (startAngle + sweepAngle / 2) * Math.PI / 180;
+                    int offset = selectedStatusIndex == index ? 6 : 0;
+                    float moveX = (float)(Math.Cos(middleAngle) * offset);
+                    float moveY = (float)(Math.Sin(middleAngle) * offset);
+
+                    using (SolidBrush sliceBrush = new SolidBrush(sliceColour))
+                    {
+                        graphics.FillPie(sliceBrush, donutCentre.X - donutOuterRadius + moveX, donutCentre.Y - donutOuterRadius + moveY,
+                            diameter, diameter, startAngle, sweepAngle);
+                    }
+
+                    startAngle += sweepAngle;
+                }
+
+                graphics.FillEllipse(Brushes.White, donutCentre.X - donutInnerRadius, donutCentre.Y - donutInnerRadius,
+                    donutInnerRadius * 2, donutInnerRadius * 2);
+
+                string centreNumber = selectedStatusIndex == -1 ? total.ToString() : counts[selectedStatusIndex].ToString();
+                string centreText = selectedStatusIndex == -1 ? "accounts" : statusNames[selectedStatusIndex].ToLower();
+                SizeF numberSize = graphics.MeasureString(centreNumber, totalFont);
+                SizeF textSize = graphics.MeasureString(centreText, smallFont);
+
+                graphics.DrawString(centreNumber, totalFont, textBrush, donutCentre.X - numberSize.Width / 2, donutCentre.Y - numberSize.Height + 6);
+                graphics.DrawString(centreText, smallFont, mutedBrush, donutCentre.X - textSize.Width / 2, donutCentre.Y + 4);
+
+                int rowHeight = GetTextHeight(graphics, legendFont) + 12;
+                int legendLeft = donutCentre.X + donutOuterRadius + 28;
+                int nameWidth = 0;
+                int countWidth = 0;
+
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    nameWidth = Math.Max(nameWidth, (int)Math.Ceiling(graphics.MeasureString(statusNames[index], countFont).Width));
+                    countWidth = Math.Max(countWidth, (int)Math.Ceiling(graphics.MeasureString(counts[index].ToString(), countFont).Width));
+                }
+
+                int legendRight = Math.Min(panelStatusChart.Width - 10, legendLeft + 20 + nameWidth + 40 + countWidth);
+                int legendTop = donutCentre.Y - counts.Length * rowHeight / 2;
+
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    int rowY = legendTop + index * rowHeight;
+                    bool isFaded = selectedStatusIndex != -1 && selectedStatusIndex != index;
+                    int textHeight = GetTextHeight(graphics, legendFont);
+
+                    using (SolidBrush squareBrush = new SolidBrush(isFaded ? Color.FromArgb(90, statusColours[index]) : statusColours[index]))
+                    {
+                        graphics.FillRectangle(squareBrush, legendLeft, rowY + (rowHeight - 12) / 2, 12, 12);
+                    }
+
+                    graphics.DrawString(statusNames[index], countFont, isFaded ? fadedBrush : textBrush,
+                        legendLeft + 20, rowY + (rowHeight - textHeight) / 2);
+
+                    string countText = counts[index].ToString();
+                    SizeF countSize = graphics.MeasureString(countText, countFont);
+                    graphics.DrawString(countText, countFont, isFaded ? fadedBrush : textBrush,
+                        legendRight - countSize.Width, rowY + (rowHeight - textHeight) / 2);
+
+                    statusLegendAreas.Add(new RectangleF(legendLeft, rowY, legendRight - legendLeft, rowHeight));
+                }
+            }
+        }
+
+        private int FindStatusIndex(Point location)
+        {
+            for (int index = 0; index < statusLegendAreas.Count; index++)
+            {
+                if (statusLegendAreas[index].Contains(location))
+                {
+                    return index;
+                }
+            }
+
+            if (donutOuterRadius == 0)
+            {
+                return -1;
+            }
+
+            double distanceX = location.X - donutCentre.X;
+            double distanceY = location.Y - donutCentre.Y;
+            double distance = Math.Sqrt(distanceX * distanceX + distanceY * distanceY);
+
+            if (distance < donutInnerRadius || distance > donutOuterRadius + 6)
+            {
+                return -1;
+            }
+
+            double angle = Math.Atan2(distanceY, distanceX) * 180 / Math.PI + 90;
+
+            if (angle < 0)
+            {
+                angle += 360;
+            }
+
+            int[] counts = GetStatusCounts();
+            int total = counts.Sum();
+            double sliceStart = 0;
+
+            for (int index = 0; index < counts.Length; index++)
+            {
+                double sweepAngle = counts[index] * 360.0 / total;
+
+                if (counts[index] > 0 && angle < sliceStart + sweepAngle)
+                {
+                    return index;
+                }
+
+                sliceStart += sweepAngle;
+            }
+
+            return -1;
+        }
+
+        private void PanelStatusChart_MouseMove(object? sender, MouseEventArgs e)
+        {
+            int statusIndex = FindStatusIndex(e.Location);
+            panelStatusChart.Cursor = statusIndex == -1 ? Cursors.Default : Cursors.Hand;
+
+            if (statusIndex == -1)
+            {
+                HideChartToolTip(panelStatusChart);
+                return;
+            }
+
+            int[] counts = GetStatusCounts();
+            int percent = (int)Math.Round(counts[statusIndex] * 100.0 / Math.Max(1, counts.Sum()));
+            ShowChartToolTip(statusNames[statusIndex] + ":  " + counts[statusIndex] + " accounts (" + percent + "%)",
+                panelStatusChart, e.Location);
+        }
+
+        private void PanelStatusChart_MouseClick(object? sender, MouseEventArgs e)
+        {
+            int statusIndex = FindStatusIndex(e.Location);
+
+            if (statusIndex == -1 || selectedStatusIndex == statusIndex)
+            {
+                selectedStatusIndex = -1;
+            }
+            else
+            {
+                selectedStatusIndex = statusIndex;
+            }
+
+            panelStatusChart.Invalidate();
+        }
+
+        private void PanelHeatmapChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int top = DrawCardTitle(graphics, "Peak activity heatmap", "All likes, dislikes and messages by day of the week and time of day");
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelHeatmapChart);
+
+            if (trendStatistics == null)
+            {
+                DrawTrendsMessage(graphics, top);
+                return;
+            }
+
+            int[,] totals = new int[TrendStatistics.TimeSlotCount, TrendStatistics.DayCount];
+            int biggestTotal = 0;
+
+            for (int slot = 0; slot < TrendStatistics.TimeSlotCount; slot++)
+            {
+                for (int day = 0; day < TrendStatistics.DayCount; day++)
+                {
+                    totals[slot, day] = trendStatistics.MessageCounts[slot, day] +
+                                        trendStatistics.LikeCounts[slot, day] +
+                                        trendStatistics.DislikeCounts[slot, day];
+                    biggestTotal = Math.Max(biggestTotal, totals[slot, day]);
+                }
+            }
+
+            using (Font labelFont = new Font("Segoe UI", 9F))
+            using (Font legendFont = new Font("Segoe UI", 8.4F))
+            using (SolidBrush labelBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush mutedBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                int labelHeight = GetTextHeight(graphics, labelFont);
+                int legendHeight = GetTextHeight(graphics, legendFont);
+                int left = (int)Math.Ceiling(graphics.MeasureString("00:00", labelFont).Width) + 10;
+                int headerTop = top + 12;
+                int gridTop = headerTop + labelHeight + 4;
+                int gridBottom = panelHeatmapChart.Height - legendHeight - 16;
+                int gap = 4;
+
+                float cellWidth = (panelHeatmapChart.Width - left - 2 - gap * (TrendStatistics.DayCount - 1)) / (float)TrendStatistics.DayCount;
+                float cellHeight = (gridBottom - gridTop - gap * (TrendStatistics.TimeSlotCount - 1)) / (float)TrendStatistics.TimeSlotCount;
+
+                if (cellWidth < 6 || cellHeight < 6)
+                {
+                    return;
+                }
+
+                for (int day = 0; day < TrendStatistics.DayCount; day++)
+                {
+                    float cellX = left + day * (cellWidth + gap);
+                    SizeF daySize = graphics.MeasureString(dayNames[day], labelFont);
+                    graphics.DrawString(dayNames[day], labelFont, labelBrush, cellX + (cellWidth - daySize.Width) / 2, headerTop);
+                }
+
+                for (int slot = 0; slot < TrendStatistics.TimeSlotCount; slot++)
+                {
+                    float cellY = gridTop + slot * (cellHeight + gap);
+                    string startTime = (slot * 4).ToString("00") + ":00";
+                    string endTime = (slot * 4 + 4).ToString("00") + ":00";
+                    SizeF timeSize = graphics.MeasureString(startTime, labelFont);
+
+                    graphics.DrawString(startTime, labelFont, labelBrush, left - 8 - timeSize.Width, cellY + (cellHeight - timeSize.Height) / 2);
+
+                    for (int day = 0; day < TrendStatistics.DayCount; day++)
+                    {
+                        float cellX = left + day * (cellWidth + gap);
+                        int total = totals[slot, day];
+                        int level = total == 0 || biggestTotal == 0 ? 0 : Math.Min(4, Math.Max(1, (int)Math.Ceiling(total * 4.0 / biggestTotal)));
+
+                        Rectangle cell = new Rectangle((int)cellX, (int)cellY, (int)cellWidth, (int)cellHeight);
+
+                        using (GraphicsPath cellPath = RoundedPanel.CreateRoundedPath(cell, Math.Min(5, cell.Height / 2)))
+                        using (SolidBrush cellBrush = new SolidBrush(heatColours[level]))
+                        {
+                            graphics.FillPath(cellBrush, cellPath);
+                        }
+
+                        string hoverText = dayNames[day] + " " + startTime + "–" + endTime + "  ·  " + total + " actions" + Environment.NewLine +
+                                           trendStatistics.MessageCounts[slot, day] + " messages, " +
+                                           trendStatistics.LikeCounts[slot, day] + " likes, " +
+                                           trendStatistics.DislikeCounts[slot, day] + " dislikes";
+
+                        areas.Add(new KeyValuePair<RectangleF, string>(new RectangleF(cellX, cellY, cellWidth, cellHeight), hoverText));
+                    }
+                }
+
+                SizeF lowSize = graphics.MeasureString("Low", legendFont);
+                SizeF highSize = graphics.MeasureString("High", legendFont);
+                int squareSize = Math.Max(10, legendHeight - 4);
+                float legendWidth = lowSize.Width + 6 + heatColours.Length * (squareSize + 4) + 2 + highSize.Width;
+                float legendX = left + (panelHeatmapChart.Width - left - legendWidth) / 2;
+                float legendY = panelHeatmapChart.Height - legendHeight - 4;
+
+                graphics.DrawString("Low", legendFont, mutedBrush, legendX, legendY);
+                legendX += lowSize.Width + 6;
+
+                foreach (Color heatColour in heatColours)
+                {
+                    using (SolidBrush squareBrush = new SolidBrush(heatColour))
+                    {
+                        graphics.FillRectangle(squareBrush, legendX, legendY + (legendHeight - squareSize) / 2f, squareSize, squareSize);
+                    }
+
+                    legendX += squareSize + 4;
+                }
+
+                graphics.DrawString("High", legendFont, mutedBrush, legendX + 2, legendY);
+            }
+        }
+
+        private void PanelMatchTrendChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int top = DrawCardTitle(graphics, "Mutual match trend", "New matches per month, last " + TrendStatistics.MatchMonthCount + " months");
+
+            if (DrawTrendsMessage(graphics, top) || trendStatistics == null)
+            {
+                StartHoverAreas(panelMatchTrendChart);
+                return;
+            }
+
+            DrawLineChart(graphics, panelMatchTrendChart, top, trendStatistics.MatchMonthNames, trendStatistics.MatchMonthCounts,
+                "new match", "new matches", true);
+        }
+
+        private void PanelSwipeTrendChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int top = DrawCardTitle(graphics, "Like vs dislike trend", "Likes and dislikes per month, last " + TrendStatistics.SwipeMonthCount + " months");
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelSwipeTrendChart);
+
+            if (trendStatistics == null)
+            {
+                DrawTrendsMessage(graphics, top);
+                return;
+            }
+
+            List<string> months = trendStatistics.SwipeMonthNames;
+            List<int> likes = trendStatistics.LikeMonthCounts;
+            List<int> dislikes = trendStatistics.DislikeMonthCounts;
+            Color likeColour = Color.FromArgb(139, 30, 63);
+            Color dislikeColour = Color.FromArgb(237, 147, 177);
+
+            int step = GetAxisStep(Math.Max(likes.DefaultIfEmpty(0).Max(), dislikes.DefaultIfEmpty(0).Max()));
+            int axisMaximum = step * 4;
+
+            using (Font axisFont = new Font("Segoe UI", 8.4F))
+            using (Font legendFont = new Font("Segoe UI", 9F))
+            using (Pen gridPen = new Pen(Color.FromArgb(243, 228, 233)))
+            using (SolidBrush axisBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            using (SolidBrush legendBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush likeBrush = new SolidBrush(likeColour))
+            using (SolidBrush dislikeBrush = new SolidBrush(dislikeColour))
+            {
+                int labelHeight = GetTextHeight(graphics, axisFont);
+                int legendHeight = GetTextHeight(graphics, legendFont);
+                int left = (int)Math.Ceiling(graphics.MeasureString(axisMaximum.ToString(), axisFont).Width) + 10;
+                int right = panelSwipeTrendChart.Width - 14;
+                int chartTop = top + 16;
+                int bottom = panelSwipeTrendChart.Height - labelHeight - legendHeight - 20;
+
+                if (right <= left || bottom <= chartTop || months.Count == 0)
+                {
+                    return;
+                }
+
+                for (int gridIndex = 0; gridIndex <= 4; gridIndex++)
+                {
+                    int gridValue = step * gridIndex;
+                    float gridY = bottom - gridValue * (bottom - chartTop) / (float)axisMaximum;
+                    string gridText = gridValue.ToString();
+                    SizeF gridTextSize = graphics.MeasureString(gridText, axisFont);
+
+                    graphics.DrawLine(gridPen, left, gridY, right, gridY);
+                    graphics.DrawString(gridText, axisFont, axisBrush, left - 6 - gridTextSize.Width, gridY - gridTextSize.Height / 2);
+                }
+
+                float slotWidth = (right - left) / (float)months.Count;
+                float barWidth = Math.Min(30, slotWidth * 0.3f);
+                float barGap = 4;
+
+                for (int index = 0; index < months.Count; index++)
+                {
+                    float centreX = left + slotWidth * index + slotWidth / 2;
+                    float likeHeight = likes[index] * (bottom - chartTop) / (float)axisMaximum;
+                    float dislikeHeight = dislikes[index] * (bottom - chartTop) / (float)axisMaximum;
+
+                    graphics.FillRectangle(likeBrush, centreX - barGap / 2 - barWidth, bottom - likeHeight, barWidth, likeHeight);
+                    graphics.FillRectangle(dislikeBrush, centreX + barGap / 2, bottom - dislikeHeight, barWidth, dislikeHeight);
+
+                    SizeF monthSize = graphics.MeasureString(months[index], axisFont);
+                    graphics.DrawString(months[index], axisFont, axisBrush, centreX - monthSize.Width / 2, bottom + 4);
+
+                    int swipeTotal = likes[index] + dislikes[index];
+                    string likeRate = swipeTotal == 0 ? "–" : Math.Round(likes[index] * 100.0 / swipeTotal) + "%";
+                    string hoverText = months[index] + Environment.NewLine +
+                                       "Likes: " + likes[index] + Environment.NewLine +
+                                       "Dislikes: " + dislikes[index] + Environment.NewLine +
+                                       "Like rate: " + likeRate;
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(left + slotWidth * index, chartTop, slotWidth, bottom - chartTop), hoverText));
+                }
+
+                SizeF likeTextSize = graphics.MeasureString("Likes", legendFont);
+                SizeF dislikeTextSize = graphics.MeasureString("Dislikes", legendFont);
+                float legendWidth = 14 + likeTextSize.Width + 20 + 14 + dislikeTextSize.Width;
+                float legendX = left + (right - left - legendWidth) / 2;
+                float legendY = panelSwipeTrendChart.Height - legendHeight - 4;
+                float dotY = legendY + (legendHeight - 10) / 2f;
+
+                graphics.FillEllipse(likeBrush, legendX, dotY, 10, 10);
+                graphics.DrawString("Likes", legendFont, legendBrush, legendX + 14, legendY);
+                legendX += 14 + likeTextSize.Width + 20;
+                graphics.FillEllipse(dislikeBrush, legendX, dotY, 10, 10);
+                graphics.DrawString("Dislikes", legendFont, legendBrush, legendX + 14, legendY);
+            }
+        }
+
+        private void PanelInterestsChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            string subtitle = "Most common interests on profiles";
+
+            if (trendStatistics != null)
+            {
+                subtitle += "  ·  " + trendStatistics.ProfileCount + " profiles";
+            }
+
+            int top = DrawCardTitle(graphics, "Top " + TrendStatistics.InterestCount + " interests", subtitle);
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelInterestsChart);
+
+            if (trendStatistics == null)
+            {
+                DrawTrendsMessage(graphics, top);
+                return;
+            }
+
+            List<KeyValuePair<string, int>> interests = trendStatistics.TopInterests;
+
+            using (Font nameFont = new Font("Segoe UI", 9.6F))
+            using (Font numberFont = new Font("Segoe UI", 9F, FontStyle.Bold))
+            using (SolidBrush nameBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+            using (SolidBrush topBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (SolidBrush otherBrush = new SolidBrush(Color.FromArgb(216, 138, 163)))
+            {
+                if (interests.Count == 0)
+                {
+                    graphics.DrawString("No interests added yet", nameFont, numberBrush, 1, top + 12);
+                    return;
+                }
+
+                int nameWidth = 0;
+
+                foreach (KeyValuePair<string, int> interest in interests)
+                {
+                    nameWidth = Math.Max(nameWidth, (int)Math.Ceiling(graphics.MeasureString(interest.Key, nameFont).Width));
+                }
+
+                int barLeft = nameWidth + 16;
+                int numberWidth = (int)Math.Ceiling(graphics.MeasureString(interests[0].Value.ToString(), numberFont).Width) + 12;
+                int barSpace = panelInterestsChart.Width - barLeft - numberWidth;
+                int chartTop = top + 12;
+                float rowHeight = (panelInterestsChart.Height - chartTop - 4) / (float)interests.Count;
+                int biggestCount = Math.Max(1, interests[0].Value);
+
+                if (barSpace <= 0 || rowHeight <= 4)
+                {
+                    return;
+                }
+
+                for (int index = 0; index < interests.Count; index++)
+                {
+                    float rowY = chartTop + index * rowHeight;
+                    float barHeight = rowHeight * 0.62f;
+                    float barY = rowY + (rowHeight - barHeight) / 2;
+                    int barWidth = Math.Max(4, interests[index].Value * barSpace / biggestCount);
+
+                    SizeF nameSize = graphics.MeasureString(interests[index].Key, nameFont);
+                    graphics.DrawString(interests[index].Key, nameFont, nameBrush,
+                        barLeft - 10 - nameSize.Width, rowY + (rowHeight - nameSize.Height) / 2);
+
+                    Rectangle bar = new Rectangle(barLeft, (int)barY, barWidth, Math.Max(2, (int)barHeight));
+
+                    using (GraphicsPath barPath = RoundedPanel.CreateRoundedPath(bar, Math.Max(1, Math.Min(4, bar.Height / 2))))
+                    {
+                        graphics.FillPath(index < 3 ? topBrush : otherBrush, barPath);
+                    }
+
+                    string countText = interests[index].Value.ToString();
+                    SizeF countSize = graphics.MeasureString(countText, numberFont);
+                    graphics.DrawString(countText, numberFont, numberBrush, barLeft + barWidth + 6, rowY + (rowHeight - countSize.Height) / 2);
+
+                    int percent = (int)Math.Round(interests[index].Value * 100.0 / Math.Max(1, trendStatistics.ProfileCount));
+                    string hoverText = interests[index].Key + ":  " + interests[index].Value +
+                                       (interests[index].Value == 1 ? " user" : " users") + Environment.NewLine +
+                                       percent + "% of all profiles";
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(0, rowY, panelInterestsChart.Width, rowHeight), hoverText));
+                }
+            }
         }
     }
 
