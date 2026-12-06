@@ -42,7 +42,25 @@
             labelProfileError = new Label();
             comboGender = new ComboBox();
             roundedPanelPersonal = new RoundedPanel();
+            roundedPanelPersonalIcon = new RoundedPanel();
+            labelPersonalIcon = new Label();
+            labelPersonalTitle = new Label();
+            panelPersonalLine = new Panel();
+            panelNameLine = new Panel();
+            panelAgeLine = new Panel();
+            textGender = new TextBox();
+            panelGenderLine = new Panel();
+            roundedPanelPreferencesIcon = new RoundedPanel();
+            labelPreferencesIcon = new Label();
+            labelPreferencesTitle = new Label();
+            panelPreferencesLine = new Panel();
             roundedPanelAbout = new RoundedPanel();
+            roundedPanelAboutIcon = new RoundedPanel();
+            labelAboutIcon = new Label();
+            labelAboutTitle = new Label();
+            panelAboutLine = new Panel();
+            roundedPanelBioBox = new RoundedPanel();
+            flowLayoutPanelInterests = new FlowLayoutPanel();
             panelBanner = new SmoothPanel();
             labelTitle = new Label();
             buttonGoBack = new RoundedButton();
@@ -57,228 +75,238 @@
             labelDisplayName = new Label();
             labelDisplayLocationIcon = new Label();
             labelDisplayLocation = new Label();
-            textGender = new TextBox();
-            roundedPanelPersonalIcon = new RoundedPanel();
-            labelPersonalIcon = new Label();
-            labelPersonalTitle = new Label();
-            panelPersonalLine = new Panel();
-            panelNameLine = new Panel();
-            panelAgeLine = new Panel();
-            panelGenderLine = new Panel();
-            roundedPanelPreferencesIcon = new RoundedPanel();
-            labelPreferencesIcon = new Label();
-            labelPreferencesTitle = new Label();
-            panelPreferencesLine = new Panel();
-            roundedPanelAboutIcon = new RoundedPanel();
-            labelAboutIcon = new Label();
-            labelAboutTitle = new Label();
-            panelAboutLine = new Panel();
-            roundedPanelBioBox = new RoundedPanel();
-            flowLayoutPanelInterests = new FlowLayoutPanel();
             roundedPanelPhotos = new RoundedPanel();
             roundedPanelPhotosIcon = new RoundedPanel();
             labelPhotosIcon = new Label();
             panelPhotosLine = new Panel();
             ((System.ComponentModel.ISupportInitialize)pictureBoxProfile).BeginInit();
-            panelHeader.SuspendLayout();
-            panelIdentity.SuspendLayout();
             roundedPanelPersonal.SuspendLayout();
-            roundedPanelAbout.SuspendLayout();
-            roundedPanelBioBox.SuspendLayout();
-            roundedPanelPhotos.SuspendLayout();
             roundedPanelPersonalIcon.SuspendLayout();
             roundedPanelPreferencesIcon.SuspendLayout();
+            roundedPanelAbout.SuspendLayout();
             roundedPanelAboutIcon.SuspendLayout();
-            roundedPanelPhotosIcon.SuspendLayout();
+            roundedPanelBioBox.SuspendLayout();
             contextMenuStripPhoto.SuspendLayout();
+            panelHeader.SuspendLayout();
+            panelIdentity.SuspendLayout();
+            roundedPanelPhotos.SuspendLayout();
+            roundedPanelPhotosIcon.SuspendLayout();
             SuspendLayout();
             // 
-            // panelHeader
+            // label
             // 
-            panelHeader.BackColor = Color.FromArgb(128, 0, 32);
-            panelHeader.Controls.Add(labelTitle);
-            panelHeader.Controls.Add(buttonGoBack);
-            panelHeader.Controls.Add(buttonSettings);
-            panelHeader.Dock = DockStyle.Top;
-            panelHeader.Name = "panelHeader";
-            panelHeader.Size = new Size(1168, 60);
+            label.AutoSize = true;
+            label.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label.ForeColor = Color.FromArgb(107, 107, 107);
+            label.Location = new Point(38, 184);
+            label.Margin = new Padding(6, 0, 6, 0);
+            label.Name = "label";
+            label.Size = new Size(112, 46);
+            label.TabIndex = 3;
+            label.Text = "Name";
             // 
-            // labelTitle
+            // textName
             // 
-            labelTitle.Anchor = AnchorStyles.Top;
-            labelTitle.BackColor = Color.Transparent;
-            labelTitle.Font = new Font("Segoe UI", 15F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTitle.ForeColor = Color.White;
-            labelTitle.Location = new Point(434, 8);
-            labelTitle.Name = "labelTitle";
-            labelTitle.Size = new Size(300, 44);
-            labelTitle.Text = "My profile";
-            labelTitle.TextAlign = ContentAlignment.MiddleCenter;
+            textName.BackColor = Color.FromArgb(255, 255, 255);
+            textName.BorderStyle = BorderStyle.None;
+            textName.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textName.ForeColor = Color.FromArgb(51, 51, 51);
+            textName.Location = new Point(404, 180);
+            textName.Margin = new Padding(6, 6, 6, 6);
+            textName.MaxLength = 100;
+            textName.Name = "textName";
+            textName.ReadOnly = true;
+            textName.Size = new Size(680, 48);
+            textName.TabIndex = 4;
             // 
-            // buttonGoBack
+            // labelAge
             // 
-            buttonGoBack.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            buttonGoBack.BackColor = Color.FromArgb(128, 0, 32);
-            buttonGoBack.BorderColor = Color.FromArgb(196, 120, 140);
-            buttonGoBack.BorderThickness = 1;
-            buttonGoBack.CornerRadius = 10;
-            buttonGoBack.Cursor = Cursors.Hand;
-            buttonGoBack.FlatStyle = FlatStyle.Flat;
-            buttonGoBack.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonGoBack.ForeColor = Color.FromArgb(255, 255, 255);
-            buttonGoBack.HoverBackColor = Color.FromArgb(96, 0, 24);
-            buttonGoBack.IconText = "\uE72B";
-            buttonGoBack.Location = new Point(20, 10);
-            buttonGoBack.Name = "buttonGoBack";
-            buttonGoBack.Size = new Size(150, 40);
-            buttonGoBack.Text = "Go back";
-            buttonGoBack.UseVisualStyleBackColor = false;
-            buttonGoBack.Click += buttonGoBack_Click;
+            labelAge.AutoSize = true;
+            labelAge.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAge.ForeColor = Color.FromArgb(107, 107, 107);
+            labelAge.Location = new Point(38, 299);
+            labelAge.Margin = new Padding(6, 0, 6, 0);
+            labelAge.Name = "labelAge";
+            labelAge.Size = new Size(81, 46);
+            labelAge.TabIndex = 6;
+            labelAge.Text = "Age";
             // 
-            // buttonSettings
+            // labelGender
             // 
-            buttonSettings.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonSettings.BackColor = Color.FromArgb(128, 0, 32);
-            buttonSettings.BorderColor = Color.FromArgb(196, 120, 140);
-            buttonSettings.BorderThickness = 1;
-            buttonSettings.CornerRadius = 10;
-            buttonSettings.Cursor = Cursors.Hand;
-            buttonSettings.FlatStyle = FlatStyle.Flat;
-            buttonSettings.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonSettings.ForeColor = Color.FromArgb(255, 255, 255);
-            buttonSettings.HoverBackColor = Color.FromArgb(96, 0, 24);
-            buttonSettings.IconText = "\uE713";
-            buttonSettings.Location = new Point(998, 10);
-            buttonSettings.Name = "buttonSettings";
-            buttonSettings.Size = new Size(150, 40);
-            buttonSettings.Text = "Settings";
-            buttonSettings.UseVisualStyleBackColor = false;
-            buttonSettings.Click += buttonSettings_Click;
+            labelGender.AutoSize = true;
+            labelGender.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelGender.ForeColor = Color.FromArgb(107, 107, 107);
+            labelGender.Location = new Point(38, 414);
+            labelGender.Margin = new Padding(6, 0, 6, 0);
+            labelGender.Name = "labelGender";
+            labelGender.Size = new Size(133, 46);
+            labelGender.TabIndex = 9;
+            labelGender.Text = "Gender";
             // 
-            // panelBanner
+            // labelLocation
             // 
-            panelBanner.BackColor = Color.FromArgb(128, 0, 32);
-            panelBanner.Dock = DockStyle.Top;
-            panelBanner.Name = "panelBanner";
-            panelBanner.Size = new Size(1168, 130);
-            panelBanner.Paint += PanelBanner_Paint;
-            panelBanner.Resize += PanelBanner_Resize;
+            labelLocation.AutoSize = true;
+            labelLocation.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelLocation.ForeColor = Color.FromArgb(107, 107, 107);
+            labelLocation.Location = new Point(38, 529);
+            labelLocation.Margin = new Padding(6, 0, 6, 0);
+            labelLocation.Name = "labelLocation";
+            labelLocation.Size = new Size(152, 46);
+            labelLocation.TabIndex = 13;
+            labelLocation.Text = "Location";
             // 
-            // pictureBoxProfile
+            // textLocation
             // 
-            pictureBoxProfile.Anchor = AnchorStyles.Top;
-            pictureBoxProfile.BackColor = Color.White;
-            pictureBoxProfile.Location = new Point(56, 116);
-            pictureBoxProfile.Name = "pictureBoxProfile";
-            pictureBoxProfile.Padding = new Padding(6);
-            pictureBoxProfile.Size = new Size(148, 148);
-            pictureBoxProfile.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBoxProfile.TabStop = false;
-            pictureBoxProfile.Paint += PictureBoxProfile_Paint;
+            textLocation.BackColor = Color.FromArgb(255, 255, 255);
+            textLocation.BorderStyle = BorderStyle.None;
+            textLocation.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textLocation.ForeColor = Color.FromArgb(51, 51, 51);
+            textLocation.Location = new Point(404, 525);
+            textLocation.Margin = new Padding(6, 6, 6, 6);
+            textLocation.Name = "textLocation";
+            textLocation.ReadOnly = true;
+            textLocation.Size = new Size(680, 48);
+            textLocation.TabIndex = 14;
             // 
-            // panelIdentity
+            // textAge
             // 
-            panelIdentity.BackColor = Color.FromArgb(255, 248, 245);
-            panelIdentity.Controls.Add(labelDisplayName);
-            panelIdentity.Controls.Add(labelDisplayLocationIcon);
-            panelIdentity.Controls.Add(labelDisplayLocation);
-            panelIdentity.Controls.Add(buttonUploadProfilePicture);
-            panelIdentity.Controls.Add(buttonRemoveProfilePicture);
-            panelIdentity.Controls.Add(buttonEditProfile);
-            panelIdentity.Controls.Add(buttonSaveChanges);
-            panelIdentity.Controls.Add(buttonCancel);
-            panelIdentity.Dock = DockStyle.Top;
-            panelIdentity.Name = "panelIdentity";
-            panelIdentity.Size = new Size(1168, 132);
+            textAge.BackColor = Color.FromArgb(255, 255, 255);
+            textAge.BorderStyle = BorderStyle.None;
+            textAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textAge.ForeColor = Color.FromArgb(51, 51, 51);
+            textAge.Location = new Point(404, 295);
+            textAge.Margin = new Padding(6, 6, 6, 6);
+            textAge.MaxLength = 3;
+            textAge.Name = "textAge";
+            textAge.ReadOnly = true;
+            textAge.Size = new Size(680, 48);
+            textAge.TabIndex = 7;
             // 
-            // labelDisplayName
+            // lablInterests
             // 
-            labelDisplayName.Anchor = AnchorStyles.Top;
-            labelDisplayName.AutoSize = true;
-            labelDisplayName.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelDisplayName.ForeColor = Color.FromArgb(51, 51, 51);
-            labelDisplayName.Location = new Point(222, 10);
-            labelDisplayName.Name = "labelDisplayName";
-            labelDisplayName.Text = "";
+            lablInterests.AutoSize = true;
+            lablInterests.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lablInterests.ForeColor = Color.FromArgb(107, 107, 107);
+            lablInterests.Location = new Point(38, 578);
+            lablInterests.Margin = new Padding(6, 0, 6, 0);
+            lablInterests.Name = "lablInterests";
+            lablInterests.Size = new Size(153, 46);
+            lablInterests.TabIndex = 5;
+            lablInterests.Text = "Interests";
             // 
-            // labelDisplayLocationIcon
+            // labelBio
             // 
-            labelDisplayLocationIcon.Anchor = AnchorStyles.Top;
-            labelDisplayLocationIcon.AutoSize = true;
-            labelDisplayLocationIcon.Font = new Font("Segoe MDL2 Assets", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            labelDisplayLocationIcon.ForeColor = Color.FromArgb(107, 107, 107);
-            labelDisplayLocationIcon.Location = new Point(224, 58);
-            labelDisplayLocationIcon.Name = "labelDisplayLocationIcon";
-            labelDisplayLocationIcon.Text = "\uE81D";
+            labelBio.AutoSize = true;
+            labelBio.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelBio.ForeColor = Color.FromArgb(107, 107, 107);
+            labelBio.Location = new Point(38, 176);
+            labelBio.Margin = new Padding(6, 0, 6, 0);
+            labelBio.Name = "labelBio";
+            labelBio.Size = new Size(178, 46);
+            labelBio.TabIndex = 3;
+            labelBio.Text = "Biography";
             // 
-            // labelDisplayLocation
+            // labelAgePreferences
             // 
-            labelDisplayLocation.Anchor = AnchorStyles.Top;
-            labelDisplayLocation.AutoSize = true;
-            labelDisplayLocation.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            labelDisplayLocation.ForeColor = Color.FromArgb(107, 107, 107);
-            labelDisplayLocation.Location = new Point(246, 55);
-            labelDisplayLocation.Name = "labelDisplayLocation";
-            labelDisplayLocation.Text = "";
+            labelAgePreferences.AutoSize = true;
+            labelAgePreferences.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelAgePreferences.ForeColor = Color.FromArgb(107, 107, 107);
+            labelAgePreferences.Location = new Point(38, 763);
+            labelAgePreferences.Margin = new Padding(6, 0, 6, 0);
+            labelAgePreferences.Name = "labelAgePreferences";
+            labelAgePreferences.Size = new Size(278, 46);
+            labelAgePreferences.TabIndex = 18;
+            labelAgePreferences.Text = "Looking for ages";
             // 
-            // buttonUploadProfilePicture
+            // textInterests
             // 
-            buttonUploadProfilePicture.Anchor = AnchorStyles.Top;
-            buttonUploadProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
-            buttonUploadProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonUploadProfilePicture.BorderThickness = 1;
-            buttonUploadProfilePicture.CornerRadius = 10;
-            buttonUploadProfilePicture.Cursor = Cursors.Hand;
-            buttonUploadProfilePicture.FlatStyle = FlatStyle.Flat;
-            buttonUploadProfilePicture.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonUploadProfilePicture.ForeColor = Color.FromArgb(128, 0, 32);
-            buttonUploadProfilePicture.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonUploadProfilePicture.IconText = "";
-            buttonUploadProfilePicture.Location = new Point(222, 88);
-            buttonUploadProfilePicture.Name = "buttonUploadProfilePicture";
-            buttonUploadProfilePicture.Size = new Size(170, 34);
-            buttonUploadProfilePicture.Text = "Change picture";
-            buttonUploadProfilePicture.UseVisualStyleBackColor = false;
-            buttonUploadProfilePicture.Visible = false;
-            buttonUploadProfilePicture.Click += buttonUploadProfilePicture_Click;
+            textInterests.BackColor = Color.FromArgb(247, 247, 247);
+            textInterests.BorderStyle = BorderStyle.None;
+            textInterests.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textInterests.ForeColor = Color.FromArgb(51, 51, 51);
+            textInterests.Location = new Point(64, 648);
+            textInterests.Margin = new Padding(6, 6, 6, 6);
+            textInterests.MaxLength = 500;
+            textInterests.Name = "textInterests";
+            textInterests.ReadOnly = true;
+            textInterests.Size = new Size(1026, 48);
+            textInterests.TabIndex = 6;
             // 
-            // buttonRemoveProfilePicture
+            // textBio
             // 
-            buttonRemoveProfilePicture.Anchor = AnchorStyles.Top;
-            buttonRemoveProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
-            buttonRemoveProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonRemoveProfilePicture.BorderThickness = 1;
-            buttonRemoveProfilePicture.CornerRadius = 10;
-            buttonRemoveProfilePicture.Cursor = Cursors.Hand;
-            buttonRemoveProfilePicture.FlatStyle = FlatStyle.Flat;
-            buttonRemoveProfilePicture.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonRemoveProfilePicture.ForeColor = Color.FromArgb(128, 0, 32);
-            buttonRemoveProfilePicture.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonRemoveProfilePicture.IconText = "";
-            buttonRemoveProfilePicture.Location = new Point(402, 88);
-            buttonRemoveProfilePicture.Name = "buttonRemoveProfilePicture";
-            buttonRemoveProfilePicture.Size = new Size(170, 34);
-            buttonRemoveProfilePicture.Text = "Remove picture";
-            buttonRemoveProfilePicture.UseVisualStyleBackColor = false;
-            buttonRemoveProfilePicture.Visible = false;
-            buttonRemoveProfilePicture.Click += buttonRemoveProfilePicture_Click;
+            textBio.BackColor = Color.FromArgb(247, 247, 247);
+            textBio.BorderStyle = BorderStyle.None;
+            textBio.Dock = DockStyle.Fill;
+            textBio.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBio.ForeColor = Color.FromArgb(51, 51, 51);
+            textBio.Location = new Point(26, 20);
+            textBio.Margin = new Padding(6, 6, 6, 6);
+            textBio.MaxLength = 1000;
+            textBio.Multiline = true;
+            textBio.Name = "textBio";
+            textBio.ReadOnly = true;
+            textBio.Size = new Size(1025, 268);
+            textBio.TabIndex = 0;
+            // 
+            // textMinAge
+            // 
+            textMinAge.BackColor = Color.FromArgb(255, 255, 255);
+            textMinAge.BorderStyle = BorderStyle.None;
+            textMinAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textMinAge.ForeColor = Color.FromArgb(51, 51, 51);
+            textMinAge.Location = new Point(404, 758);
+            textMinAge.Margin = new Padding(6, 6, 6, 6);
+            textMinAge.MaxLength = 3;
+            textMinAge.Name = "textMinAge";
+            textMinAge.ReadOnly = true;
+            textMinAge.Size = new Size(85, 48);
+            textMinAge.TabIndex = 19;
+            textMinAge.TextAlign = HorizontalAlignment.Center;
+            // 
+            // textMaxAge
+            // 
+            textMaxAge.BackColor = Color.FromArgb(255, 255, 255);
+            textMaxAge.BorderStyle = BorderStyle.None;
+            textMaxAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textMaxAge.ForeColor = Color.FromArgb(51, 51, 51);
+            textMaxAge.Location = new Point(606, 758);
+            textMaxAge.Margin = new Padding(6, 6, 6, 6);
+            textMaxAge.MaxLength = 3;
+            textMaxAge.Name = "textMaxAge";
+            textMaxAge.ReadOnly = true;
+            textMaxAge.Size = new Size(85, 48);
+            textMaxAge.TabIndex = 21;
+            textMaxAge.TextAlign = HorizontalAlignment.Center;
+            // 
+            // labelMinAge
+            // 
+            labelMinAge.AutoSize = true;
+            labelMinAge.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelMinAge.ForeColor = Color.FromArgb(107, 107, 107);
+            labelMinAge.Location = new Point(525, 763);
+            labelMinAge.Margin = new Padding(6, 0, 6, 0);
+            labelMinAge.Name = "labelMinAge";
+            labelMinAge.Size = new Size(52, 46);
+            labelMinAge.TabIndex = 20;
+            labelMinAge.Text = "to";
             // 
             // buttonEditProfile
             // 
             buttonEditProfile.Anchor = AnchorStyles.Top;
             buttonEditProfile.BackColor = Color.FromArgb(128, 0, 32);
             buttonEditProfile.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonEditProfile.BorderThickness = 1;
             buttonEditProfile.CornerRadius = 10;
             buttonEditProfile.Cursor = Cursors.Hand;
             buttonEditProfile.FlatStyle = FlatStyle.Flat;
             buttonEditProfile.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonEditProfile.ForeColor = Color.FromArgb(255, 255, 255);
             buttonEditProfile.HoverBackColor = Color.FromArgb(96, 0, 24);
-            buttonEditProfile.IconText = "\uE70F";
-            buttonEditProfile.Location = new Point(954, 26);
+            buttonEditProfile.IconText = "";
+            buttonEditProfile.Location = new Point(2027, 53);
+            buttonEditProfile.Margin = new Padding(6, 6, 6, 6);
             buttonEditProfile.Name = "buttonEditProfile";
-            buttonEditProfile.Size = new Size(180, 46);
+            buttonEditProfile.Size = new Size(382, 94);
+            buttonEditProfile.TabIndex = 5;
             buttonEditProfile.Text = "Edit profile";
             buttonEditProfile.UseVisualStyleBackColor = false;
             buttonEditProfile.Click += buttonEditProfile_Click;
@@ -288,17 +316,17 @@
             buttonSaveChanges.Anchor = AnchorStyles.Top;
             buttonSaveChanges.BackColor = Color.FromArgb(128, 0, 32);
             buttonSaveChanges.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonSaveChanges.BorderThickness = 1;
             buttonSaveChanges.CornerRadius = 10;
             buttonSaveChanges.Cursor = Cursors.Hand;
             buttonSaveChanges.FlatStyle = FlatStyle.Flat;
             buttonSaveChanges.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonSaveChanges.ForeColor = Color.FromArgb(255, 255, 255);
             buttonSaveChanges.HoverBackColor = Color.FromArgb(96, 0, 24);
-            buttonSaveChanges.IconText = "";
-            buttonSaveChanges.Location = new Point(954, 26);
+            buttonSaveChanges.Location = new Point(2027, 53);
+            buttonSaveChanges.Margin = new Padding(6, 6, 6, 6);
             buttonSaveChanges.Name = "buttonSaveChanges";
-            buttonSaveChanges.Size = new Size(180, 46);
+            buttonSaveChanges.Size = new Size(382, 94);
+            buttonSaveChanges.TabIndex = 6;
             buttonSaveChanges.Text = "Save changes";
             buttonSaveChanges.UseVisualStyleBackColor = false;
             buttonSaveChanges.Visible = false;
@@ -309,21 +337,104 @@
             buttonCancel.Anchor = AnchorStyles.Top;
             buttonCancel.BackColor = Color.FromArgb(255, 255, 255);
             buttonCancel.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonCancel.BorderThickness = 1;
             buttonCancel.CornerRadius = 10;
             buttonCancel.Cursor = Cursors.Hand;
             buttonCancel.FlatStyle = FlatStyle.Flat;
             buttonCancel.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonCancel.ForeColor = Color.FromArgb(128, 0, 32);
             buttonCancel.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonCancel.IconText = "";
-            buttonCancel.Location = new Point(762, 26);
+            buttonCancel.Location = new Point(1619, 53);
+            buttonCancel.Margin = new Padding(6, 6, 6, 6);
             buttonCancel.Name = "buttonCancel";
-            buttonCancel.Size = new Size(180, 46);
+            buttonCancel.Size = new Size(382, 94);
+            buttonCancel.TabIndex = 7;
             buttonCancel.Text = "Cancel";
             buttonCancel.UseVisualStyleBackColor = false;
             buttonCancel.Visible = false;
             buttonCancel.Click += buttonCancel_Click;
+            // 
+            // pictureBoxProfile
+            // 
+            pictureBoxProfile.Anchor = AnchorStyles.Top;
+            pictureBoxProfile.BackColor = Color.White;
+            pictureBoxProfile.Location = new Point(119, 238);
+            pictureBoxProfile.Margin = new Padding(6, 6, 6, 6);
+            pictureBoxProfile.Name = "pictureBoxProfile";
+            pictureBoxProfile.Size = new Size(314, 314);
+            pictureBoxProfile.SizeMode = PictureBoxSizeMode.StretchImage;
+            pictureBoxProfile.TabIndex = 1;
+            pictureBoxProfile.TabStop = false;
+            pictureBoxProfile.Paint += PictureBoxProfile_Paint;
+            // 
+            // buttonUploadProfilePicture
+            // 
+            buttonUploadProfilePicture.Anchor = AnchorStyles.Top;
+            buttonUploadProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
+            buttonUploadProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
+            buttonUploadProfilePicture.CornerRadius = 10;
+            buttonUploadProfilePicture.Cursor = Cursors.Hand;
+            buttonUploadProfilePicture.FlatStyle = FlatStyle.Flat;
+            buttonUploadProfilePicture.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonUploadProfilePicture.ForeColor = Color.FromArgb(128, 0, 32);
+            buttonUploadProfilePicture.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonUploadProfilePicture.Location = new Point(472, 180);
+            buttonUploadProfilePicture.Margin = new Padding(6, 6, 6, 6);
+            buttonUploadProfilePicture.Name = "buttonUploadProfilePicture";
+            buttonUploadProfilePicture.Size = new Size(361, 70);
+            buttonUploadProfilePicture.TabIndex = 3;
+            buttonUploadProfilePicture.Text = "Change picture";
+            buttonUploadProfilePicture.UseVisualStyleBackColor = false;
+            buttonUploadProfilePicture.Visible = false;
+            buttonUploadProfilePicture.Click += buttonUploadProfilePicture_Click;
+            // 
+            // buttonRemoveProfilePicture
+            // 
+            buttonRemoveProfilePicture.Anchor = AnchorStyles.Top;
+            buttonRemoveProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
+            buttonRemoveProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
+            buttonRemoveProfilePicture.CornerRadius = 10;
+            buttonRemoveProfilePicture.Cursor = Cursors.Hand;
+            buttonRemoveProfilePicture.FlatStyle = FlatStyle.Flat;
+            buttonRemoveProfilePicture.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRemoveProfilePicture.ForeColor = Color.FromArgb(128, 0, 32);
+            buttonRemoveProfilePicture.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonRemoveProfilePicture.Location = new Point(854, 180);
+            buttonRemoveProfilePicture.Margin = new Padding(6, 6, 6, 6);
+            buttonRemoveProfilePicture.Name = "buttonRemoveProfilePicture";
+            buttonRemoveProfilePicture.Size = new Size(361, 70);
+            buttonRemoveProfilePicture.TabIndex = 4;
+            buttonRemoveProfilePicture.Text = "Remove picture";
+            buttonRemoveProfilePicture.UseVisualStyleBackColor = false;
+            buttonRemoveProfilePicture.Visible = false;
+            buttonRemoveProfilePicture.Click += buttonRemoveProfilePicture_Click;
+            // 
+            // labelProfileError
+            // 
+            labelProfileError.Anchor = AnchorStyles.Top;
+            labelProfileError.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelProfileError.ForeColor = Color.Firebrick;
+            labelProfileError.Location = new Point(72, 1587);
+            labelProfileError.Margin = new Padding(6, 0, 6, 0);
+            labelProfileError.Name = "labelProfileError";
+            labelProfileError.Size = new Size(2338, 49);
+            labelProfileError.TabIndex = 3;
+            // 
+            // comboGender
+            // 
+            comboGender.BackColor = Color.FromArgb(247, 247, 247);
+            comboGender.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboGender.Enabled = false;
+            comboGender.FlatStyle = FlatStyle.Flat;
+            comboGender.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            comboGender.ForeColor = Color.FromArgb(51, 51, 51);
+            comboGender.FormattingEnabled = true;
+            comboGender.Items.AddRange(new object[] { "Male", "Female", "Other", "Prefer not to say" });
+            comboGender.Location = new Point(404, 404);
+            comboGender.Margin = new Padding(6, 6, 6, 6);
+            comboGender.Name = "comboGender";
+            comboGender.Size = new Size(463, 54);
+            comboGender.TabIndex = 11;
+            comboGender.Visible = false;
             // 
             // roundedPanelPersonal
             // 
@@ -353,18 +464,22 @@
             roundedPanelPersonal.Controls.Add(labelMinAge);
             roundedPanelPersonal.Controls.Add(textMaxAge);
             roundedPanelPersonal.CornerRadius = 14;
-            roundedPanelPersonal.Location = new Point(34, 348);
+            roundedPanelPersonal.Location = new Point(72, 713);
+            roundedPanelPersonal.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPersonal.Name = "roundedPanelPersonal";
-            roundedPanelPersonal.Size = new Size(543, 420);
+            roundedPanelPersonal.Size = new Size(1154, 861);
+            roundedPanelPersonal.TabIndex = 5;
             // 
             // roundedPanelPersonalIcon
             // 
             roundedPanelPersonalIcon.BackColor = Color.FromArgb(248, 230, 234);
             roundedPanelPersonalIcon.Controls.Add(labelPersonalIcon);
             roundedPanelPersonalIcon.CornerRadius = 8;
-            roundedPanelPersonalIcon.Location = new Point(18, 18);
+            roundedPanelPersonalIcon.Location = new Point(38, 37);
+            roundedPanelPersonalIcon.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPersonalIcon.Name = "roundedPanelPersonalIcon";
-            roundedPanelPersonalIcon.Size = new Size(36, 36);
+            roundedPanelPersonalIcon.Size = new Size(76, 74);
+            roundedPanelPersonalIcon.TabIndex = 0;
             // 
             // labelPersonalIcon
             // 
@@ -372,8 +487,12 @@
             labelPersonalIcon.Dock = DockStyle.Fill;
             labelPersonalIcon.Font = new Font("Segoe MDL2 Assets", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelPersonalIcon.ForeColor = Color.FromArgb(128, 0, 32);
+            labelPersonalIcon.Location = new Point(0, 0);
+            labelPersonalIcon.Margin = new Padding(6, 0, 6, 0);
             labelPersonalIcon.Name = "labelPersonalIcon";
-            labelPersonalIcon.Text = "\uE77B";
+            labelPersonalIcon.Size = new Size(76, 74);
+            labelPersonalIcon.TabIndex = 0;
+            labelPersonalIcon.Text = "";
             labelPersonalIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // labelPersonalTitle
@@ -381,67 +500,39 @@
             labelPersonalTitle.AutoSize = true;
             labelPersonalTitle.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelPersonalTitle.ForeColor = Color.FromArgb(128, 0, 32);
-            labelPersonalTitle.Location = new Point(64, 22);
+            labelPersonalTitle.Location = new Point(136, 45);
+            labelPersonalTitle.Margin = new Padding(6, 0, 6, 0);
             labelPersonalTitle.Name = "labelPersonalTitle";
+            labelPersonalTitle.Size = new Size(400, 54);
+            labelPersonalTitle.TabIndex = 1;
             labelPersonalTitle.Text = "Personal information";
             // 
             // panelPersonalLine
             // 
             panelPersonalLine.BackColor = Color.FromArgb(229, 231, 235);
-            panelPersonalLine.Location = new Point(18, 68);
+            panelPersonalLine.Location = new Point(38, 139);
+            panelPersonalLine.Margin = new Padding(6, 6, 6, 6);
             panelPersonalLine.Name = "panelPersonalLine";
-            panelPersonalLine.Size = new Size(507, 1);
+            panelPersonalLine.Size = new Size(1077, 2);
+            panelPersonalLine.TabIndex = 2;
             // 
-            // label
+            // panelNameLine
             // 
-            label.AutoSize = true;
-            label.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label.ForeColor = Color.FromArgb(107, 107, 107);
-            label.Location = new Point(18, 90);
-            label.Name = "label";
-            label.Text = "Name";
+            panelNameLine.BackColor = Color.FromArgb(240, 241, 243);
+            panelNameLine.Location = new Point(38, 258);
+            panelNameLine.Margin = new Padding(6, 6, 6, 6);
+            panelNameLine.Name = "panelNameLine";
+            panelNameLine.Size = new Size(1077, 2);
+            panelNameLine.TabIndex = 5;
             // 
-            // textName
+            // panelAgeLine
             // 
-            textName.BackColor = Color.FromArgb(255, 255, 255);
-            textName.BorderStyle = BorderStyle.None;
-            textName.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textName.ForeColor = Color.FromArgb(51, 51, 51);
-            textName.Location = new Point(190, 88);
-            textName.MaxLength = 100;
-            textName.Name = "textName";
-            textName.ReadOnly = true;
-            textName.Size = new Size(320, 25);
-            // 
-            // labelAge
-            // 
-            labelAge.AutoSize = true;
-            labelAge.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelAge.ForeColor = Color.FromArgb(107, 107, 107);
-            labelAge.Location = new Point(18, 146);
-            labelAge.Name = "labelAge";
-            labelAge.Text = "Age";
-            // 
-            // textAge
-            // 
-            textAge.BackColor = Color.FromArgb(255, 255, 255);
-            textAge.BorderStyle = BorderStyle.None;
-            textAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textAge.ForeColor = Color.FromArgb(51, 51, 51);
-            textAge.Location = new Point(190, 144);
-            textAge.MaxLength = 3;
-            textAge.Name = "textAge";
-            textAge.ReadOnly = true;
-            textAge.Size = new Size(320, 25);
-            // 
-            // labelGender
-            // 
-            labelGender.AutoSize = true;
-            labelGender.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelGender.ForeColor = Color.FromArgb(107, 107, 107);
-            labelGender.Location = new Point(18, 202);
-            labelGender.Name = "labelGender";
-            labelGender.Text = "Gender";
+            panelAgeLine.BackColor = Color.FromArgb(240, 241, 243);
+            panelAgeLine.Location = new Point(38, 373);
+            panelAgeLine.Margin = new Padding(6, 6, 6, 6);
+            panelAgeLine.Name = "panelAgeLine";
+            panelAgeLine.Size = new Size(1077, 2);
+            panelAgeLine.TabIndex = 8;
             // 
             // textGender
             // 
@@ -449,75 +540,32 @@
             textGender.BorderStyle = BorderStyle.None;
             textGender.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             textGender.ForeColor = Color.FromArgb(51, 51, 51);
-            textGender.Location = new Point(190, 200);
+            textGender.Location = new Point(404, 410);
+            textGender.Margin = new Padding(6, 6, 6, 6);
             textGender.Name = "textGender";
             textGender.ReadOnly = true;
-            textGender.Size = new Size(320, 25);
-            // 
-            // labelLocation
-            // 
-            labelLocation.AutoSize = true;
-            labelLocation.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelLocation.ForeColor = Color.FromArgb(107, 107, 107);
-            labelLocation.Location = new Point(18, 258);
-            labelLocation.Name = "labelLocation";
-            labelLocation.Text = "Location";
-            // 
-            // textLocation
-            // 
-            textLocation.BackColor = Color.FromArgb(255, 255, 255);
-            textLocation.BorderStyle = BorderStyle.None;
-            textLocation.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textLocation.ForeColor = Color.FromArgb(51, 51, 51);
-            textLocation.Location = new Point(190, 256);
-            textLocation.Name = "textLocation";
-            textLocation.ReadOnly = true;
-            textLocation.Size = new Size(320, 25);
-            // 
-            // panelNameLine
-            // 
-            panelNameLine.BackColor = Color.FromArgb(240, 241, 243);
-            panelNameLine.Location = new Point(18, 126);
-            panelNameLine.Name = "panelNameLine";
-            panelNameLine.Size = new Size(507, 1);
-            // 
-            // panelAgeLine
-            // 
-            panelAgeLine.BackColor = Color.FromArgb(240, 241, 243);
-            panelAgeLine.Location = new Point(18, 182);
-            panelAgeLine.Name = "panelAgeLine";
-            panelAgeLine.Size = new Size(507, 1);
+            textGender.Size = new Size(680, 48);
+            textGender.TabIndex = 10;
             // 
             // panelGenderLine
             // 
             panelGenderLine.BackColor = Color.FromArgb(240, 241, 243);
-            panelGenderLine.Location = new Point(18, 238);
+            panelGenderLine.Location = new Point(38, 488);
+            panelGenderLine.Margin = new Padding(6, 6, 6, 6);
             panelGenderLine.Name = "panelGenderLine";
-            panelGenderLine.Size = new Size(507, 1);
-            // 
-            // comboGender
-            // 
-            comboGender.BackColor = Color.FromArgb(247, 247, 247);
-            comboGender.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboGender.Enabled = false;
-            comboGender.FlatStyle = FlatStyle.Flat;
-            comboGender.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            comboGender.ForeColor = Color.FromArgb(51, 51, 51);
-            comboGender.FormattingEnabled = true;
-            comboGender.Items.AddRange(new object[] { "Male", "Female", "Other", "Prefer not to say" });
-            comboGender.Location = new Point(190, 197);
-            comboGender.Name = "comboGender";
-            comboGender.Size = new Size(220, 31);
-            comboGender.Visible = false;
+            panelGenderLine.Size = new Size(1077, 2);
+            panelGenderLine.TabIndex = 12;
             // 
             // roundedPanelPreferencesIcon
             // 
             roundedPanelPreferencesIcon.BackColor = Color.FromArgb(248, 230, 234);
             roundedPanelPreferencesIcon.Controls.Add(labelPreferencesIcon);
             roundedPanelPreferencesIcon.CornerRadius = 8;
-            roundedPanelPreferencesIcon.Location = new Point(18, 300);
+            roundedPanelPreferencesIcon.Location = new Point(38, 615);
+            roundedPanelPreferencesIcon.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPreferencesIcon.Name = "roundedPanelPreferencesIcon";
-            roundedPanelPreferencesIcon.Size = new Size(36, 36);
+            roundedPanelPreferencesIcon.Size = new Size(76, 74);
+            roundedPanelPreferencesIcon.TabIndex = 15;
             // 
             // labelPreferencesIcon
             // 
@@ -525,8 +573,12 @@
             labelPreferencesIcon.Dock = DockStyle.Fill;
             labelPreferencesIcon.Font = new Font("Segoe MDL2 Assets", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelPreferencesIcon.ForeColor = Color.FromArgb(128, 0, 32);
+            labelPreferencesIcon.Location = new Point(0, 0);
+            labelPreferencesIcon.Margin = new Padding(6, 0, 6, 0);
             labelPreferencesIcon.Name = "labelPreferencesIcon";
-            labelPreferencesIcon.Text = "\uE9E9";
+            labelPreferencesIcon.Size = new Size(76, 74);
+            labelPreferencesIcon.TabIndex = 0;
+            labelPreferencesIcon.Text = "";
             labelPreferencesIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // labelPreferencesTitle
@@ -534,60 +586,21 @@
             labelPreferencesTitle.AutoSize = true;
             labelPreferencesTitle.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelPreferencesTitle.ForeColor = Color.FromArgb(128, 0, 32);
-            labelPreferencesTitle.Location = new Point(64, 304);
+            labelPreferencesTitle.Location = new Point(136, 623);
+            labelPreferencesTitle.Margin = new Padding(6, 0, 6, 0);
             labelPreferencesTitle.Name = "labelPreferencesTitle";
+            labelPreferencesTitle.Size = new Size(366, 54);
+            labelPreferencesTitle.TabIndex = 16;
             labelPreferencesTitle.Text = "Dating preferences";
             // 
             // panelPreferencesLine
             // 
             panelPreferencesLine.BackColor = Color.FromArgb(229, 231, 235);
-            panelPreferencesLine.Location = new Point(18, 350);
+            panelPreferencesLine.Location = new Point(38, 718);
+            panelPreferencesLine.Margin = new Padding(6, 6, 6, 6);
             panelPreferencesLine.Name = "panelPreferencesLine";
-            panelPreferencesLine.Size = new Size(507, 1);
-            // 
-            // labelAgePreferences
-            // 
-            labelAgePreferences.AutoSize = true;
-            labelAgePreferences.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelAgePreferences.ForeColor = Color.FromArgb(107, 107, 107);
-            labelAgePreferences.Location = new Point(18, 372);
-            labelAgePreferences.Name = "labelAgePreferences";
-            labelAgePreferences.Text = "Looking for ages";
-            // 
-            // textMinAge
-            // 
-            textMinAge.BackColor = Color.FromArgb(255, 255, 255);
-            textMinAge.BorderStyle = BorderStyle.None;
-            textMinAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textMinAge.ForeColor = Color.FromArgb(51, 51, 51);
-            textMinAge.Location = new Point(190, 370);
-            textMinAge.TextAlign = HorizontalAlignment.Center;
-            textMinAge.MaxLength = 3;
-            textMinAge.Name = "textMinAge";
-            textMinAge.ReadOnly = true;
-            textMinAge.Size = new Size(40, 25);
-            // 
-            // labelMinAge
-            // 
-            labelMinAge.AutoSize = true;
-            labelMinAge.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            labelMinAge.ForeColor = Color.FromArgb(107, 107, 107);
-            labelMinAge.Location = new Point(247, 372);
-            labelMinAge.Name = "labelMinAge";
-            labelMinAge.Text = "to";
-            // 
-            // textMaxAge
-            // 
-            textMaxAge.BackColor = Color.FromArgb(255, 255, 255);
-            textMaxAge.BorderStyle = BorderStyle.None;
-            textMaxAge.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textMaxAge.ForeColor = Color.FromArgb(51, 51, 51);
-            textMaxAge.Location = new Point(285, 370);
-            textMaxAge.TextAlign = HorizontalAlignment.Center;
-            textMaxAge.MaxLength = 3;
-            textMaxAge.Name = "textMaxAge";
-            textMaxAge.ReadOnly = true;
-            textMaxAge.Size = new Size(40, 25);
+            panelPreferencesLine.Size = new Size(1077, 2);
+            panelPreferencesLine.TabIndex = 17;
             // 
             // roundedPanelAbout
             // 
@@ -603,18 +616,22 @@
             roundedPanelAbout.Controls.Add(textInterests);
             roundedPanelAbout.Controls.Add(flowLayoutPanelInterests);
             roundedPanelAbout.CornerRadius = 14;
-            roundedPanelAbout.Location = new Point(591, 348);
+            roundedPanelAbout.Location = new Point(1256, 713);
+            roundedPanelAbout.Margin = new Padding(6, 6, 6, 6);
             roundedPanelAbout.Name = "roundedPanelAbout";
-            roundedPanelAbout.Size = new Size(543, 420);
+            roundedPanelAbout.Size = new Size(1154, 861);
+            roundedPanelAbout.TabIndex = 4;
             // 
             // roundedPanelAboutIcon
             // 
             roundedPanelAboutIcon.BackColor = Color.FromArgb(248, 230, 234);
             roundedPanelAboutIcon.Controls.Add(labelAboutIcon);
             roundedPanelAboutIcon.CornerRadius = 8;
-            roundedPanelAboutIcon.Location = new Point(18, 18);
+            roundedPanelAboutIcon.Location = new Point(38, 37);
+            roundedPanelAboutIcon.Margin = new Padding(6, 6, 6, 6);
             roundedPanelAboutIcon.Name = "roundedPanelAboutIcon";
-            roundedPanelAboutIcon.Size = new Size(36, 36);
+            roundedPanelAboutIcon.Size = new Size(76, 74);
+            roundedPanelAboutIcon.TabIndex = 0;
             // 
             // labelAboutIcon
             // 
@@ -622,8 +639,12 @@
             labelAboutIcon.Dock = DockStyle.Fill;
             labelAboutIcon.Font = new Font("Segoe MDL2 Assets", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelAboutIcon.ForeColor = Color.FromArgb(128, 0, 32);
+            labelAboutIcon.Location = new Point(0, 0);
+            labelAboutIcon.Margin = new Padding(6, 0, 6, 0);
             labelAboutIcon.Name = "labelAboutIcon";
-            labelAboutIcon.Text = "\uEB51";
+            labelAboutIcon.Size = new Size(76, 74);
+            labelAboutIcon.TabIndex = 0;
+            labelAboutIcon.Text = "";
             labelAboutIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // labelAboutTitle
@@ -631,25 +652,21 @@
             labelAboutTitle.AutoSize = true;
             labelAboutTitle.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelAboutTitle.ForeColor = Color.FromArgb(128, 0, 32);
-            labelAboutTitle.Location = new Point(64, 22);
+            labelAboutTitle.Location = new Point(136, 45);
+            labelAboutTitle.Margin = new Padding(6, 0, 6, 0);
             labelAboutTitle.Name = "labelAboutTitle";
+            labelAboutTitle.Size = new Size(202, 54);
+            labelAboutTitle.TabIndex = 1;
             labelAboutTitle.Text = "About me";
             // 
             // panelAboutLine
             // 
             panelAboutLine.BackColor = Color.FromArgb(229, 231, 235);
-            panelAboutLine.Location = new Point(18, 68);
+            panelAboutLine.Location = new Point(38, 139);
+            panelAboutLine.Margin = new Padding(6, 6, 6, 6);
             panelAboutLine.Name = "panelAboutLine";
-            panelAboutLine.Size = new Size(507, 1);
-            // 
-            // labelBio
-            // 
-            labelBio.AutoSize = true;
-            labelBio.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelBio.ForeColor = Color.FromArgb(107, 107, 107);
-            labelBio.Location = new Point(18, 86);
-            labelBio.Name = "labelBio";
-            labelBio.Text = "Biography";
+            panelAboutLine.Size = new Size(1077, 2);
+            panelAboutLine.TabIndex = 2;
             // 
             // roundedPanelBioBox
             // 
@@ -657,59 +674,219 @@
             roundedPanelBioBox.BorderColor = Color.FromArgb(229, 231, 235);
             roundedPanelBioBox.Controls.Add(textBio);
             roundedPanelBioBox.CornerRadius = 10;
-            roundedPanelBioBox.Location = new Point(18, 114);
+            roundedPanelBioBox.Location = new Point(38, 234);
+            roundedPanelBioBox.Margin = new Padding(6, 6, 6, 6);
             roundedPanelBioBox.Name = "roundedPanelBioBox";
-            roundedPanelBioBox.Padding = new Padding(12, 10, 12, 10);
-            roundedPanelBioBox.Size = new Size(507, 150);
-            // 
-            // textBio
-            // 
-            textBio.BackColor = Color.FromArgb(247, 247, 247);
-            textBio.BorderStyle = BorderStyle.None;
-            textBio.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBio.ForeColor = Color.FromArgb(51, 51, 51);
-            textBio.Dock = DockStyle.Fill;
-            textBio.MaxLength = 1000;
-            textBio.Multiline = true;
-            textBio.Name = "textBio";
-            textBio.ReadOnly = true;
-            // 
-            // lablInterests
-            // 
-            lablInterests.AutoSize = true;
-            lablInterests.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lablInterests.ForeColor = Color.FromArgb(107, 107, 107);
-            lablInterests.Location = new Point(18, 282);
-            lablInterests.Name = "lablInterests";
-            lablInterests.Text = "Interests";
-            // 
-            // textInterests
-            // 
-            textInterests.BackColor = Color.FromArgb(247, 247, 247);
-            textInterests.BorderStyle = BorderStyle.None;
-            textInterests.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textInterests.ForeColor = Color.FromArgb(51, 51, 51);
-            textInterests.Location = new Point(30, 316);
-            textInterests.MaxLength = 500;
-            textInterests.Name = "textInterests";
-            textInterests.ReadOnly = true;
-            textInterests.Size = new Size(483, 25);
+            roundedPanelBioBox.Padding = new Padding(26, 20, 26, 20);
+            roundedPanelBioBox.Size = new Size(1077, 308);
+            roundedPanelBioBox.TabIndex = 4;
             // 
             // flowLayoutPanelInterests
             // 
             flowLayoutPanelInterests.BackColor = Color.White;
-            flowLayoutPanelInterests.Location = new Point(18, 310);
+            flowLayoutPanelInterests.Location = new Point(38, 636);
+            flowLayoutPanelInterests.Margin = new Padding(6, 6, 6, 6);
             flowLayoutPanelInterests.Name = "flowLayoutPanelInterests";
-            flowLayoutPanelInterests.Size = new Size(507, 96);
+            flowLayoutPanelInterests.Size = new Size(1077, 197);
+            flowLayoutPanelInterests.TabIndex = 7;
             // 
-            // labelProfileError
+            // panelBanner
             // 
-            labelProfileError.Anchor = AnchorStyles.Top;
-            labelProfileError.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelProfileError.ForeColor = Color.Firebrick;
-            labelProfileError.Location = new Point(34, 774);
-            labelProfileError.Name = "labelProfileError";
-            labelProfileError.Size = new Size(1100, 24);
+            panelBanner.BackColor = Color.FromArgb(128, 0, 32);
+            panelBanner.Dock = DockStyle.Top;
+            panelBanner.Location = new Point(0, 123);
+            panelBanner.Margin = new Padding(6, 6, 6, 6);
+            panelBanner.Name = "panelBanner";
+            panelBanner.Size = new Size(2482, 266);
+            panelBanner.TabIndex = 7;
+            panelBanner.Paint += PanelBanner_Paint;
+            panelBanner.Resize += PanelBanner_Resize;
+            // 
+            // labelTitle
+            // 
+            labelTitle.Anchor = AnchorStyles.Top;
+            labelTitle.BackColor = Color.Transparent;
+            labelTitle.Font = new Font("Segoe UI", 15F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTitle.ForeColor = Color.White;
+            labelTitle.Location = new Point(922, 16);
+            labelTitle.Margin = new Padding(6, 0, 6, 0);
+            labelTitle.Name = "labelTitle";
+            labelTitle.Size = new Size(638, 90);
+            labelTitle.TabIndex = 0;
+            labelTitle.Text = "My profile";
+            labelTitle.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // buttonGoBack
+            // 
+            buttonGoBack.BackColor = Color.FromArgb(128, 0, 32);
+            buttonGoBack.BorderColor = Color.FromArgb(196, 120, 140);
+            buttonGoBack.CornerRadius = 10;
+            buttonGoBack.Cursor = Cursors.Hand;
+            buttonGoBack.FlatStyle = FlatStyle.Flat;
+            buttonGoBack.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonGoBack.ForeColor = Color.FromArgb(255, 255, 255);
+            buttonGoBack.HoverBackColor = Color.FromArgb(96, 0, 24);
+            buttonGoBack.IconText = "";
+            buttonGoBack.Location = new Point(42, 20);
+            buttonGoBack.Margin = new Padding(6, 6, 6, 6);
+            buttonGoBack.Name = "buttonGoBack";
+            buttonGoBack.Size = new Size(319, 82);
+            buttonGoBack.TabIndex = 1;
+            buttonGoBack.Text = "Go back";
+            buttonGoBack.UseVisualStyleBackColor = false;
+            buttonGoBack.Click += buttonGoBack_Click;
+            // 
+            // buttonSettings
+            // 
+            buttonSettings.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonSettings.BackColor = Color.FromArgb(128, 0, 32);
+            buttonSettings.BorderColor = Color.FromArgb(196, 120, 140);
+            buttonSettings.CornerRadius = 10;
+            buttonSettings.Cursor = Cursors.Hand;
+            buttonSettings.FlatStyle = FlatStyle.Flat;
+            buttonSettings.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonSettings.ForeColor = Color.FromArgb(255, 255, 255);
+            buttonSettings.HoverBackColor = Color.FromArgb(96, 0, 24);
+            buttonSettings.IconText = "";
+            buttonSettings.Location = new Point(2121, 20);
+            buttonSettings.Margin = new Padding(6, 6, 6, 6);
+            buttonSettings.Name = "buttonSettings";
+            buttonSettings.Size = new Size(319, 82);
+            buttonSettings.TabIndex = 2;
+            buttonSettings.Text = "Settings";
+            buttonSettings.UseVisualStyleBackColor = false;
+            buttonSettings.Click += buttonSettings_Click;
+            // 
+            // buttonAddPhoto
+            // 
+            buttonAddPhoto.BackColor = Color.FromArgb(128, 0, 32);
+            buttonAddPhoto.BorderColor = Color.FromArgb(128, 0, 32);
+            buttonAddPhoto.CornerRadius = 10;
+            buttonAddPhoto.Cursor = Cursors.Hand;
+            buttonAddPhoto.FlatStyle = FlatStyle.Flat;
+            buttonAddPhoto.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonAddPhoto.ForeColor = Color.FromArgb(255, 255, 255);
+            buttonAddPhoto.HoverBackColor = Color.FromArgb(96, 0, 24);
+            buttonAddPhoto.IconText = "";
+            buttonAddPhoto.Location = new Point(2002, 33);
+            buttonAddPhoto.Margin = new Padding(6, 6, 6, 6);
+            buttonAddPhoto.Name = "buttonAddPhoto";
+            buttonAddPhoto.Size = new Size(298, 82);
+            buttonAddPhoto.TabIndex = 2;
+            buttonAddPhoto.Text = "Add photo";
+            buttonAddPhoto.UseVisualStyleBackColor = false;
+            buttonAddPhoto.Click += buttonAddPhoto_Click;
+            // 
+            // labelMyPhotos
+            // 
+            labelMyPhotos.AutoSize = true;
+            labelMyPhotos.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMyPhotos.ForeColor = Color.FromArgb(128, 0, 32);
+            labelMyPhotos.Location = new Point(136, 45);
+            labelMyPhotos.Margin = new Padding(6, 0, 6, 0);
+            labelMyPhotos.Name = "labelMyPhotos";
+            labelMyPhotos.Size = new Size(276, 54);
+            labelMyPhotos.TabIndex = 1;
+            labelMyPhotos.Text = "My photos (0)";
+            // 
+            // flowLayoutPanelPhotos
+            // 
+            flowLayoutPanelPhotos.AutoSize = true;
+            flowLayoutPanelPhotos.BackColor = Color.White;
+            flowLayoutPanelPhotos.Location = new Point(21, 164);
+            flowLayoutPanelPhotos.Margin = new Padding(6, 6, 6, 6);
+            flowLayoutPanelPhotos.MaximumSize = new Size(2295, 0);
+            flowLayoutPanelPhotos.MinimumSize = new Size(2295, 82);
+            flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
+            flowLayoutPanelPhotos.Size = new Size(2295, 82);
+            flowLayoutPanelPhotos.TabIndex = 4;
+            // 
+            // contextMenuStripPhoto
+            // 
+            contextMenuStripPhoto.BackColor = Color.White;
+            contextMenuStripPhoto.ImageScalingSize = new Size(20, 20);
+            contextMenuStripPhoto.Items.AddRange(new ToolStripItem[] { deletePhotoToolStripMenuItem });
+            contextMenuStripPhoto.Name = "contextMenuStripPhoto";
+            contextMenuStripPhoto.ShowImageMargin = false;
+            contextMenuStripPhoto.Size = new Size(265, 68);
+            // 
+            // deletePhotoToolStripMenuItem
+            // 
+            deletePhotoToolStripMenuItem.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            deletePhotoToolStripMenuItem.ForeColor = Color.Firebrick;
+            deletePhotoToolStripMenuItem.Name = "deletePhotoToolStripMenuItem";
+            deletePhotoToolStripMenuItem.Padding = new Padding(0, 8, 0, 8);
+            deletePhotoToolStripMenuItem.Size = new Size(264, 64);
+            deletePhotoToolStripMenuItem.Text = "Delete photo";
+            deletePhotoToolStripMenuItem.Click += deletePhotoToolStripMenuItem_Click;
+            // 
+            // panelHeader
+            // 
+            panelHeader.BackColor = Color.FromArgb(128, 0, 32);
+            panelHeader.Controls.Add(labelTitle);
+            panelHeader.Controls.Add(buttonGoBack);
+            panelHeader.Controls.Add(buttonSettings);
+            panelHeader.Dock = DockStyle.Top;
+            panelHeader.Location = new Point(0, 0);
+            panelHeader.Margin = new Padding(6, 6, 6, 6);
+            panelHeader.Name = "panelHeader";
+            panelHeader.Size = new Size(2482, 123);
+            panelHeader.TabIndex = 8;
+            // 
+            // panelIdentity
+            // 
+            panelIdentity.BackColor = Color.FromArgb(255, 248, 245);
+            panelIdentity.Controls.Add(labelDisplayName);
+            panelIdentity.Controls.Add(labelDisplayLocationIcon);
+            panelIdentity.Controls.Add(labelDisplayLocation);
+            panelIdentity.Controls.Add(buttonUploadProfilePicture);
+            panelIdentity.Controls.Add(buttonRemoveProfilePicture);
+            panelIdentity.Controls.Add(buttonEditProfile);
+            panelIdentity.Controls.Add(buttonSaveChanges);
+            panelIdentity.Controls.Add(buttonCancel);
+            panelIdentity.Dock = DockStyle.Top;
+            panelIdentity.Location = new Point(0, 389);
+            panelIdentity.Margin = new Padding(6, 6, 6, 6);
+            panelIdentity.Name = "panelIdentity";
+            panelIdentity.Size = new Size(2482, 271);
+            panelIdentity.TabIndex = 6;
+            // 
+            // labelDisplayName
+            // 
+            labelDisplayName.Anchor = AnchorStyles.Top;
+            labelDisplayName.AutoSize = true;
+            labelDisplayName.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelDisplayName.ForeColor = Color.FromArgb(51, 51, 51);
+            labelDisplayName.Location = new Point(472, 20);
+            labelDisplayName.Margin = new Padding(6, 0, 6, 0);
+            labelDisplayName.Name = "labelDisplayName";
+            labelDisplayName.Size = new Size(0, 81);
+            labelDisplayName.TabIndex = 0;
+            // 
+            // labelDisplayLocationIcon
+            // 
+            labelDisplayLocationIcon.Anchor = AnchorStyles.Top;
+            labelDisplayLocationIcon.AutoSize = true;
+            labelDisplayLocationIcon.Font = new Font("Segoe MDL2 Assets", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelDisplayLocationIcon.ForeColor = Color.FromArgb(107, 107, 107);
+            labelDisplayLocationIcon.Location = new Point(476, 119);
+            labelDisplayLocationIcon.Margin = new Padding(6, 0, 6, 0);
+            labelDisplayLocationIcon.Name = "labelDisplayLocationIcon";
+            labelDisplayLocationIcon.Size = new Size(49, 34);
+            labelDisplayLocationIcon.TabIndex = 1;
+            labelDisplayLocationIcon.Text = "";
+            // 
+            // labelDisplayLocation
+            // 
+            labelDisplayLocation.Anchor = AnchorStyles.Top;
+            labelDisplayLocation.AutoSize = true;
+            labelDisplayLocation.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelDisplayLocation.ForeColor = Color.FromArgb(107, 107, 107);
+            labelDisplayLocation.Location = new Point(523, 113);
+            labelDisplayLocation.Margin = new Padding(6, 0, 6, 0);
+            labelDisplayLocation.Name = "labelDisplayLocation";
+            labelDisplayLocation.Size = new Size(0, 46);
+            labelDisplayLocation.TabIndex = 2;
             // 
             // roundedPanelPhotos
             // 
@@ -724,20 +901,24 @@
             roundedPanelPhotos.Controls.Add(panelPhotosLine);
             roundedPanelPhotos.Controls.Add(flowLayoutPanelPhotos);
             roundedPanelPhotos.CornerRadius = 14;
-            roundedPanelPhotos.Location = new Point(34, 804);
-            roundedPanelPhotos.MinimumSize = new Size(1100, 180);
-            roundedPanelPhotos.Padding = new Padding(0, 0, 0, 18);
+            roundedPanelPhotos.Location = new Point(72, 1648);
+            roundedPanelPhotos.Margin = new Padding(6, 6, 6, 6);
+            roundedPanelPhotos.MinimumSize = new Size(2338, 369);
             roundedPanelPhotos.Name = "roundedPanelPhotos";
-            roundedPanelPhotos.Size = new Size(1100, 180);
+            roundedPanelPhotos.Padding = new Padding(0, 0, 0, 37);
+            roundedPanelPhotos.Size = new Size(2338, 369);
+            roundedPanelPhotos.TabIndex = 2;
             // 
             // roundedPanelPhotosIcon
             // 
             roundedPanelPhotosIcon.BackColor = Color.FromArgb(248, 230, 234);
             roundedPanelPhotosIcon.Controls.Add(labelPhotosIcon);
             roundedPanelPhotosIcon.CornerRadius = 8;
-            roundedPanelPhotosIcon.Location = new Point(18, 18);
+            roundedPanelPhotosIcon.Location = new Point(38, 37);
+            roundedPanelPhotosIcon.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPhotosIcon.Name = "roundedPanelPhotosIcon";
-            roundedPanelPhotosIcon.Size = new Size(36, 36);
+            roundedPanelPhotosIcon.Size = new Size(76, 74);
+            roundedPanelPhotosIcon.TabIndex = 0;
             // 
             // labelPhotosIcon
             // 
@@ -745,83 +926,31 @@
             labelPhotosIcon.Dock = DockStyle.Fill;
             labelPhotosIcon.Font = new Font("Segoe MDL2 Assets", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelPhotosIcon.ForeColor = Color.FromArgb(128, 0, 32);
+            labelPhotosIcon.Location = new Point(0, 0);
+            labelPhotosIcon.Margin = new Padding(6, 0, 6, 0);
             labelPhotosIcon.Name = "labelPhotosIcon";
-            labelPhotosIcon.Text = "";
-            labelPhotosIcon.Paint += LabelPhotosIcon_Paint;
+            labelPhotosIcon.Size = new Size(76, 74);
+            labelPhotosIcon.TabIndex = 0;
             labelPhotosIcon.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // labelMyPhotos
-            // 
-            labelMyPhotos.AutoSize = true;
-            labelMyPhotos.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelMyPhotos.ForeColor = Color.FromArgb(128, 0, 32);
-            labelMyPhotos.Location = new Point(64, 22);
-            labelMyPhotos.Name = "labelMyPhotos";
-            labelMyPhotos.Text = "My photos (0)";
-            // 
-            // buttonAddPhoto
-            // 
-            buttonAddPhoto.BackColor = Color.FromArgb(128, 0, 32);
-            buttonAddPhoto.BorderColor = Color.FromArgb(128, 0, 32);
-            buttonAddPhoto.BorderThickness = 1;
-            buttonAddPhoto.CornerRadius = 10;
-            buttonAddPhoto.Cursor = Cursors.Hand;
-            buttonAddPhoto.FlatStyle = FlatStyle.Flat;
-            buttonAddPhoto.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonAddPhoto.ForeColor = Color.FromArgb(255, 255, 255);
-            buttonAddPhoto.HoverBackColor = Color.FromArgb(96, 0, 24);
-            buttonAddPhoto.IconText = "\uE710";
-            buttonAddPhoto.Location = new Point(942, 16);
-            buttonAddPhoto.Name = "buttonAddPhoto";
-            buttonAddPhoto.Size = new Size(140, 40);
-            buttonAddPhoto.Text = "Add photo";
-            buttonAddPhoto.UseVisualStyleBackColor = false;
-            buttonAddPhoto.Click += buttonAddPhoto_Click;
+            labelPhotosIcon.Paint += LabelPhotosIcon_Paint;
             // 
             // panelPhotosLine
             // 
             panelPhotosLine.BackColor = Color.FromArgb(229, 231, 235);
-            panelPhotosLine.Location = new Point(18, 68);
+            panelPhotosLine.Location = new Point(38, 139);
+            panelPhotosLine.Margin = new Padding(6, 6, 6, 6);
             panelPhotosLine.Name = "panelPhotosLine";
-            panelPhotosLine.Size = new Size(1064, 1);
-            // 
-            // flowLayoutPanelPhotos
-            // 
-            flowLayoutPanelPhotos.AutoSize = true;
-            flowLayoutPanelPhotos.BackColor = Color.White;
-            flowLayoutPanelPhotos.Location = new Point(10, 80);
-            flowLayoutPanelPhotos.MaximumSize = new Size(1080, 0);
-            flowLayoutPanelPhotos.MinimumSize = new Size(1080, 40);
-            flowLayoutPanelPhotos.Name = "flowLayoutPanelPhotos";
-            flowLayoutPanelPhotos.Size = new Size(1080, 40);
-            // 
-            // contextMenuStripPhoto
-            // 
-            contextMenuStripPhoto.BackColor = Color.White;
-            contextMenuStripPhoto.ImageScalingSize = new Size(20, 20);
-            contextMenuStripPhoto.Items.AddRange(new ToolStripItem[] { deletePhotoToolStripMenuItem });
-            contextMenuStripPhoto.Name = "contextMenuStripPhoto";
-            contextMenuStripPhoto.ShowImageMargin = false;
-            contextMenuStripPhoto.Size = new Size(186, 66);
-            // 
-            // deletePhotoToolStripMenuItem
-            // 
-            deletePhotoToolStripMenuItem.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            deletePhotoToolStripMenuItem.ForeColor = Color.Firebrick;
-            deletePhotoToolStripMenuItem.Name = "deletePhotoToolStripMenuItem";
-            deletePhotoToolStripMenuItem.Padding = new Padding(0, 8, 0, 8);
-            deletePhotoToolStripMenuItem.Size = new Size(185, 34);
-            deletePhotoToolStripMenuItem.Text = "Delete photo";
-            deletePhotoToolStripMenuItem.Click += deletePhotoToolStripMenuItem_Click;
+            panelPhotosLine.Size = new Size(2261, 2);
+            panelPhotosLine.TabIndex = 3;
             // 
             // ProfileForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             AutoScroll = true;
             AutoScrollMargin = new Size(0, 24);
             BackColor = Color.FromArgb(255, 248, 245);
-            ClientSize = new Size(1168, 1055);
+            ClientSize = new Size(2482, 2163);
             Controls.Add(pictureBoxProfile);
             Controls.Add(roundedPanelPhotos);
             Controls.Add(labelProfileError);
@@ -831,32 +960,28 @@
             Controls.Add(panelBanner);
             Controls.Add(panelHeader);
             ForeColor = Color.FromArgb(51, 51, 51);
-            MinimumSize = new Size(1000, 700);
+            Margin = new Padding(6, 6, 6, 6);
+            MinimumSize = new Size(2089, 1343);
             Name = "ProfileForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "My Profile - DateConnect";
             ((System.ComponentModel.ISupportInitialize)pictureBoxProfile).EndInit();
-            panelHeader.ResumeLayout(false);
-            panelHeader.PerformLayout();
-            panelIdentity.ResumeLayout(false);
-            panelIdentity.PerformLayout();
             roundedPanelPersonal.ResumeLayout(false);
             roundedPanelPersonal.PerformLayout();
+            roundedPanelPersonalIcon.ResumeLayout(false);
+            roundedPanelPreferencesIcon.ResumeLayout(false);
             roundedPanelAbout.ResumeLayout(false);
             roundedPanelAbout.PerformLayout();
+            roundedPanelAboutIcon.ResumeLayout(false);
             roundedPanelBioBox.ResumeLayout(false);
             roundedPanelBioBox.PerformLayout();
+            contextMenuStripPhoto.ResumeLayout(false);
+            panelHeader.ResumeLayout(false);
+            panelIdentity.ResumeLayout(false);
+            panelIdentity.PerformLayout();
             roundedPanelPhotos.ResumeLayout(false);
             roundedPanelPhotos.PerformLayout();
-            roundedPanelPersonalIcon.ResumeLayout(false);
-            roundedPanelPersonalIcon.PerformLayout();
-            roundedPanelPreferencesIcon.ResumeLayout(false);
-            roundedPanelPreferencesIcon.PerformLayout();
-            roundedPanelAboutIcon.ResumeLayout(false);
-            roundedPanelAboutIcon.PerformLayout();
             roundedPanelPhotosIcon.ResumeLayout(false);
-            roundedPanelPhotosIcon.PerformLayout();
-            contextMenuStripPhoto.ResumeLayout(false);
             ResumeLayout(false);
             PerformLayout();
         }
