@@ -32,7 +32,31 @@ namespace DateConnect.Forms
             historyControl.BackClicked += (sender, e) => Close();
 
             Controls.Add(historyControl);
+
+#if DEBUG
+            // TEMPORARY test shortcut (Step 4): Ctrl+Shift+T opens my
+            // SearchTestForm as the logged-in user. "#if DEBUG" means this code
+            // only exists in Debug builds (F5), never in a Release build.
+            // Remove once SearchNavigator is connected in MainForm.
+            KeyPreview = true;   // the form sees key presses before its controls
+            KeyDown += SearchHistoryForm_KeyDown;
+#endif
         }
+
+#if DEBUG
+        private void SearchHistoryForm_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Control && e.Shift && e.KeyCode == Keys.T)
+            {
+                e.SuppressKeyPress = true;
+
+                using (SearchTestForm testForm = new SearchTestForm(userID))
+                {
+                    testForm.ShowDialog(this);
+                }
+            }
+        }
+#endif
 
         // A saved search was clicked: re-run it with all its saved criteria,
         // then refresh the list (the re-run was saved to history again)
