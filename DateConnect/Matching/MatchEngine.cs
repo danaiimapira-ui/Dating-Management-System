@@ -27,6 +27,7 @@ namespace DateConnect.Matching
         private readonly IMatchingStrategy matchingStrategy;
         private readonly MatchPredictionModel? mlModel;
         private readonly StringHashTable acted = new StringHashTable();
+        private readonly StringHashTable excludedUsers = new StringHashTable();
         private readonly AffinityProfile affinity = new AffinityProfile();
         private MaxHeap<ScoredMatch> heap;
         public AffinityProfile Affinity { get { return affinity; } }
@@ -103,6 +104,22 @@ namespace DateConnect.Matching
             return viewerAcceptsCandidate && candidateAcceptsViewer;
         }
 
+        // Loads users who have a pending request, rejected request, or confirmed match with the viewer.
+        public void LoadExcludedUsers(DynamicArray<int> userIDs)
+        {
+            if (userIDs == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < userIDs.Count; i++)
+            {
+                excludedUsers.Put(userIDs[i].ToString(), 1);
+            }
+
+            heap = BuildHeap();
+        }
+
         // Determines whether a candidate is eligible for matching.
         public bool IsEligible(MatchProfile candidate)
         {
@@ -110,6 +127,7 @@ namespace DateConnect.Matching
                 && candidate.UserId != viewer.UserId
                 && candidate.IsActive
                 && !acted.ContainsKey(candidate.UserId.ToString())
+                && !excludedUsers.ContainsKey(candidate.UserId.ToString())
                 && HasMutualGenderPreference(candidate);
         }
 

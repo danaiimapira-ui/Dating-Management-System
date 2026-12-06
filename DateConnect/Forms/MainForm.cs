@@ -13,6 +13,9 @@ namespace DateConnect
     {
         private int userID;
         private LoginForm loginForm;
+        private Button buttonNotification = null!;
+        private Label labelNotificationCount = null!;
+        private System.Windows.Forms.Timer notificationCountTimer = null!;
         public MainForm(int userID, LoginForm loginForm)
         {
             InitializeComponent();
@@ -28,6 +31,47 @@ namespace DateConnect
             buttonStartMatching.Click += buttonStartMatching_Click;
             Controls.Add(buttonStartMatching);
             buttonStartMatching.BringToFront();
+
+            // Notifications button
+            buttonNotification = new Button();
+            buttonNotification.Text = "Notifications";
+            buttonNotification.Size = new Size(140, 35);
+            buttonNotification.Location = new Point(20, 140);
+            buttonNotification.Click += buttonNotification_Click;
+            Controls.Add(buttonNotification);
+
+            // Unread notification badge
+            labelNotificationCount = new Label();
+            labelNotificationCount.Size = new Size(28, 28);
+            labelNotificationCount.Location = new Point(145, 143);
+            labelNotificationCount.BackColor = Color.Red;
+            labelNotificationCount.ForeColor = Color.White;
+            labelNotificationCount.Font = new Font(
+                "Segoe UI", 9F, FontStyle.Bold);
+            labelNotificationCount.TextAlign = ContentAlignment.MiddleCenter;
+            labelNotificationCount.BorderStyle = BorderStyle.None;
+            labelNotificationCount.Visible = false;
+
+            Controls.Add(labelNotificationCount);
+            labelNotificationCount.BringToFront();
+
+            // Automatically refresh unread notification count
+            notificationCountTimer = new System.Windows.Forms.Timer();
+            notificationCountTimer.Interval = 5000;
+            notificationCountTimer.Tick += (s, e) =>
+                LoadUnreadNotificationCount();
+
+            notificationCountTimer.Start();
+
+            // Load the initial count
+            LoadUnreadNotificationCount();
+
+            // Stop the timer when MainForm closes
+            FormClosed += (s, e) =>
+            {
+                notificationCountTimer.Stop();
+                notificationCountTimer.Dispose();
+            };
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -55,6 +99,27 @@ namespace DateConnect
             catch (Exception ex)
             {
                 MessageBox.Show("Unable to open matching: " + ex.Message);
+            }
+        }
+
+        // Opens the notifications screen
+        private void buttonNotification_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                using (NotificationsForm notificationsForm =
+                    new NotificationsForm(userID))
+                {
+                    notificationsForm.ShowDialog(this);
+                }
+
+                // Refresh the badge after closing Notifications.
+                LoadUnreadNotificationCount();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to open notifications: " + ex.Message);
             }
         }
 
@@ -199,6 +264,39 @@ namespace DateConnect
                 ).ToList();
 
                 MessageBox.Show("Profiles found: " + filteredProfiles.Count);
+            }
+        }
+
+        private void LoadUnreadNotificationCount()
+        {
+            try
+            {
+                using (DateConnectDbContext context =
+                    new DateConnectDbContext())
+                {
+                    int unreadCount = context.Notifications.Count(
+                        notification =>
+                            notification.UserID == userID &&
+                            !notification.IsRead);
+
+                    if (unreadCount > 0)
+                    {
+                        labelNotificationCount.Text =
+                            unreadCount > 99 ? "99+" : unreadCount.ToString();
+
+                        labelNotificationCount.Visible = true;
+                    }
+                    else
+                    {
+                        labelNotificationCount.Visible = false;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Do not interrupt the main screen if counting fails.
+                System.Diagnostics.Debug.WriteLine(
+                    "Could not load notification count: " + ex.Message);
             }
         }
 

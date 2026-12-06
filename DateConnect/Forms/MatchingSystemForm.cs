@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using DateConnect.DataStructures;
 using DateConnect.MachineLearning;
 using DateConnect.Matching;
+using DateConnect.Data;
 
 namespace DateConnect
 {
@@ -18,33 +19,32 @@ namespace DateConnect
     /// </summary>
     public class MatchingSystemForm : Form
     {
-        // ---------- Controls ----------
-        // Photo carousel (top left)
         private PictureBox picPhoto;
         private Button btnPrevPhoto, btnNextPhoto;
         private Label lblPhotoCounter;
-
-        // Suggestion card, live ranking and learned-weights panels
         private TextBox txtCard, txtRanking, txtAffinity;
         private Button btnStart, btnLike, btnPass, btnTestML;
-
-        // ---------- Photo state ----------
         private readonly List<Image> photos = new List<Image>();
         private int photoIndex;
-        private int photoRequestId;   // used to ignore photo loads that finished too late
-
-        // ---------- Matching state ----------
-        private MatchEngine engine;                      // scores candidates and hands out the best one
-        private ScoredMatch current;                     // suggestion currently on screen
-        private MatchProfile viewer;                     // the logged-in user
-        private DynamicArray<MatchProfile> candidates;   // every profile that could be suggested
+        private int photoRequestId;
+        private MatchEngine engine;
+        private ScoredMatch current;
+        private MatchProfile viewer;
+        private DynamicArray<MatchProfile> candidates;
         private readonly MatchRepository repo;
-        private readonly int dbUserId;                   // logged-in user's id
-
+        private readonly int dbUserId;
+        private readonly MatchRequestManager requestManager = new MatchRequestManager();
         private readonly MatchPredictionModel mlModel = new MatchPredictionModel();
         private string mlModelStatus = "Not checked";
+        // ---------- Incoming request state ----------
+        private bool incomingRequestMode;
+        private int incomingRequestId;
+        private int incomingSenderUserId;
+        private MatchProfile incomingProfile;
+        private Label lblRankingTitle;
+        private Label lblAffinityTitle;
+        private Label lblCardTitle;
 
-        // ---------- Constructor ----------
         public MatchingSystemForm(int userId, MatchRepository repository)
         {
             if (repository == null)
@@ -59,7 +59,6 @@ namespace DateConnect
 
             BuildUi();
 
-            // Buttons stay disabled until the data has loaded.
             btnStart.Enabled = false;
             btnLike.Enabled = false;
             btnPass.Enabled = false;
@@ -87,7 +86,13 @@ namespace DateConnect
 
                 engine = new MatchEngine(viewer, candidates, new WeightedMatchingStrategy(), mlModel);
 
-                // Restore earlier likes/passes so seen profiles are not suggested again.
+                // Load pending, rejected and confirmed matches.
+                DynamicArray<int> excludedUsers =
+                    await repo.LoadExcludedUsersAsync(dbUserId);
+
+                engine.LoadExcludedUsers(excludedUsers);
+
+                // Restore earlier likes/passes.
                 DynamicArray<MatchAction> previousActions =
                     await repo.LoadActionsAsync(dbUserId);
 
@@ -106,7 +111,54 @@ namespace DateConnect
             }
         }
 
-        // ---------- UI ----------
+        // Loads the profile of the person who sent the Like request.
+        private async Task LoadIncomingRequestAsync()
+        {
+            try
+            {
+                incomingProfile =
+                    await repo.LoadProfileAsync(incomingSenderUserId);
+
+                if (incomingProfile == null)
+                {
+                    MessageBox.Show(
+                        "The sender's profile could not be found.",
+                        "Incoming Request",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    Close();
+                    return;
+                }
+
+                // Display the sender's profile information.
+                lblCardTitle.Text = "Someone likes your profile";
+
+                string nl = Environment.NewLine;
+
+                txtCard.Text =
+                    incomingProfile.Name + ", " + incomingProfile.Age + nl
+                    + "Gender: " + incomingProfile.Gender + nl
+                    + "Location: " + incomingProfile.LocationName + nl
+                    + "Interests: " + incomingProfile.Interests + nl
+                    + "Bio: " + incomingProfile.Bio;
+
+                await LoadPhotosForUserAsync(incomingSenderUserId);
+                btnLike.Enabled = true;
+                btnPass.Enabled = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load the incoming request: " + ex.Message,
+                    "Incoming Request Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                Close();
+            }
+        }
+
         private void BuildUi()
         {
             // Photo carousel: shows the CANDIDATE's favourite photos.
@@ -147,32 +199,56 @@ namespace DateConnect
             Controls.Add(btnTestML);
 
             // Read-only card with the current suggestion and its score breakdown
-            AddLabel("Current suggestion", 10, 315);
+            lblCardTitle = AddLabel("Current suggestion", 10, 315);
             txtCard = AddBox("", 10, 335, 440, 170, true);
             txtCard.ReadOnly = true;
 
             btnLike = new Button { Text = "Like", Location = new Point(10, 515), Size = new Size(120, 32), Enabled = false };
             btnPass = new Button { Text = "Pass", Location = new Point(140, 515), Size = new Size(120, 32), Enabled = false };
-            btnLike.Click += async (s, e) => await ActAsync(true);
-            btnPass.Click += async (s, e) => await ActAsync(false);
+
+            btnLike.Click += async (s, e) =>
+            {
+                if (incomingRequestMode)
+                    await ActOnIncomingRequestAsync(true);
+                else
+                    await ActAsync(true);
+            };
+
+            btnPass.Click += async (s, e) =>
+            {
+                if (incomingRequestMode)
+                    await ActOnIncomingRequestAsync(false);
+                else
+                    await ActAsync(false);
+            };
+
             Controls.Add(btnLike);
             Controls.Add(btnPass);
 
             // Testing/demo panels on the right
-            AddLabel("Live ranking of remaining profiles (final | base | learning)", 470, 12);
+            lblRankingTitle = AddLabel("Live ranking of remaining profiles (final | base | learning)", 470, 12);
             txtRanking = AddBox("", 470, 32, 500, 300, true);
             txtRanking.ReadOnly = true;
             txtRanking.Font = new Font("Consolas", 9);   // monospaced so the columns line up
 
-            AddLabel("What the algorithm has learned", 470, 345);
+            lblAffinityTitle = AddLabel("What the algorithm has learned", 470, 345);
             txtAffinity = AddBox("", 470, 365, 500, 300, true);
             txtAffinity.ReadOnly = true;
             txtAffinity.Font = new Font("Consolas", 9);
         }
 
-        private void AddLabel(string text, int x, int y)
+        private Label AddLabel(string text, int x, int y)
         {
-            Controls.Add(new Label { Text = text, Location = new Point(x, y), AutoSize = true });
+            Label label = new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true
+            };
+
+            Controls.Add(label);
+
+            return label;
         }
 
         private TextBox AddBox(string text, int x, int y, int w, int h = 23, bool multiline = false)
@@ -183,7 +259,6 @@ namespace DateConnect
             return t;
         }
 
-        // ---------- Matching logic ----------
         // Deletes the saved likes/passes and starts again with a fresh engine.
         private async Task StartMatchingAsync()
         {
@@ -194,7 +269,19 @@ namespace DateConnect
             try
             {
                 await repo.ClearActionsAsync(dbUserId);
-                engine = new MatchEngine(viewer, candidates, new WeightedMatchingStrategy(), mlModel);
+
+                engine = new MatchEngine(
+                    viewer,
+                    candidates,
+                    new WeightedMatchingStrategy(),
+                    mlModel);
+
+                // Requests and confirmed matches remain excluded even after Reset.
+                DynamicArray<int> excludedUsers =
+                    await repo.LoadExcludedUsersAsync(dbUserId);
+
+                engine.LoadExcludedUsers(excludedUsers);
+
                 ShowNext();
             }
             catch (Exception ex)
@@ -212,38 +299,133 @@ namespace DateConnect
         }
 
         // Saves a Like (liked = true) or Pass (liked = false), then moves to the next suggestion.
+
         private async Task ActAsync(bool liked)
         {
             if (current == null) return;
 
-            // Disable both buttons so a double click cannot save twice.
+            // Remember the selected candidate before starting the operation.
+            int targetUserID = current.Profile.UserId;
+
+            // Disable both buttons to prevent duplicate actions.
             btnLike.Enabled = false;
             btnPass.Enabled = false;
 
             try
             {
-                await repo.SaveActionAsync(dbUserId, current.Profile.UserId, liked);
+                // If the user clicks Like, create a match request first.
+                if (liked)
+                {
+                    bool requestSent = requestManager.SendRequest(
+                        dbUserId,
+                        targetUserID,
+                        out string requestMessage);
+
+                    if (!requestSent)
+                    {
+                        MessageBox.Show(
+                            requestMessage,
+                            "Match Request",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+
+                        btnLike.Enabled = true;
+                        btnPass.Enabled = true;
+                        return;
+                    }
+                }
+
+                // Save the Like or Pass in the matching history.
+                await repo.SaveActionAsync(
+                    dbUserId,
+                    targetUserID,
+                    liked);
+
+                // Update the matching algorithm's learning history.
+                if (liked)
+                    engine.Like(current);
+                else
+                    engine.Pass(current);
+
+                ShowNext();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.ToString(),
-                    "Detailed Save Error",
+                    "Could not complete your action: " + ex.Message,
+                    "Matching Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
 
-                // Let the user try again.
                 btnLike.Enabled = true;
                 btnPass.Enabled = true;
-                return;
             }
+        }
 
-            if (liked)
-                engine.Like(current);
-            else
-                engine.Pass(current);
+        // Accepts or rejects an incoming Like request.
+        private async Task ActOnIncomingRequestAsync(bool accepted)
+        {
+            btnLike.Enabled = false;
+            btnPass.Enabled = false;
 
-            ShowNext();
+            try
+            {
+                bool successful;
+                string message;
+
+                if (accepted)
+                {
+                    successful = requestManager.AcceptRequest(
+                        incomingRequestId,
+                        dbUserId,
+                        out message);
+                }
+                else
+                {
+                    successful = requestManager.RejectRequest(
+                        incomingRequestId,
+                        dbUserId,
+                        out message);
+                }
+
+                if (!successful)
+                {
+                    MessageBox.Show(
+                        message,
+                        "Match Request",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    btnLike.Enabled = true;
+                    btnPass.Enabled = true;
+                    return;
+                }
+
+                // Save the recipient's decision for future ML.NET training.
+                await repo.SaveActionAsync(
+                    dbUserId,
+                    incomingSenderUserId,
+                    accepted);
+
+                MessageBox.Show(
+                    message,
+                    accepted ? "Match Confirmed" : "Request Declined",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not process the incoming request: " + ex.Message,
+                    "Match Request Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                btnLike.Enabled = true;
+                btnPass.Enabled = true;
+            }
         }
 
         // Shows the best remaining profile and refreshes the photos, ranking and learned weights.
@@ -267,14 +449,12 @@ namespace DateConnect
             RefreshRanking();
             RefreshAffinity();
 
-            // Reloads the carousel for the new candidate (back to photo 1).
             _ = LoadPhotosForCurrentAsync();
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            photoRequestId++;   // cancels any photo load still in progress
-            ClearPhotos();
+            photoRequestId++;
             base.OnFormClosed(e);
         }
 
@@ -322,7 +502,6 @@ namespace DateConnect
         }
 
         // Rewrites the ranking box: everyone still eligible, best first.
-        // Columns: final score | base score | learning score | ML like probability.
         private void RefreshRanking()
         {
             DynamicArray<ScoredMatch> ranking = engine.PreviewRanking();
@@ -363,8 +542,7 @@ namespace DateConnect
             txtRanking.Text = s;
         }
 
-        // Rewrites the learned-weights box. A positive weight means the user tends to like
-        // that interest, a negative weight means they tend to pass on it.
+        // Rewrites the learned-weights box. A positive weight means the user tends to like that interest, a negative weight means they tend to pass on it.
         private void RefreshAffinity()
         {
             string nl = Environment.NewLine;
@@ -480,7 +658,6 @@ namespace DateConnect
             }
         }
 
-        // ---------- Photo carousel ----------
         // Disposes the loaded photos and empties the carousel.
         private void ClearPhotos()
         {
@@ -491,27 +668,44 @@ namespace DateConnect
         }
 
         // Loads the favourite photos of the current CANDIDATE (not the logged-in user).
+        // Loads favourite photos for the current matching suggestion.
         private async Task LoadPhotosForCurrentAsync()
         {
-            int requestId = ++photoRequestId;
-            ClearPhotos();
-            ShowPhoto(0);   // shows the placeholder while loading
+            if (current == null)
+            {
+                ClearPhotos();
+                ShowPhoto(0);
+                return;
+            }
 
-            if (current == null) return;
+            await LoadPhotosForUserAsync(current.Profile.UserId);
+        }
+
+        // Loads favourite photos for a specified user.
+        private async Task LoadPhotosForUserAsync(int userId)
+        {
+            int requestId = ++photoRequestId;
+
+            ClearPhotos();
+            ShowPhoto(0);
 
             try
             {
-                List<byte[]> data = await repo.LoadFavouritePhotosAsync(current.Profile.UserId);
+                List<byte[]> data =
+                    await repo.LoadFavouritePhotosAsync(userId);
 
-                // Discard the result if the suggestion changed or the form closed in the meantime.
-                if (requestId != photoRequestId || IsDisposed) return;
+                // Discard the result if another photo request started
+                // or the form closed while the photos were loading.
+                if (requestId != photoRequestId || IsDisposed)
+                    return;
 
                 foreach (byte[] bytes in data)
                 {
-                    // Copy into a Bitmap so the image does not depend on the stream.
                     using (MemoryStream ms = new MemoryStream(bytes))
                     using (Image img = Image.FromStream(ms))
+                    {
                         photos.Add(new Bitmap(img));
+                    }
                 }
 
                 ShowPhoto(0);
@@ -537,7 +731,50 @@ namespace DateConnect
             picPhoto.Image = photos[photoIndex];
             lblPhotoCounter.Text = (photoIndex + 1) + " / " + photos.Count;
             btnPrevPhoto.Enabled = photoIndex > 0;
+
             btnNextPhoto.Enabled = photoIndex < photos.Count - 1;
+        }
+
+        // Opens the matching screen to display an incoming Like request.
+        public MatchingSystemForm(
+            int userId,
+            int requestId,
+            int senderUserId,
+            MatchRepository repository)
+        {
+            if (repository == null)
+                throw new ArgumentNullException("repository");
+
+            dbUserId = userId;
+            incomingRequestId = requestId;
+            incomingSenderUserId = senderUserId;
+            incomingRequestMode = true;
+            repo = repository;
+
+            Text = "Incoming Like Request";
+            Size = new Size(1000, 720);
+            StartPosition = FormStartPosition.CenterScreen;
+
+            BuildUi();
+
+            // These controls are not needed when viewing an incoming request.
+            btnStart.Visible = false;
+            btnTestML.Visible = false;
+
+            lblRankingTitle.Visible = false;
+            txtRanking.Visible = false;
+
+            lblAffinityTitle.Visible = false;
+            txtAffinity.Visible = false;
+
+            // The buttons will be enabled after the sender's profile loads.
+            btnLike.Enabled = false;
+            btnPass.Enabled = false;
+
+            // Change Pass to Dislike for an incoming request.
+            btnPass.Text = "Dislike";
+
+            Load += async (s, e) => await LoadIncomingRequestAsync();
         }
     }
 }
