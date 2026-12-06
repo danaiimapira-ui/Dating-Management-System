@@ -9,5 +9,6 @@ namespace DateConnect.Models
         public int MatchID { get; set; }
         public int Profile1ID { get; set; }
         public int Profile2ID { get; set; }
+        public DateTime? MatchedAt { get; set; }
     }
 }
