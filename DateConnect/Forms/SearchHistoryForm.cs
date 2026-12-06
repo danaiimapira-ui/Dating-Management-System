@@ -25,6 +25,12 @@ namespace DateConnect.Forms
                 Dock = DockStyle.Fill
             };
             historyControl.SearchSelected += HistoryControl_SearchSelected;
+            historyControl.ProfileSelected += HistoryControl_ProfileSelected;
+
+            // Back closes this window, which returns to the main page.
+            // (Later SearchNavigator will show the previous page instead.)
+            historyControl.BackClicked += (sender, e) => Close();
+
             Controls.Add(historyControl);
         }
 
@@ -33,6 +39,18 @@ namespace DateConnect.Forms
         private void HistoryControl_SearchSelected(object? sender, SearchHistory savedSearch)
         {
             SearchUsersControl.ShowInWindow(this, userID, savedSearch);
+
+            if (sender is SearchHistoryControl historyControl)
+            {
+                historyControl.LoadHistory();
+            }
+        }
+
+        // A recently viewed profile was clicked: view it again (this saves a
+        // new view), then refresh the list so it moves to the top
+        private void HistoryControl_ProfileSelected(object? sender, DatingProfile profile)
+        {
+            SearchUsersControl.ViewProfile(this, userID, profile);
 
             if (sender is SearchHistoryControl historyControl)
             {

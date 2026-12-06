@@ -1,6 +1,7 @@
 ﻿using DateConnect.Data;
 using DateConnect.Models;
 using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -8,8 +9,11 @@ namespace DateConnect
 {
     public class SearchHistoryInfo
     {
-        // Saves a user's search
-        public void SaveSearchHistory(
+        public const int AutoClearDays = 30;
+
+        // Saves a user's search, unless the user turned saving off.
+        // Returns true if it was saved.
+        public bool SaveSearchHistory(
             int userID,
             string searchText,
             int? age,
@@ -17,6 +21,11 @@ namespace DateConnect
             string location,
             string interests)
         {
+            if (!GetSettings(userID).SaveHistory)
+            {
+                return false;
+            }
+
             using (DateConnectDbContext context = new DateConnectDbContext())
             {
                 SearchHistory history = new SearchHistory
@@ -41,6 +50,9 @@ namespace DateConnect
                 context.SearchHistories.Add(history);
                 context.SaveChanges();
             }
+
+            ApplyAutoClear(userID);
+            return true;
         }
 
         // Retrieves search history for a specific user
@@ -80,6 +92,68 @@ namespace DateConnect
                 return context.SearchHistories
                     .Where(history => history.UserID == userID)
                     .ExecuteDelete();
+            }
+        }
+
+        // The user's settings. A user who never changed them has no row in
+        // SearchHistorySettings: then the defaults are returned (nothing is saved).
+        public SearchHistorySettings GetSettings(int userID)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                // Find looks a row up by its primary key (UserID); null if none
+                SearchHistorySettings? settings = context.SearchHistorySettings.Find(userID);
+
+                return settings ?? new SearchHistorySettings { UserID = userID };
+            }
+        }
+
+        // Inserts the user's settings row the first time, updates it after that
+        public void SaveSettings(int userID, bool saveHistory, bool autoClearAfter30Days)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                SearchHistorySettings? settings = context.SearchHistorySettings.Find(userID);
+
+                if (settings == null)
+                {
+                    settings = new SearchHistorySettings { UserID = userID };
+                    context.SearchHistorySettings.Add(settings);
+                }
+
+                // Always set both values ourselves. The DbContext deliberately has
+                // no HasDefaultValue(true) for SaveHistory: with one, EF Core treats
+                // false as "not set", leaves it out, and the database stores 1.
+                settings.SaveHistory = saveHistory;
+                settings.AutoClearAfter30Days = autoClearAfter30Days;
+                settings.UpdatedAt = DateTime.Now;
+
+                context.SaveChanges();
+            }
+        }
+
+        // If the user ticked "delete after 30 days", deletes their searches and
+        // viewed profiles older than that. Returns how many rows were deleted.
+        public int ApplyAutoClear(int userID)
+        {
+            if (!GetSettings(userID).AutoClearAfter30Days)
+            {
+                return 0;
+            }
+
+            DateTime cutoff = DateTime.Now.AddDays(-AutoClearDays);
+
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                int deletedSearches = context.SearchHistories
+                    .Where(history => history.UserID == userID && history.SearchDate < cutoff)
+                    .ExecuteDelete();
+
+                int deletedViews = context.ProfileViews
+                    .Where(view => view.ViewerUserID == userID && view.ViewedAt < cutoff)
+                    .ExecuteDelete();
+
+                return deletedSearches + deletedViews;
             }
         }
     }
