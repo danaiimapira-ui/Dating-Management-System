@@ -53,6 +53,7 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.Email);
                 entity.Ignore(datingProfile => datingProfile.RegisteredAt);
                 entity.Ignore(datingProfile => datingProfile.AccountStatus);
+                entity.Ignore(datingProfile => datingProfile.MatchedAt);
             });
 
             modelBuilder.Entity<Match>(entity =>
@@ -63,6 +64,10 @@ namespace DateConnect.Data
 
                 entity.Property(match => match.MatchID)
                       .ValueGeneratedOnAdd();
+
+                entity.Property(match => match.MatchedAt)
+                      .HasDefaultValueSql("SYSUTCDATETIME()")
+                      .IsRequired(false);
 
                 entity.HasIndex(match => new
                 {

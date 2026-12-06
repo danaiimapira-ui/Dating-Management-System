@@ -2,42 +2,58 @@
 using DateConnect.Models;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using System.Linq;
+using System.Collections.Generic;
 
 namespace DateConnect.Forms
 {
     public partial class MutualMatchesForm : Form
     {
         private readonly int currentProfileID;
-        private DataGridView dataGridViewMatches = null!;
+        private List<DatingProfile> allMatches = new List<DatingProfile>();
         private Button buttonRefresh = null!;
-        private RoundedButton roundedMutualButtonGoBack;
-        private Label labelMutualAssistantSubtitle;
-        private Label labelMutualHeading;
-        private Label labelMutualMatch;
-        private Label labelSubtitle;
-        private RoundedPanel roundedMutualPanelSearch;
-        private Label labelSearchIcon;
-        private TextBox textBoxSearch;
-        private RoundedPanel roundedPanelNewMatches;
-        private RoundedPanel roundedPanelConversations;
-        private RoundedPanel roundedPanelTotalMatches;
-        private Label labelMutualUsersIcon;
-        private Label labelMutualMatchesIcon;
-        private Label labelNewMatches;
-        private Label labelTotalMatches;
-        private Label labelConversations;
-        private Label labelTotalNewMutualMatches;
-        private Label labelTotalConversations;
-        private Label labelTotalMutualMatches;
-        private Label labelConversationsIcon;
-        private RoundedPanel roundedPanelMutualHeader;
+        private RoundedButton roundedMutualButtonGoBack = null!;
+        private Label labelMutualAssistantSubtitle = null!;
+        private Label labelMutualHeading = null!;
+        private Label labelMutualMatch = null!;
+        private Label labelSubtitle = null!;
+        private RoundedPanel roundedMutualPanelSearch = null!;
+        private Label labelSearchIcon = null!;
+        private TextBox textBoxSearch = null!;
+        private RoundedPanel roundedPanelNewMatches = null!;
+        private RoundedPanel roundedPanelConversations = null!;
+        private RoundedPanel roundedPanelTotalMatches = null!;
+        private Label labelMutualUsersIcon = null!;
+        private Label labelMutualMatchesIcon = null!;
+        private Label labelNewMatches = null!;
+        private Label labelTotalMatches = null!;
+        private Label labelConversations = null!;
+        private Label labelTotalNewMutualMatches = null!;
+        private Label labelTotalConversations = null!;
+        private Label labelTotalMutualMatches = null!;
+        private Label labelConversationsIcon = null!;
+        private RoundedPanel roundedPanelYourMatches = null!;
+        private DataGridView dataGridViewMatches = null!;
         private readonly MutualMatchManager mutualMatchManager = new MutualMatchManager();
 
         public MutualMatchesForm(int profileID)
         {
             InitializeComponent();
             currentProfileID = profileID;
+
+            dataGridViewMatches.CellPainting += dataGridViewMatches_CellPainting;
+            dataGridViewMatches.CellClick += dataGridViewMatches_CellClick;
+
+            textBoxSearch.TextChanged += textBoxSearch_TextChanged;
+
+            StyleMatchesGrid();
+
+            // Apply circular backgrounds to the statistics icons
+            MakeIconCircular(labelMutualUsersIcon);
+            MakeIconCircular(labelMutualMatchesIcon);
+            MakeIconCircular(labelConversationsIcon);
 
             ResizeStatisticsPanels();
 
@@ -53,10 +69,15 @@ namespace DateConnect.Forms
         // Display the mutual matches in the DataGridView
         private void LoadMatches()
         {
+            List<DatingProfile> matches = mutualMatchManager.GetMatches(currentProfileID);
+
+            // Store all mutual matches for searching
+            allMatches = matches;
+
             dataGridViewMatches.DataSource = null;
             dataGridViewMatches.Columns.Clear();
             dataGridViewMatches.AutoGenerateColumns = true;
-            dataGridViewMatches.DataSource = mutualMatchManager.GetMatches(currentProfileID);
+            dataGridViewMatches.DataSource = matches;
 
             // Columns that should not be shown
             string[] hiddenColumns =
@@ -74,13 +95,86 @@ namespace DateConnect.Forms
                 }
             }
 
-            if (dataGridViewMatches.Columns["ProfilePicture"] is DataGridViewImageColumn imageColumn)
+            if (dataGridViewMatches.Columns["ProfilePicture"]
+                is DataGridViewImageColumn imageColumn)
             {
-                imageColumn.HeaderText = "Profile Picture";
-                imageColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                imageColumn.Width = 220;
-                imageColumn.ImageLayout = DataGridViewImageCellLayout.Zoom;
+                imageColumn.HeaderText = "Profile";
+                imageColumn.DisplayIndex = 0;
+                imageColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.None;
+
+                imageColumn.Width = 120;
+                imageColumn.MinimumWidth = 120;
+
+                imageColumn.HeaderCell.Style.WrapMode =
+                    DataGridViewTriState.False;
+
+                imageColumn.ImageLayout =
+                    DataGridViewImageCellLayout.Zoom;
+
                 imageColumn.DefaultCellStyle.NullValue = null;
+                imageColumn.DefaultCellStyle.Padding =
+                    new Padding(10);
+            }
+
+            if (dataGridViewMatches.Columns["Name"]
+                is DataGridViewColumn nameColumn)
+            {
+                nameColumn.HeaderText = "";
+                nameColumn.DisplayIndex = 1;
+                nameColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.Fill;
+
+                nameColumn.FillWeight = 180;
+
+                nameColumn.DefaultCellStyle.Font =
+                    new Font("Segoe UI", 11F, FontStyle.Bold);
+            }
+
+            if (dataGridViewMatches.Columns["Age"]
+                is DataGridViewColumn ageColumn)
+            {
+                ageColumn.DisplayIndex = 2;
+                ageColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.Fill;
+                ageColumn.FillWeight = 50;
+            }
+
+            if (dataGridViewMatches.Columns["Gender"]
+                is DataGridViewColumn genderColumn)
+            {
+                genderColumn.DisplayIndex = 3;
+                genderColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.Fill;
+                genderColumn.FillWeight = 75;
+            }
+
+            if (dataGridViewMatches.Columns["Location"]
+                is DataGridViewColumn locationColumn)
+            {
+                locationColumn.DisplayIndex = 4;
+                locationColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.Fill;
+                locationColumn.FillWeight = 120;
+            }
+
+            // Configure the matched date column
+            if (dataGridViewMatches.Columns["MatchedAt"]
+                is DataGridViewColumn matchedOnColumn)
+            {
+                matchedOnColumn.HeaderText = "Matched on";
+                matchedOnColumn.DisplayIndex = 5;
+
+                matchedOnColumn.DefaultCellStyle.Format =
+                    "d MMM yyyy";
+
+                matchedOnColumn.DefaultCellStyle.NullValue =
+                    "Unknown";
+
+                matchedOnColumn.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.Fill;
+
+                matchedOnColumn.FillWeight = 100;
             }
 
             foreach (DataGridViewColumn column in dataGridViewMatches.Columns)
@@ -88,6 +182,31 @@ namespace DateConnect.Forms
                 if (column.Visible && column.Name != "ProfilePicture")
                     column.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             }
+
+            // Update the total number of mutual matches
+            labelTotalMutualMatches.Text =
+                matches.Count.ToString();
+
+            // Count mutual matches created within the last seven days
+            labelTotalNewMutualMatches.Text = matches
+                .Count(datingProfile =>
+                    datingProfile.MatchedAt.HasValue &&
+                    datingProfile.MatchedAt.Value >= DateTime.UtcNow.AddDays(-7))
+                .ToString();
+
+            // Update the number of existing conversations
+            labelTotalConversations.Text =
+                mutualMatchManager
+                    .GetConversationCount(currentProfileID, matches)
+                    .ToString();
+
+            // Set the height of each match row
+            foreach (DataGridViewRow row in dataGridViewMatches.Rows)
+            {
+                row.Height = 140;
+            }
+
+            dataGridViewMatches.ClearSelection();
         }
 
         private Panel panelHeader = null!;
@@ -97,7 +216,6 @@ namespace DateConnect.Forms
         {
             DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-            dataGridViewMatches = new DataGridView();
             panelHeader = new Panel();
             labelMutualHeading = new Label();
             buttonRefresh = new Button();
@@ -121,57 +239,16 @@ namespace DateConnect.Forms
             labelTotalMutualMatches = new Label();
             labelTotalMatches = new Label();
             labelMutualUsersIcon = new Label();
-            roundedPanelMutualHeader = new RoundedPanel();
-            ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
+            roundedPanelYourMatches = new RoundedPanel();
+            dataGridViewMatches = new DataGridView();
             panelHeader.SuspendLayout();
             roundedMutualPanelSearch.SuspendLayout();
             roundedPanelNewMatches.SuspendLayout();
             roundedPanelConversations.SuspendLayout();
             roundedPanelTotalMatches.SuspendLayout();
-            roundedPanelMutualHeader.SuspendLayout();
+            roundedPanelYourMatches.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
             SuspendLayout();
-            // 
-            // dataGridViewMatches
-            // 
-            dataGridViewMatches.AllowUserToAddRows = false;
-            dataGridViewMatches.AllowUserToDeleteRows = false;
-            dataGridViewMatches.AllowUserToResizeRows = false;
-            dataGridViewMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            dataGridViewMatches.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridViewMatches.BackgroundColor = Color.White;
-            dataGridViewMatches.BorderStyle = BorderStyle.None;
-            dataGridViewMatches.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            dataGridViewMatches.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle1.BackColor = Color.White;
-            dataGridViewCellStyle1.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            dataGridViewCellStyle1.ForeColor = Color.FromArgb(139, 30, 63);
-            dataGridViewCellStyle1.SelectionBackColor = Color.White;
-            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(139, 30, 63);
-            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
-            dataGridViewMatches.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
-            dataGridViewMatches.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.White;
-            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
-            dataGridViewCellStyle2.ForeColor = Color.FromArgb(33, 33, 33);
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(246, 232, 237);
-            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(139, 30, 63);
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
-            dataGridViewMatches.DefaultCellStyle = dataGridViewCellStyle2;
-            dataGridViewMatches.EnableHeadersVisualStyles = false;
-            dataGridViewMatches.GridColor = Color.FromArgb(235, 235, 235);
-            dataGridViewMatches.Location = new Point(46, 705);
-            dataGridViewMatches.MultiSelect = false;
-            dataGridViewMatches.Name = "dataGridViewMatches";
-            dataGridViewMatches.ReadOnly = true;
-            dataGridViewMatches.RowHeadersVisible = false;
-            dataGridViewMatches.RowHeadersWidth = 102;
-            dataGridViewMatches.RowTemplate.Height = 120;
-            dataGridViewMatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dataGridViewMatches.Size = new Size(1389, 399);
-            dataGridViewMatches.TabIndex = 0;
-            dataGridViewMatches.CellContentClick += dataGridViewMatches_CellContentClick;
             // 
             // panelHeader
             // 
@@ -211,7 +288,7 @@ namespace DateConnect.Forms
             buttonRefresh.FlatStyle = FlatStyle.Flat;
             buttonRefresh.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             buttonRefresh.ForeColor = Color.White;
-            buttonRefresh.Location = new Point(1249, 12);
+            buttonRefresh.Location = new Point(1251, 25);
             buttonRefresh.Name = "buttonRefresh";
             buttonRefresh.Size = new Size(219, 78);
             buttonRefresh.TabIndex = 1;
@@ -251,6 +328,7 @@ namespace DateConnect.Forms
             roundedMutualButtonGoBack.TabIndex = 9;
             roundedMutualButtonGoBack.Text = "Go back";
             roundedMutualButtonGoBack.UseVisualStyleBackColor = false;
+            roundedMutualButtonGoBack.Click += roundedMutualButtonGoBack_Click;
             // 
             // labelHeading
             // 
@@ -272,7 +350,7 @@ namespace DateConnect.Forms
             labelMutualMatch.FlatStyle = FlatStyle.System;
             labelMutualMatch.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelMutualMatch.ForeColor = Color.FromArgb(139, 30, 63);
-            labelMutualMatch.Location = new Point(13, 14);
+            labelMutualMatch.Location = new Point(28, 29);
             labelMutualMatch.Name = "labelMutualMatch";
             labelMutualMatch.Size = new Size(205, 41);
             labelMutualMatch.TabIndex = 5;
@@ -284,7 +362,7 @@ namespace DateConnect.Forms
             labelSubtitle.AutoSize = true;
             labelSubtitle.BackColor = Color.White;
             labelSubtitle.ForeColor = Color.Gray;
-            labelSubtitle.Location = new Point(13, 76);
+            labelSubtitle.Location = new Point(28, 91);
             labelSubtitle.Name = "labelSubtitle";
             labelSubtitle.Size = new Size(430, 41);
             labelSubtitle.TabIndex = 6;
@@ -297,7 +375,7 @@ namespace DateConnect.Forms
             roundedMutualPanelSearch.BackColor = Color.WhiteSmoke;
             roundedMutualPanelSearch.Controls.Add(labelSearchIcon);
             roundedMutualPanelSearch.Controls.Add(textBoxSearch);
-            roundedMutualPanelSearch.Location = new Point(786, 32);
+            roundedMutualPanelSearch.Location = new Point(771, 47);
             roundedMutualPanelSearch.Margin = new Padding(12, 5, 12, 12);
             roundedMutualPanelSearch.Name = "roundedMutualPanelSearch";
             roundedMutualPanelSearch.Size = new Size(571, 76);
@@ -369,7 +447,7 @@ namespace DateConnect.Forms
             labelMutualMatchesIcon.BackColor = Color.FromArgb(250, 228, 234);
             labelMutualMatchesIcon.Font = new Font("Segoe MDL2 Assets", 13F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelMutualMatchesIcon.ForeColor = Color.FromArgb(139, 30, 63);
-            labelMutualMatchesIcon.Location = new Point(333, 162);
+            labelMutualMatchesIcon.Location = new Point(314, 162);
             labelMutualMatchesIcon.Margin = new Padding(6, 0, 6, 0);
             labelMutualMatchesIcon.Name = "labelMutualMatchesIcon";
             labelMutualMatchesIcon.Size = new Size(55, 53);
@@ -478,31 +556,72 @@ namespace DateConnect.Forms
             labelMutualUsersIcon.Text = "";
             labelMutualUsersIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // roundedPanelMutualHeader
+            // roundedPanelYourMatches
             // 
-            roundedPanelMutualHeader.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            roundedPanelMutualHeader.BackColor = Color.White;
-            roundedPanelMutualHeader.Controls.Add(labelMutualMatch);
-            roundedPanelMutualHeader.Controls.Add(labelSubtitle);
-            roundedPanelMutualHeader.Controls.Add(roundedMutualPanelSearch);
-            roundedPanelMutualHeader.Location = new Point(46, 537);
-            roundedPanelMutualHeader.Name = "roundedPanelMutualHeader";
-            roundedPanelMutualHeader.Size = new Size(1389, 144);
-            roundedPanelMutualHeader.TabIndex = 15;
+            roundedPanelYourMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            roundedPanelYourMatches.BackColor = Color.White;
+            roundedPanelYourMatches.Controls.Add(labelMutualMatch);
+            roundedPanelYourMatches.Controls.Add(labelSubtitle);
+            roundedPanelYourMatches.Controls.Add(dataGridViewMatches);
+            roundedPanelYourMatches.Controls.Add(roundedMutualPanelSearch);
+            roundedPanelYourMatches.Location = new Point(46, 537);
+            roundedPanelYourMatches.Name = "roundedPanelYourMatches";
+            roundedPanelYourMatches.Padding = new Padding(15);
+            roundedPanelYourMatches.Size = new Size(1389, 578);
+            roundedPanelYourMatches.TabIndex = 15;
+            // 
+            // dataGridViewMatches
+            // 
+            dataGridViewMatches.AllowUserToAddRows = false;
+            dataGridViewMatches.AllowUserToDeleteRows = false;
+            dataGridViewMatches.AllowUserToResizeRows = false;
+            dataGridViewMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dataGridViewMatches.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridViewMatches.BackgroundColor = Color.White;
+            dataGridViewMatches.BorderStyle = BorderStyle.None;
+            dataGridViewMatches.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dataGridViewMatches.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.White;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(139, 30, 63);
+            dataGridViewCellStyle1.SelectionBackColor = Color.White;
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(139, 30, 63);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewMatches.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(33, 33, 33);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(246, 232, 237);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(139, 30, 63);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewMatches.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewMatches.EnableHeadersVisualStyles = false;
+            dataGridViewMatches.GridColor = Color.FromArgb(238, 238, 238);
+            dataGridViewMatches.Location = new Point(20, 155);
+            dataGridViewMatches.MultiSelect = false;
+            dataGridViewMatches.Name = "dataGridViewMatches";
+            dataGridViewMatches.ReadOnly = true;
+            dataGridViewMatches.RowHeadersVisible = false;
+            dataGridViewMatches.RowHeadersWidth = 102;
+            dataGridViewMatches.RowTemplate.Height = 120;
+            dataGridViewMatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dataGridViewMatches.Size = new Size(1349, 403);
+            dataGridViewMatches.TabIndex = 8;
             // 
             // MutualMatchesForm
             // 
             BackColor = Color.WhiteSmoke;
             ClientSize = new Size(1482, 1161);
-            Controls.Add(roundedPanelMutualHeader);
+            Controls.Add(roundedPanelYourMatches);
             Controls.Add(roundedPanelTotalMatches);
             Controls.Add(roundedPanelConversations);
             Controls.Add(roundedPanelNewMatches);
-            Controls.Add(dataGridViewMatches);
             Controls.Add(panelHeader);
             Name = "MutualMatchesForm";
             Text = "My Mutual Matches";
-            ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).EndInit();
             panelHeader.ResumeLayout(false);
             panelHeader.PerformLayout();
             roundedMutualPanelSearch.ResumeLayout(false);
@@ -513,15 +632,60 @@ namespace DateConnect.Forms
             roundedPanelConversations.PerformLayout();
             roundedPanelTotalMatches.ResumeLayout(false);
             roundedPanelTotalMatches.PerformLayout();
-            roundedPanelMutualHeader.ResumeLayout(false);
-            roundedPanelMutualHeader.PerformLayout();
+            roundedPanelYourMatches.ResumeLayout(false);
+            roundedPanelYourMatches.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).EndInit();
             ResumeLayout(false);
         }
 
         // Reload the matches when the refresh button is clicked
         private void buttonRefresh_Click(object? sender, EventArgs e)
         {
+            textBoxSearch.Clear();
+
             LoadMatches();
+        }
+
+        // Filter mutual matches based on the search text
+        private void textBoxSearch_TextChanged(object? sender, EventArgs e)
+        {
+            string searchText = textBoxSearch.Text.Trim();
+
+            List<DatingProfile> filteredMatches = allMatches
+                .Where(datingProfile =>
+                    datingProfile.Name.Contains(
+                        searchText, StringComparison.OrdinalIgnoreCase) ||
+                    datingProfile.Location.Contains(
+                        searchText, StringComparison.OrdinalIgnoreCase) ||
+                    datingProfile.Gender.Contains(
+                        searchText, StringComparison.OrdinalIgnoreCase) ||
+                    datingProfile.Age.ToString().Contains(searchText))
+                .ToList();
+
+            dataGridViewMatches.DataSource = filteredMatches;
+            dataGridViewMatches.ClearSelection();
+        }
+
+        // Open the selected mutual match's details
+        private void dataGridViewMatches_CellClick(
+            object? sender, DataGridViewCellEventArgs e)
+        {
+            // Ignore clicks on column headers
+            if (e.RowIndex < 0)
+                return;
+
+            // Retrieve the selected mutual match
+            if (dataGridViewMatches.Rows[e.RowIndex].DataBoundItem
+                is DatingProfile selectedProfile)
+            {
+                using MatchDetailsForm detailsForm =
+                    new MatchDetailsForm(selectedProfile, currentProfileID);
+
+                detailsForm.ShowDialog(this);
+
+                // Refresh mutual matches after closing the details form
+                LoadMatches();
+            }
         }
 
         private void buttonViewProfile_Click(object? sender, EventArgs e)
@@ -601,6 +765,181 @@ namespace DateConnect.Forms
         private void labelMutualAssistantSubtitle_Click(object sender, EventArgs e)
         {
 
+        }
+
+        private void dataGridViewMatches_CellPainting(
+            object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            if (dataGridViewMatches.Columns[e.ColumnIndex].Name
+                != "ProfilePicture")
+                return;
+
+            if (e.Graphics == null)
+                return;
+
+            e.PaintBackground(e.CellBounds, true);
+
+            int pictureSize = Math.Min(
+                90,
+                Math.Min(e.CellBounds.Width - 20,
+                        e.CellBounds.Height - 20));
+
+            if (pictureSize <= 0)
+                return;
+
+            int x = e.CellBounds.X +
+                (e.CellBounds.Width - pictureSize) / 2;
+
+            int y = e.CellBounds.Y +
+                (e.CellBounds.Height - pictureSize) / 2;
+
+            Rectangle pictureBounds =
+                new Rectangle(x, y, pictureSize, pictureSize);
+
+            GraphicsState graphicsState = e.Graphics.Save();
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using GraphicsPath path = new GraphicsPath();
+            path.AddEllipse(pictureBounds);
+
+            if (e.Value is Image profilePicture)
+            {
+                e.Graphics.SetClip(path);
+
+                float scale = Math.Max(
+                    (float)pictureSize / profilePicture.Width,
+                    (float)pictureSize / profilePicture.Height);
+
+                float width = profilePicture.Width * scale;
+                float height = profilePicture.Height * scale;
+
+                e.Graphics.DrawImage(
+                    profilePicture,
+                    x + (pictureSize - width) / 2,
+                    y + (pictureSize - height) / 2,
+                    width,
+                    height);
+            }
+            else
+            {
+                using SolidBrush backgroundBrush =
+                    new SolidBrush(ColorTranslator.FromHtml("#F6E8ED"));
+
+                e.Graphics.FillEllipse(backgroundBrush, pictureBounds);
+
+                string name = Convert.ToString(
+                    dataGridViewMatches.Rows[e.RowIndex]
+                    .Cells["Name"].Value) ?? "";
+
+                string initial = string.IsNullOrWhiteSpace(name)
+                    ? "?"
+                    : name.Trim().Substring(0, 1).ToUpper();
+
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    initial,
+                    dataGridViewMatches.Font,
+                    pictureBounds,
+                    ColorTranslator.FromHtml("#8B1E3F"),
+                    TextFormatFlags.HorizontalCenter |
+                    TextFormatFlags.VerticalCenter);
+            }
+
+            e.Graphics.Restore(graphicsState);
+
+            e.Paint(e.CellBounds, DataGridViewPaintParts.Border);
+
+            e.Handled = true;
+        }
+
+        private void StyleMatchesGrid()
+        {
+            dataGridViewMatches.BackgroundColor = Color.White;
+            dataGridViewMatches.BorderStyle = BorderStyle.None;
+
+            dataGridViewMatches.CellBorderStyle =
+                DataGridViewCellBorderStyle.SingleHorizontal;
+
+            dataGridViewMatches.GridColor =
+                ColorTranslator.FromHtml("#EEEEEE");
+
+            dataGridViewMatches.ColumnHeadersBorderStyle =
+                DataGridViewHeaderBorderStyle.None;
+
+            dataGridViewMatches.EnableHeadersVisualStyles = false;
+
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle.BackColor =
+                Color.White;
+
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle.ForeColor =
+                ColorTranslator.FromHtml("#8B1E3F");
+
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 10F, FontStyle.Regular);
+
+            dataGridViewMatches.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            dataGridViewMatches.ColumnHeadersHeight = 65;
+
+            // Add spacing below the column headings
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle.Padding =
+                new Padding(0, 0, 0, 10);
+
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleLeft;
+
+            dataGridViewMatches.DefaultCellStyle.BackColor =
+                Color.White;
+
+            dataGridViewMatches.DefaultCellStyle.ForeColor =
+                Color.FromArgb(40, 40, 40);
+
+            dataGridViewMatches.DefaultCellStyle.SelectionBackColor =
+                ColorTranslator.FromHtml("#F6E8ED");
+
+            dataGridViewMatches.DefaultCellStyle.SelectionForeColor =
+                ColorTranslator.FromHtml("#8B1E3F");
+
+            dataGridViewMatches.DefaultCellStyle.Font =
+                new Font("Segoe UI", 10F);
+
+            dataGridViewMatches.AutoSizeRowsMode =
+                DataGridViewAutoSizeRowsMode.None;
+
+            dataGridViewMatches.RowTemplate.Height = 140;
+
+            dataGridViewMatches.RowHeadersVisible = false;
+            dataGridViewMatches.AllowUserToResizeRows = false;
+
+            dataGridViewMatches.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+
+            dataGridViewMatches.Cursor = Cursors.Hand;
+        }
+
+        private void roundedMutualButtonGoBack_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        // Make the statistics icons circular
+        private void MakeIconCircular(Label iconLabel)
+        {
+            iconLabel.AutoSize = false;
+            iconLabel.Size = new Size(65, 65);
+            iconLabel.TextAlign = ContentAlignment.MiddleCenter;
+
+            using GraphicsPath graphicsPath = new GraphicsPath();
+
+            graphicsPath.AddEllipse(
+                0, 0, iconLabel.Width, iconLabel.Height);
+
+            iconLabel.Region = new Region(graphicsPath);
         }
     }
 }
