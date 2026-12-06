@@ -61,5 +61,23 @@ namespace DateConnect
                     .ToList();
             }
         }
+
+        // Suggestions for the top-bar dropdown: up to max profiles whose name
+        // contains the text, without the user's own profile.
+        // Take(max) becomes SQL "TOP (max)", so only those rows are loaded.
+        public List<DatingProfile> SuggestProfiles(string text, int max, int excludeUserID)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                string name = text.Trim();
+
+                return context.Profiles
+                    .Where(profile => profile.UserID != excludeUserID &&
+                                      profile.Name.Contains(name))
+                    .OrderBy(profile => profile.Name)
+                    .Take(max)
+                    .ToList();
+            }
+        }
     }
 }
