@@ -68,15 +68,17 @@ ADD IsFavourite BIT NOT NULL
 
 IF OBJECT_ID('dbo.Matches', 'U') IS NULL
 CREATE TABLE Matches (
-	MatchID INT IDENTITY(1,1) PRIMARY KEY,
-	Profile1ID INT NOT NULL,
-	Profile2ID INT NOT NULL,
+    MatchID INT IDENTITY(1,1) PRIMARY KEY,
+    Profile1ID INT NOT NULL,
+    Profile2ID INT NOT NULL,
+    MatchedAt DATETIME2 NULL
+    CONSTRAINT DF_Matches_MatchedAt DEFAULT SYSUTCDATETIME(),
 
-	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
-	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+    CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
+    CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
 
-	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
-	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
+    CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
+    CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
 );
 
 IF OBJECT_ID('dbo.Messages', 'U') IS NULL
