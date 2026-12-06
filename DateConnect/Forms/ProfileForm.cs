@@ -6,6 +6,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Linq;
 using DateConnect.Matching;
+using System.Drawing.Imaging;
 using DateConnect.Data;
 using DateConnect.Models;
 
@@ -234,17 +235,26 @@ namespace DateConnect
                 {
                     try
                     {
-                        byte[] photoBytes = File.ReadAllBytes(openFileDialog.FileName);
+                        // Check the size of the selected photo
+                        FileInfo selectedFile = new FileInfo(openFileDialog.FileName);
 
-                        if (photoBytes.Length > 5 * 1024 * 1024)
+                        if (selectedFile.Length > 20 * 1024 * 1024)
                         {
                             MessageBox.Show(
-                                "This photo is too big. Please choose a photo smaller than 5 MB.",
+                                "This photo is too big. Please choose a photo of 20 MB or less.",
                                 "Photo Too Big",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning
                             );
                             return;
+                        }
+
+                        // Resize and compress the selected gallery photo
+                        byte[] photoBytes;
+
+                        using (Image selectedImage = Image.FromFile(openFileDialog.FileName))
+                        {
+                            photoBytes = CompressPicture(selectedImage, 1920);
                         }
 
                         using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -492,6 +502,109 @@ namespace DateConnect
             SetEditing(false);
         }
 
+        // Resizes the picture while maintaining its aspect ratio
+        private Bitmap ResizePicture(Image originalImage, int maximumSize)
+        {
+            double resizeRatio = Math.Min(
+                1.0,
+                Math.Min(
+                    (double)maximumSize / originalImage.Width,
+                    (double)maximumSize / originalImage.Height
+                )
+            );
+
+            int newWidth = Math.Max(1,
+                (int)(originalImage.Width * resizeRatio));
+
+            int newHeight = Math.Max(1,
+                (int)(originalImage.Height * resizeRatio));
+
+            Bitmap resizedImage = new Bitmap(newWidth, newHeight);
+
+            using (Graphics graphics = Graphics.FromImage(resizedImage))
+            {
+                graphics.Clear(Color.White);
+
+                graphics.InterpolationMode =
+                    InterpolationMode.HighQualityBicubic;
+
+                graphics.SmoothingMode =
+                    SmoothingMode.HighQuality;
+
+                graphics.PixelOffsetMode =
+                    PixelOffsetMode.HighQuality;
+
+                graphics.DrawImage(
+                    originalImage,
+                    0,
+                    0,
+                    newWidth,
+                    newHeight
+                );
+            }
+
+            return resizedImage;
+        }
+
+
+        // Crops the profile picture into a square
+        private Bitmap CropProfilePicture(Image originalImage)
+        {
+            int cropSize = Math.Min(
+                originalImage.Width,
+                originalImage.Height
+            );
+
+            int cropX = (originalImage.Width - cropSize) / 2;
+            int cropY = (originalImage.Height - cropSize) / 2;
+
+            Bitmap croppedImage = new Bitmap(512, 512);
+
+            using (Graphics graphics = Graphics.FromImage(croppedImage))
+            {
+                graphics.InterpolationMode =
+                    InterpolationMode.HighQualityBicubic;
+
+                graphics.DrawImage(
+                    originalImage,
+                    new Rectangle(0, 0, 512, 512),
+                    new Rectangle(cropX, cropY, cropSize, cropSize),
+                    GraphicsUnit.Pixel
+                );
+            }
+
+            return croppedImage;
+        }
+
+        // Compresses the picture before saving it to the database
+        private byte[] CompressPicture(Image originalImage, int maximumSize)
+        {
+            using (Bitmap resizedImage = ResizePicture(originalImage, maximumSize))
+            using (MemoryStream stream = new MemoryStream())
+            {
+                ImageCodecInfo jpegEncoder = ImageCodecInfo
+                    .GetImageEncoders()
+                    .First(encoder => encoder.MimeType == "image/jpeg");
+
+                using (EncoderParameters encoderParameters =
+                    new EncoderParameters(1))
+                {
+                    encoderParameters.Param[0] = new EncoderParameter(
+                        System.Drawing.Imaging.Encoder.Quality,
+                        85L
+                    );
+
+                    resizedImage.Save(
+                        stream,
+                        jpegEncoder,
+                        encoderParameters
+                    );
+                }
+
+                return stream.ToArray();
+            }
+        }
+
         // Upload Profile Picture button
         private void buttonUploadProfilePicture_Click(object sender, EventArgs e)
         {
@@ -505,11 +618,28 @@ namespace DateConnect
                 {
                     try
                     {
-                        // Load the selected picture
+                        // Check the size of the selected picture
+                        FileInfo selectedFile = new FileInfo(openFileDialog.FileName);
+
+                        if (selectedFile.Length > 20 * 1024 * 1024)
+                        {
+                            MessageBox.Show(
+                                "This picture is too big. Please choose a picture of 20 MB or less.",
+                                "Picture Too Big",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning
+                            );
+
+                            return;
+                        }
+
+                        // Load and crop the selected profile picture
                         using (Image selectedImage = Image.FromFile(openFileDialog.FileName))
                         {
                             Image? oldImage = pictureBoxProfile.Image;
-                            pictureBoxProfile.Image = new Bitmap(selectedImage);
+
+                            pictureBoxProfile.Image = CropProfilePicture(selectedImage);
+
                             oldImage?.Dispose();
                         }
 
@@ -651,17 +781,12 @@ namespace DateConnect
 
                     byte[]? pictureBytes = null;
 
+                    // Resize and compress the profile picture before saving
                     if (pictureBoxProfile.Image != null)
                     {
-                        using (MemoryStream stream = new MemoryStream())
-                        {
-                            pictureBoxProfile.Image.Save(
-                                stream,
-                                System.Drawing.Imaging.ImageFormat.Png
-                            );
-
-                            pictureBytes = stream.ToArray();
-                        }
+                        pictureBytes = CompressPicture(
+                            pictureBoxProfile.Image, 512
+                        );
                     }
 
                     profile.ProfilePictureData = pictureBytes;
