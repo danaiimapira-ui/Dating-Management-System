@@ -40,6 +40,7 @@ namespace DateConnect.Controls
 
         public const int CardCornerRadius = 14;
         public const int ButtonCornerRadius = 10;
+        public const int PillCornerRadius = 18;   // tab buttons (36 px high = fully round ends)
 
         // Filled burgundy with white text, like Search / View profile in User management
         public static void StylePrimaryButton(RoundedButton button)

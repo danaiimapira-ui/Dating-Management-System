@@ -271,10 +271,29 @@ namespace DateConnect.Controls
         }
 
         // Placeholders: viewing, liking and messaging belong to teammates.
-        // When their features are ready, only these three methods change.
+        // When their features are ready, only ViewProfile and the two Card_
+        // methods below change.
         private void Card_ViewClicked(object? sender, DatingProfile profile)
         {
-            MessageBox.Show("View " + profile.Name + "'s profile - coming soon.", "View profile");
+            ViewProfile(this, userID, profile);
+        }
+
+        // The ONE place a profile is "viewed", used by the result cards and by
+        // Recently viewed on the history page. It saves the view (unless it's
+        // the user's own profile or saving is off), then opens the profile.
+        public static void ViewProfile(IWin32Window owner, int userID, DatingProfile profile)
+        {
+            try
+            {
+                new ProfileViewInfo().RecordView(userID, profile);
+            }
+            catch (Exception ex)
+            {
+                // Not being able to save the view shouldn't stop the user viewing
+                MessageBox.Show(owner, "Could not save this view: " + ex.Message);
+            }
+
+            MessageBox.Show(owner, "View " + profile.Name + "'s profile - coming soon.", "View profile");
         }
 
         private void Card_LikeClicked(object? sender, DatingProfile profile)
