@@ -67,6 +67,33 @@ namespace DateConnect
             }
         }
 
+        // Past searches whose text contains the given text, newest first, for the
+        // top-bar dropdown. The same search re-run several times appears once.
+        public List<SearchHistory> GetMatchingSearches(int userID, string text, int max)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                string part = text.Trim();
+
+                // SQL part: the newest 30 matches are plenty to pick max from
+                List<SearchHistory> matches = context.SearchHistories
+                    .Where(history => history.UserID == userID &&
+                                      history.SearchText != null &&
+                                      history.SearchText.Contains(part))
+                    .OrderByDescending(history => history.SearchDate)
+                    .Take(30)
+                    .ToList();
+
+                // C# part: skip repeats (same text and filters). DistinctBy keeps
+                // the first of each, which is the newest because of the order.
+                return matches
+                    .DistinctBy(history => (history.SearchText!.ToLower(), history.Age,
+                                            history.Gender, history.Location, history.Interests))
+                    .Take(max)
+                    .ToList();
+            }
+        }
+
         // Deletes one saved search. Checking UserID too means a user can only
         // delete their own searches. Returns true if a row was deleted.
         public bool DeleteSearchHistory(int searchHistoryID, int userID)

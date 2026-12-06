@@ -1,6 +1,7 @@
 using DateConnect.Models;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -12,6 +13,7 @@ namespace DateConnect.Controls
     public partial class SearchUsersControl : UserControl
     {
         private readonly int userID;
+        private bool showSearchBar = true;
 
         public SearchUsersControl(int userID)
         {
@@ -29,6 +31,28 @@ namespace DateConnect.Controls
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
             {
                 box.KeyDown += SearchBox_KeyDown;
+            }
+        }
+
+        // false when the main page's top-bar search box (NavSearchBar) is used
+        // instead: the page's own name box is hidden, and Search and Filters
+        // move left into its place. Search stays, to re-run after changing filters.
+        // [DefaultValue(true)] tells the designer what "not changed" means.
+        [Category("Behavior")]
+        [Description("Show the page's own name search box.")]
+        [DefaultValue(true)]
+        public bool ShowSearchBar
+        {
+            get { return showSearchBar; }
+            set
+            {
+                showSearchBar = value;
+                roundedPanelSearchBox.Visible = value;
+
+                buttonSearch.Left = value
+                    ? roundedPanelSearchBox.Right + 12
+                    : roundedPanelSearchBox.Left;
+                buttonFilters.Left = buttonSearch.Right + 10;
             }
         }
 
