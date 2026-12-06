@@ -24,8 +24,28 @@ namespace DateConnect
             panelTabs = new Panel();
             labelTabGroups = new Label();
             labelTabChurn = new Label();
+            labelTabTrends = new Label();
             panelTabUnderline = new Panel();
             panelTabsLine = new Panel();
+            panelTrendsArea = new Panel();
+            tableLayoutPanelTrends = new TableLayoutPanel();
+            roundedPanelRegistrationsCard = new RoundedPanel();
+            flowLayoutPanelRegistrationRange = new FlowLayoutPanel();
+            buttonRangeWeek = new RoundedButton();
+            buttonRangeMonth = new RoundedButton();
+            buttonRangeThreeMonths = new RoundedButton();
+            buttonRangeAllTime = new RoundedButton();
+            panelRegistrationsChart = new Panel();
+            roundedPanelStatusCard = new RoundedPanel();
+            panelStatusChart = new Panel();
+            roundedPanelHeatmapCard = new RoundedPanel();
+            panelHeatmapChart = new Panel();
+            roundedPanelMatchTrendCard = new RoundedPanel();
+            panelMatchTrendChart = new Panel();
+            roundedPanelSwipeTrendCard = new RoundedPanel();
+            panelSwipeTrendChart = new Panel();
+            roundedPanelInterestsCard = new RoundedPanel();
+            panelInterestsChart = new Panel();
             panelChurnArea = new Panel();
             roundedPanelChurnCard = new RoundedPanel();
             flowLayoutPanelChurnEvaluation = new FlowLayoutPanel();
@@ -89,6 +109,15 @@ namespace DateConnect
             toolTipCharts = new ToolTip(components);
             panelMain.SuspendLayout();
             panelTabs.SuspendLayout();
+            panelTrendsArea.SuspendLayout();
+            tableLayoutPanelTrends.SuspendLayout();
+            roundedPanelRegistrationsCard.SuspendLayout();
+            roundedPanelStatusCard.SuspendLayout();
+            roundedPanelHeatmapCard.SuspendLayout();
+            roundedPanelMatchTrendCard.SuspendLayout();
+            roundedPanelSwipeTrendCard.SuspendLayout();
+            roundedPanelInterestsCard.SuspendLayout();
+            flowLayoutPanelRegistrationRange.SuspendLayout();
             panelChurnArea.SuspendLayout();
             roundedPanelChurnCard.SuspendLayout();
             flowLayoutPanelChurnEvaluation.SuspendLayout();
@@ -112,6 +141,7 @@ namespace DateConnect
             // 
             panelMain.AutoScroll = true;
             panelMain.BackColor = Color.FromArgb(255, 248, 245);
+            panelMain.Controls.Add(panelTrendsArea);
             panelMain.Controls.Add(panelChurnArea);
             panelMain.Controls.Add(panelMembersArea);
             panelMain.Controls.Add(panelGroupsArea);
@@ -129,6 +159,7 @@ namespace DateConnect
             panelTabs.BackColor = Color.FromArgb(255, 248, 245);
             panelTabs.Controls.Add(labelTabGroups);
             panelTabs.Controls.Add(labelTabChurn);
+            panelTabs.Controls.Add(labelTabTrends);
             panelTabs.Controls.Add(panelTabUnderline);
             panelTabs.Controls.Add(panelTabsLine);
             panelTabs.Dock = DockStyle.Top;
@@ -179,6 +210,281 @@ namespace DateConnect
             panelTabsLine.Name = "panelTabsLine";
             panelTabsLine.Size = new Size(1048, 1);
             panelTabsLine.TabIndex = 3;
+            // 
+            // labelTabTrends
+            // 
+            labelTabTrends.Cursor = Cursors.Hand;
+            labelTabTrends.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelTabTrends.ForeColor = Color.FromArgb(130, 100, 112);
+            labelTabTrends.Location = new Point(332, 8);
+            labelTabTrends.Name = "labelTabTrends";
+            labelTabTrends.Size = new Size(110, 36);
+            labelTabTrends.TabIndex = 4;
+            labelTabTrends.Text = "Trends";
+            labelTabTrends.TextAlign = ContentAlignment.MiddleCenter;
+            labelTabTrends.Click += LabelTabTrends_Click;
+            // 
+            // panelTrendsArea
+            // 
+            panelTrendsArea.BackColor = Color.FromArgb(255, 248, 245);
+            panelTrendsArea.Controls.Add(tableLayoutPanelTrends);
+            panelTrendsArea.Dock = DockStyle.Top;
+            panelTrendsArea.Name = "panelTrendsArea";
+            panelTrendsArea.Size = new Size(1048, 1360);
+            panelTrendsArea.TabIndex = 5;
+            panelTrendsArea.Visible = false;
+            // 
+            // tableLayoutPanelTrends
+            // 
+            tableLayoutPanelTrends.BackColor = Color.FromArgb(255, 248, 245);
+            tableLayoutPanelTrends.ColumnCount = 2;
+            tableLayoutPanelTrends.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutPanelTrends.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutPanelTrends.Controls.Add(roundedPanelRegistrationsCard, 0, 0);
+            tableLayoutPanelTrends.Controls.Add(roundedPanelStatusCard, 0, 1);
+            tableLayoutPanelTrends.Controls.Add(roundedPanelHeatmapCard, 1, 1);
+            tableLayoutPanelTrends.Controls.Add(roundedPanelMatchTrendCard, 0, 2);
+            tableLayoutPanelTrends.Controls.Add(roundedPanelSwipeTrendCard, 1, 2);
+            tableLayoutPanelTrends.Controls.Add(roundedPanelInterestsCard, 0, 3);
+            tableLayoutPanelTrends.Dock = DockStyle.Fill;
+            tableLayoutPanelTrends.Name = "tableLayoutPanelTrends";
+            tableLayoutPanelTrends.RowCount = 4;
+            tableLayoutPanelTrends.RowStyles.Add(new RowStyle(SizeType.Percent, 22F));
+            tableLayoutPanelTrends.RowStyles.Add(new RowStyle(SizeType.Percent, 24F));
+            tableLayoutPanelTrends.RowStyles.Add(new RowStyle(SizeType.Percent, 24F));
+            tableLayoutPanelTrends.RowStyles.Add(new RowStyle(SizeType.Percent, 30F));
+            tableLayoutPanelTrends.SetColumnSpan(roundedPanelRegistrationsCard, 2);
+            tableLayoutPanelTrends.SetColumnSpan(roundedPanelInterestsCard, 2);
+            tableLayoutPanelTrends.Size = new Size(1048, 1360);
+            tableLayoutPanelTrends.TabIndex = 0;
+            // 
+            // roundedPanelRegistrationsCard
+            // 
+            roundedPanelRegistrationsCard.BackColor = Color.White;
+            roundedPanelRegistrationsCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelRegistrationsCard.Controls.Add(flowLayoutPanelRegistrationRange);
+            roundedPanelRegistrationsCard.Controls.Add(panelRegistrationsChart);
+            roundedPanelRegistrationsCard.CornerRadius = 14;
+            roundedPanelRegistrationsCard.Dock = DockStyle.Fill;
+            roundedPanelRegistrationsCard.Margin = new Padding(6);
+            roundedPanelRegistrationsCard.Name = "roundedPanelRegistrationsCard";
+            roundedPanelRegistrationsCard.Padding = new Padding(14);
+            roundedPanelRegistrationsCard.TabIndex = 0;
+            // 
+            // flowLayoutPanelRegistrationRange
+            // 
+            flowLayoutPanelRegistrationRange.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            flowLayoutPanelRegistrationRange.AutoSize = true;
+            flowLayoutPanelRegistrationRange.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flowLayoutPanelRegistrationRange.BackColor = Color.White;
+            flowLayoutPanelRegistrationRange.Controls.Add(buttonRangeWeek);
+            flowLayoutPanelRegistrationRange.Controls.Add(buttonRangeMonth);
+            flowLayoutPanelRegistrationRange.Controls.Add(buttonRangeThreeMonths);
+            flowLayoutPanelRegistrationRange.Controls.Add(buttonRangeAllTime);
+            flowLayoutPanelRegistrationRange.Location = new Point(630, 14);
+            flowLayoutPanelRegistrationRange.Name = "flowLayoutPanelRegistrationRange";
+            flowLayoutPanelRegistrationRange.Size = new Size(392, 32);
+            flowLayoutPanelRegistrationRange.TabIndex = 0;
+            flowLayoutPanelRegistrationRange.WrapContents = false;
+            // 
+            // buttonRangeWeek
+            // 
+            buttonRangeWeek.BackColor = Color.White;
+            buttonRangeWeek.BorderColor = Color.FromArgb(223, 197, 204);
+            buttonRangeWeek.CornerRadius = 8;
+            buttonRangeWeek.FlatStyle = FlatStyle.Flat;
+            buttonRangeWeek.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRangeWeek.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonRangeWeek.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonRangeWeek.IconText = "";
+            buttonRangeWeek.Margin = new Padding(6, 0, 0, 0);
+            buttonRangeWeek.Name = "buttonRangeWeek";
+            buttonRangeWeek.Size = new Size(92, 32);
+            buttonRangeWeek.TabIndex = 0;
+            buttonRangeWeek.Text = "7 days";
+            buttonRangeWeek.UseVisualStyleBackColor = false;
+            buttonRangeWeek.Click += RegistrationRangeButton_Click;
+            // 
+            // buttonRangeMonth
+            // 
+            buttonRangeMonth.BackColor = Color.White;
+            buttonRangeMonth.BorderColor = Color.FromArgb(223, 197, 204);
+            buttonRangeMonth.CornerRadius = 8;
+            buttonRangeMonth.FlatStyle = FlatStyle.Flat;
+            buttonRangeMonth.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRangeMonth.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonRangeMonth.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonRangeMonth.IconText = "";
+            buttonRangeMonth.Margin = new Padding(6, 0, 0, 0);
+            buttonRangeMonth.Name = "buttonRangeMonth";
+            buttonRangeMonth.Size = new Size(92, 32);
+            buttonRangeMonth.TabIndex = 1;
+            buttonRangeMonth.Text = "30 days";
+            buttonRangeMonth.UseVisualStyleBackColor = false;
+            buttonRangeMonth.Click += RegistrationRangeButton_Click;
+            // 
+            // buttonRangeThreeMonths
+            // 
+            buttonRangeThreeMonths.BackColor = Color.White;
+            buttonRangeThreeMonths.BorderColor = Color.FromArgb(223, 197, 204);
+            buttonRangeThreeMonths.CornerRadius = 8;
+            buttonRangeThreeMonths.FlatStyle = FlatStyle.Flat;
+            buttonRangeThreeMonths.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRangeThreeMonths.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonRangeThreeMonths.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonRangeThreeMonths.IconText = "";
+            buttonRangeThreeMonths.Margin = new Padding(6, 0, 0, 0);
+            buttonRangeThreeMonths.Name = "buttonRangeThreeMonths";
+            buttonRangeThreeMonths.Size = new Size(92, 32);
+            buttonRangeThreeMonths.TabIndex = 2;
+            buttonRangeThreeMonths.Text = "3 months";
+            buttonRangeThreeMonths.UseVisualStyleBackColor = false;
+            buttonRangeThreeMonths.Click += RegistrationRangeButton_Click;
+            // 
+            // buttonRangeAllTime
+            // 
+            buttonRangeAllTime.BackColor = Color.White;
+            buttonRangeAllTime.BorderColor = Color.FromArgb(223, 197, 204);
+            buttonRangeAllTime.CornerRadius = 8;
+            buttonRangeAllTime.FlatStyle = FlatStyle.Flat;
+            buttonRangeAllTime.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonRangeAllTime.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonRangeAllTime.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonRangeAllTime.IconText = "";
+            buttonRangeAllTime.Margin = new Padding(6, 0, 0, 0);
+            buttonRangeAllTime.Name = "buttonRangeAllTime";
+            buttonRangeAllTime.Size = new Size(92, 32);
+            buttonRangeAllTime.TabIndex = 3;
+            buttonRangeAllTime.Text = "All time";
+            buttonRangeAllTime.UseVisualStyleBackColor = false;
+            buttonRangeAllTime.Click += RegistrationRangeButton_Click;
+            // 
+            // panelRegistrationsChart
+            // 
+            panelRegistrationsChart.BackColor = Color.White;
+            panelRegistrationsChart.Dock = DockStyle.Fill;
+            panelRegistrationsChart.Name = "panelRegistrationsChart";
+            panelRegistrationsChart.TabIndex = 1;
+            panelRegistrationsChart.Paint += PanelRegistrationsChart_Paint;
+            panelRegistrationsChart.MouseMove += TrendChart_MouseMove;
+            panelRegistrationsChart.MouseLeave += ChartPanel_MouseLeave;
+            panelRegistrationsChart.Resize += ChartPanel_Resize;
+            // 
+            // roundedPanelStatusCard
+            // 
+            roundedPanelStatusCard.BackColor = Color.White;
+            roundedPanelStatusCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelStatusCard.Controls.Add(panelStatusChart);
+            roundedPanelStatusCard.CornerRadius = 14;
+            roundedPanelStatusCard.Dock = DockStyle.Fill;
+            roundedPanelStatusCard.Margin = new Padding(6);
+            roundedPanelStatusCard.Name = "roundedPanelStatusCard";
+            roundedPanelStatusCard.Padding = new Padding(14);
+            roundedPanelStatusCard.TabIndex = 1;
+            // 
+            // panelStatusChart
+            // 
+            panelStatusChart.BackColor = Color.White;
+            panelStatusChart.Dock = DockStyle.Fill;
+            panelStatusChart.Name = "panelStatusChart";
+            panelStatusChart.TabIndex = 0;
+            panelStatusChart.Paint += PanelStatusChart_Paint;
+            panelStatusChart.MouseMove += PanelStatusChart_MouseMove;
+            panelStatusChart.MouseLeave += ChartPanel_MouseLeave;
+            panelStatusChart.Resize += ChartPanel_Resize;
+            panelStatusChart.MouseClick += PanelStatusChart_MouseClick;
+            // 
+            // roundedPanelHeatmapCard
+            // 
+            roundedPanelHeatmapCard.BackColor = Color.White;
+            roundedPanelHeatmapCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelHeatmapCard.Controls.Add(panelHeatmapChart);
+            roundedPanelHeatmapCard.CornerRadius = 14;
+            roundedPanelHeatmapCard.Dock = DockStyle.Fill;
+            roundedPanelHeatmapCard.Margin = new Padding(6);
+            roundedPanelHeatmapCard.Name = "roundedPanelHeatmapCard";
+            roundedPanelHeatmapCard.Padding = new Padding(14);
+            roundedPanelHeatmapCard.TabIndex = 2;
+            // 
+            // panelHeatmapChart
+            // 
+            panelHeatmapChart.BackColor = Color.White;
+            panelHeatmapChart.Dock = DockStyle.Fill;
+            panelHeatmapChart.Name = "panelHeatmapChart";
+            panelHeatmapChart.TabIndex = 0;
+            panelHeatmapChart.Paint += PanelHeatmapChart_Paint;
+            panelHeatmapChart.MouseMove += TrendChart_MouseMove;
+            panelHeatmapChart.MouseLeave += ChartPanel_MouseLeave;
+            panelHeatmapChart.Resize += ChartPanel_Resize;
+            // 
+            // roundedPanelMatchTrendCard
+            // 
+            roundedPanelMatchTrendCard.BackColor = Color.White;
+            roundedPanelMatchTrendCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelMatchTrendCard.Controls.Add(panelMatchTrendChart);
+            roundedPanelMatchTrendCard.CornerRadius = 14;
+            roundedPanelMatchTrendCard.Dock = DockStyle.Fill;
+            roundedPanelMatchTrendCard.Margin = new Padding(6);
+            roundedPanelMatchTrendCard.Name = "roundedPanelMatchTrendCard";
+            roundedPanelMatchTrendCard.Padding = new Padding(14);
+            roundedPanelMatchTrendCard.TabIndex = 3;
+            // 
+            // panelMatchTrendChart
+            // 
+            panelMatchTrendChart.BackColor = Color.White;
+            panelMatchTrendChart.Dock = DockStyle.Fill;
+            panelMatchTrendChart.Name = "panelMatchTrendChart";
+            panelMatchTrendChart.TabIndex = 0;
+            panelMatchTrendChart.Paint += PanelMatchTrendChart_Paint;
+            panelMatchTrendChart.MouseMove += TrendChart_MouseMove;
+            panelMatchTrendChart.MouseLeave += ChartPanel_MouseLeave;
+            panelMatchTrendChart.Resize += ChartPanel_Resize;
+            // 
+            // roundedPanelSwipeTrendCard
+            // 
+            roundedPanelSwipeTrendCard.BackColor = Color.White;
+            roundedPanelSwipeTrendCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelSwipeTrendCard.Controls.Add(panelSwipeTrendChart);
+            roundedPanelSwipeTrendCard.CornerRadius = 14;
+            roundedPanelSwipeTrendCard.Dock = DockStyle.Fill;
+            roundedPanelSwipeTrendCard.Margin = new Padding(6);
+            roundedPanelSwipeTrendCard.Name = "roundedPanelSwipeTrendCard";
+            roundedPanelSwipeTrendCard.Padding = new Padding(14);
+            roundedPanelSwipeTrendCard.TabIndex = 4;
+            // 
+            // panelSwipeTrendChart
+            // 
+            panelSwipeTrendChart.BackColor = Color.White;
+            panelSwipeTrendChart.Dock = DockStyle.Fill;
+            panelSwipeTrendChart.Name = "panelSwipeTrendChart";
+            panelSwipeTrendChart.TabIndex = 0;
+            panelSwipeTrendChart.Paint += PanelSwipeTrendChart_Paint;
+            panelSwipeTrendChart.MouseMove += TrendChart_MouseMove;
+            panelSwipeTrendChart.MouseLeave += ChartPanel_MouseLeave;
+            panelSwipeTrendChart.Resize += ChartPanel_Resize;
+            // 
+            // roundedPanelInterestsCard
+            // 
+            roundedPanelInterestsCard.BackColor = Color.White;
+            roundedPanelInterestsCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelInterestsCard.Controls.Add(panelInterestsChart);
+            roundedPanelInterestsCard.CornerRadius = 14;
+            roundedPanelInterestsCard.Dock = DockStyle.Fill;
+            roundedPanelInterestsCard.Margin = new Padding(6);
+            roundedPanelInterestsCard.Name = "roundedPanelInterestsCard";
+            roundedPanelInterestsCard.Padding = new Padding(14);
+            roundedPanelInterestsCard.TabIndex = 5;
+            // 
+            // panelInterestsChart
+            // 
+            panelInterestsChart.BackColor = Color.White;
+            panelInterestsChart.Dock = DockStyle.Fill;
+            panelInterestsChart.Name = "panelInterestsChart";
+            panelInterestsChart.TabIndex = 0;
+            panelInterestsChart.Paint += PanelInterestsChart_Paint;
+            panelInterestsChart.MouseMove += TrendChart_MouseMove;
+            panelInterestsChart.MouseLeave += ChartPanel_MouseLeave;
+            panelInterestsChart.Resize += ChartPanel_Resize;
             // 
             // panelChurnArea
             // 
@@ -912,6 +1218,16 @@ namespace DateConnect
             Text = "Insights - DateConnect";
             panelMain.ResumeLayout(false);
             panelTabs.ResumeLayout(false);
+            panelTrendsArea.ResumeLayout(false);
+            tableLayoutPanelTrends.ResumeLayout(false);
+            roundedPanelRegistrationsCard.ResumeLayout(false);
+            roundedPanelRegistrationsCard.PerformLayout();
+            flowLayoutPanelRegistrationRange.ResumeLayout(false);
+            roundedPanelStatusCard.ResumeLayout(false);
+            roundedPanelHeatmapCard.ResumeLayout(false);
+            roundedPanelMatchTrendCard.ResumeLayout(false);
+            roundedPanelSwipeTrendCard.ResumeLayout(false);
+            roundedPanelInterestsCard.ResumeLayout(false);
             panelChurnArea.ResumeLayout(false);
             roundedPanelChurnCard.ResumeLayout(false);
             flowLayoutPanelChurnEvaluation.ResumeLayout(false);
@@ -1001,5 +1317,25 @@ namespace DateConnect
         private Label labelAccuracy;
         private Label labelAreaUnderCurve;
         private Label labelF1Score;
+        private Label labelTabTrends;
+        private Panel panelTrendsArea;
+        private TableLayoutPanel tableLayoutPanelTrends;
+        private RoundedPanel roundedPanelRegistrationsCard;
+        private FlowLayoutPanel flowLayoutPanelRegistrationRange;
+        private RoundedButton buttonRangeWeek;
+        private RoundedButton buttonRangeMonth;
+        private RoundedButton buttonRangeThreeMonths;
+        private RoundedButton buttonRangeAllTime;
+        private Panel panelRegistrationsChart;
+        private RoundedPanel roundedPanelStatusCard;
+        private Panel panelStatusChart;
+        private RoundedPanel roundedPanelHeatmapCard;
+        private Panel panelHeatmapChart;
+        private RoundedPanel roundedPanelMatchTrendCard;
+        private Panel panelMatchTrendChart;
+        private RoundedPanel roundedPanelSwipeTrendCard;
+        private Panel panelSwipeTrendChart;
+        private RoundedPanel roundedPanelInterestsCard;
+        private Panel panelInterestsChart;
     }
 }
