@@ -92,9 +92,10 @@ namespace DateConnect.Matching
                         StringComparison.OrdinalIgnoreCase);
 
                 // Loads the user's preferred genders.
+                // Loads the user's preferred genders.
                 List<ProfileGenderPreference> preferredGenders =
                     await databaseContext.ProfileGenderPreferences
-                        .Where(preference => preference.ProfileID == profile.ProfileID)
+                        .Where(preference => preference.UserID == profile.UserID)
                         .ToListAsync();
 
                 // Creates the matching profile.
@@ -145,7 +146,7 @@ namespace DateConnect.Matching
                     // Gets all gender preferences belonging to this profile.
                     List<ProfileGenderPreference> preferredGenders =
                         allPreferences
-                            .Where(preference => preference.ProfileID == profile.ProfileID)
+                            .Where(preference => preference.UserID == profile.UserID)
                             .ToList();
 
                     // Adds the profile with its gender preferences.

@@ -97,7 +97,7 @@ namespace DateConnect
                     }
 
                     List<string> savedPreferences = databaseContext.ProfileGenderPreferences
-                        .Where(preference => preference.ProfileID == profile.ProfileID)
+                        .Where(preference => preference.UserID == profile.UserID)
                         .Select(preference => preference.PreferredGender)
                         .ToList();
 
@@ -717,9 +717,10 @@ namespace DateConnect
                         .ToList();
 
                     // Remove the old preferences for this profile
+                    // Remove the old preferences for this profile
                     List<ProfileGenderPreference> oldPreferences =
                         databaseContext.ProfileGenderPreferences
-                            .Where(preference => preference.ProfileID == profile.ProfileID)
+                            .Where(preference => preference.UserID == profile.UserID)
                             .ToList();
 
                     databaseContext.ProfileGenderPreferences.RemoveRange(oldPreferences);
@@ -729,7 +730,7 @@ namespace DateConnect
                     {
                         ProfileGenderPreference newPreference = new ProfileGenderPreference
                         {
-                            ProfileID = profile.ProfileID,
+                            UserID = profile.UserID,
                             PreferredGender = preferredGender
                         };
 

@@ -6,7 +6,7 @@ namespace DateConnect.Models
     {
         public int PreferenceID { get; set; }
 
-        public int ProfileID { get; set; }
+        public int UserID { get; set; }
 
         public string PreferredGender { get; set; } = string.Empty;
     }
