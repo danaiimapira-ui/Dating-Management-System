@@ -97,7 +97,8 @@ namespace DateConnect.Controls
                 SearchUsersControl page = new SearchUsersControl(userID) { Dock = DockStyle.Fill };
 
                 window.Text = "Search Users";
-                window.Size = new Size(950, 650);
+                window.Size = SearchTheme.ScaleWindow(950, 650);
+                window.MinimumSize = SearchTheme.ScaleWindow(750, 450);   // can't be squeezed until text overlaps
                 window.StartPosition = FormStartPosition.CenterParent;
                 window.Controls.Add(page);
 

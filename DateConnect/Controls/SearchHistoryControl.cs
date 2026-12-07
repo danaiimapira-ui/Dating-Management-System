@@ -99,7 +99,7 @@ namespace DateConnect.Controls
                 SearchTheme.StyleSecondaryButton(tab);
             }
 
-            tab.CornerRadius = SearchTheme.PillCornerRadius;
+            tab.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
         }
 
         private void buttonTabAll_Click(object? sender, EventArgs e) => SelectTab(HistoryTab.All);
@@ -129,7 +129,7 @@ namespace DateConnect.Controls
             {
                 if (currentTab != HistoryTab.Viewed)
                 {
-                    searches = historyInfo.GetSearchHistory(userID);   // newest first
+                    searches = historyInfo.GetDistinctSearches(userID);   // newest first
                 }
 
                 if (currentTab != HistoryTab.Searches)
@@ -321,12 +321,10 @@ namespace DateConnect.Controls
             return new Label
             {
                 Text = text,
-                AutoSize = false,
-                Height = 40,
-                TextAlign = ContentAlignment.BottomLeft,
+                AutoSize = true,   // always as big as its text
                 Font = new Font("Segoe UI", 13.2F, FontStyle.Bold),
                 ForeColor = SearchTheme.Burgundy,
-                Margin = new Padding(0, 10, 0, 2)
+                Margin = new Padding(0, SearchTheme.Scale(16), 0, SearchTheme.Scale(6))
             };
         }
 
@@ -336,17 +334,15 @@ namespace DateConnect.Controls
             return new Label
             {
                 Text = text,
-                AutoSize = false,
-                Height = 34,
-                TextAlign = ContentAlignment.BottomLeft,
+                AutoSize = true,
                 Font = new Font("Segoe UI", 11F, FontStyle.Bold),
                 ForeColor = SearchTheme.Text,
-                Margin = new Padding(0, 8, 0, 6)
+                Margin = new Padding(0, SearchTheme.Scale(12), 0, SearchTheme.Scale(6))
             };
         }
 
         // A top-down FlowLayoutPanel doesn't stretch its children, so make
-        // every row and heading as wide as the list whenever it resizes
+        // every row as wide as the list whenever it resizes
         private void FitRowsToWidth()
         {
             // Always leave room for the vertical scrollbar. Width (not ClientSize)
@@ -357,9 +353,9 @@ namespace DateConnect.Controls
 
             foreach (Control child in flpHistory.Controls)
             {
-                if (child is UserControl || (child is Label && !child.AutoSize))
+                if (child is UserControl)
                 {
-                    child.Width = Math.Max(300, width);
+                    child.Width = Math.Max(SearchTheme.Scale(300), width);
                 }
             }
         }
@@ -381,7 +377,7 @@ namespace DateConnect.Controls
         private void SearchRow_DeleteClicked(object? sender, SearchHistory search)
         {
             BeginInvoke(new Action(() => RunAndReload(
-                () => historyInfo.DeleteSearchHistory(search.SearchHistoryID, userID),
+                () => historyInfo.DeleteSearchAndRepeats(search, userID),
                 "Could not delete this search: ")));
         }
 
