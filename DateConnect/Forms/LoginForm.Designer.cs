@@ -34,6 +34,7 @@
             labelPhotoTitle = new Label();
             panelLoginArea = new Panel();
             panelLoginContent = new Panel();
+            linkLabel2 = new LinkLabel();
             pictureBox1 = new PictureBox();
             buttonRegister = new RoundedButton();
             labelRegisterPrompt = new Label();
@@ -74,7 +75,7 @@
             tableLayoutMain.Name = "tableLayoutMain";
             tableLayoutMain.RowCount = 1;
             tableLayoutMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutMain.Size = new Size(1094, 813);
+            tableLayoutMain.Size = new Size(1094, 709);
             tableLayoutMain.TabIndex = 1;
             // 
             // roundedPanelPhoto
@@ -88,7 +89,7 @@
             roundedPanelPhoto.Margin = new Padding(0, 0, 12, 0);
             roundedPanelPhoto.Name = "roundedPanelPhoto";
             roundedPanelPhoto.ShadeBottom = true;
-            roundedPanelPhoto.Size = new Size(535, 813);
+            roundedPanelPhoto.Size = new Size(535, 709);
             roundedPanelPhoto.TabIndex = 0;
             // 
             // labelPhotoQuote
@@ -97,7 +98,7 @@
             labelPhotoQuote.BackColor = Color.Transparent;
             labelPhotoQuote.Font = new Font("Georgia", 20F, FontStyle.Italic, GraphicsUnit.Point, 0);
             labelPhotoQuote.ForeColor = Color.White;
-            labelPhotoQuote.Location = new Point(10, 690);
+            labelPhotoQuote.Location = new Point(10, 586);
             labelPhotoQuote.Name = "labelPhotoQuote";
             labelPhotoQuote.Size = new Size(515, 90);
             labelPhotoQuote.TabIndex = 1;
@@ -110,7 +111,7 @@
             labelPhotoTitle.BackColor = Color.Transparent;
             labelPhotoTitle.Font = new Font("Georgia", 34F, FontStyle.Italic, GraphicsUnit.Point, 0);
             labelPhotoTitle.ForeColor = Color.White;
-            labelPhotoTitle.Location = new Point(10, 615);
+            labelPhotoTitle.Location = new Point(10, 511);
             labelPhotoTitle.Name = "labelPhotoTitle";
             labelPhotoTitle.Size = new Size(515, 70);
             labelPhotoTitle.TabIndex = 0;
@@ -124,12 +125,13 @@
             panelLoginArea.Location = new Point(559, 0);
             panelLoginArea.Margin = new Padding(12, 0, 0, 0);
             panelLoginArea.Name = "panelLoginArea";
-            panelLoginArea.Size = new Size(535, 813);
+            panelLoginArea.Size = new Size(535, 709);
             panelLoginArea.TabIndex = 1;
             // 
             // panelLoginContent
             // 
             panelLoginContent.Anchor = AnchorStyles.None;
+            panelLoginContent.Controls.Add(linkLabel2);
             panelLoginContent.Controls.Add(pictureBox1);
             panelLoginContent.Controls.Add(buttonRegister);
             panelLoginContent.Controls.Add(labelRegisterPrompt);
@@ -144,10 +146,25 @@
             panelLoginContent.Controls.Add(labelUsername);
             panelLoginContent.Controls.Add(labelSubtitle);
             panelLoginContent.Controls.Add(labelWelcome);
-            panelLoginContent.Location = new Point(57, 101);
+            panelLoginContent.Location = new Point(57, 49);
             panelLoginContent.Name = "panelLoginContent";
             panelLoginContent.Size = new Size(420, 610);
             panelLoginContent.TabIndex = 0;
+            panelLoginContent.Paint += panelLoginContent_Paint;
+            // 
+            // linkLabel2
+            // 
+            linkLabel2.AccessibleName = "linkLabeForgotPassword";
+            linkLabel2.AutoSize = true;
+            linkLabel2.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            linkLabel2.LinkColor = Color.FromArgb(139, 30, 63);
+            linkLabel2.Location = new Point(151, 480);
+            linkLabel2.Name = "linkLabel2";
+            linkLabel2.Size = new Size(117, 17);
+            linkLabel2.TabIndex = 15;
+            linkLabel2.TabStop = true;
+            linkLabel2.Text = "Forgot password?";
+            linkLabel2.LinkClicked += linkLabel2_LinkClicked;
             // 
             // pictureBox1
             // 
@@ -190,7 +207,7 @@
             // panelDividerRight
             // 
             panelDividerRight.BackColor = Color.FromArgb(223, 197, 204);
-            panelDividerRight.Location = new Point(240, 497);
+            panelDividerRight.Location = new Point(240, 512);
             panelDividerRight.Name = "panelDividerRight";
             panelDividerRight.Size = new Size(180, 1);
             panelDividerRight.TabIndex = 12;
@@ -199,7 +216,7 @@
             // 
             labelDividerHeart.Font = new Font("Segoe MDL2 Assets", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelDividerHeart.ForeColor = Color.FromArgb(139, 30, 63);
-            labelDividerHeart.Location = new Point(190, 485);
+            labelDividerHeart.Location = new Point(190, 497);
             labelDividerHeart.Name = "labelDividerHeart";
             labelDividerHeart.Size = new Size(40, 26);
             labelDividerHeart.TabIndex = 11;
@@ -209,7 +226,7 @@
             // panelDividerLeft
             // 
             panelDividerLeft.BackColor = Color.FromArgb(223, 197, 204);
-            panelDividerLeft.Location = new Point(0, 497);
+            panelDividerLeft.Location = new Point(0, 512);
             panelDividerLeft.Name = "panelDividerLeft";
             panelDividerLeft.Size = new Size(180, 1);
             panelDividerLeft.TabIndex = 10;
@@ -278,7 +295,7 @@
             textBoxPassword.Location = new Point(46, 12);
             textBoxPassword.Name = "textBoxPassword";
             textBoxPassword.PlaceholderText = "Enter password";
-            textBoxPassword.Size = new Size(326, 25);
+            textBoxPassword.Size = new Size(326, 20);
             textBoxPassword.TabIndex = 0;
             textBoxPassword.UseSystemPasswordChar = true;
             textBoxPassword.TextChanged += textBoxPassword_TextChanged;
@@ -304,7 +321,7 @@
             labelPassword.ForeColor = Color.FromArgb(112, 64, 77);
             labelPassword.Location = new Point(0, 298);
             labelPassword.Name = "labelPassword";
-            labelPassword.Size = new Size(85, 23);
+            labelPassword.Size = new Size(73, 19);
             labelPassword.TabIndex = 8;
             labelPassword.Text = "Password";
             // 
@@ -330,7 +347,7 @@
             textBoxUsername.Location = new Point(46, 12);
             textBoxUsername.Name = "textBoxUsername";
             textBoxUsername.PlaceholderText = "Enter username or email";
-            textBoxUsername.Size = new Size(360, 25);
+            textBoxUsername.Size = new Size(360, 20);
             textBoxUsername.TabIndex = 0;
             textBoxUsername.TextChanged += textBoxUsername_TextChanged;
             textBoxUsername.Enter += textBoxUsername_Enter;
@@ -355,7 +372,7 @@
             labelUsername.ForeColor = Color.FromArgb(112, 64, 77);
             labelUsername.Location = new Point(0, 206);
             labelUsername.Name = "labelUsername";
-            labelUsername.Size = new Size(160, 23);
+            labelUsername.Size = new Size(136, 19);
             labelUsername.TabIndex = 7;
             labelUsername.Text = "Username or email";
             // 
@@ -387,7 +404,7 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(255, 248, 245);
-            ClientSize = new Size(1142, 853);
+            ClientSize = new Size(1142, 749);
             Controls.Add(tableLayoutMain);
             DoubleBuffered = true;
             Margin = new Padding(1);
@@ -436,5 +453,6 @@
         private RoundedButton buttonRegister;
         private PictureBox pictureBox1;
         private LinkLabel linkLabel1;
+        private LinkLabel linkLabel2;
     }
 }

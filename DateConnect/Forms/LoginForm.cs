@@ -251,7 +251,12 @@ namespace DateConnect
 
         }
 
-        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void panelLoginContent_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             using (var resetForm = new DateConnect.Forms.ForgotPasswordForm())
             {
