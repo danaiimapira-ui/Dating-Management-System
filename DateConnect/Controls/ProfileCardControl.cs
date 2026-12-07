@@ -1,5 +1,6 @@
 using DateConnect.Models;
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -41,9 +42,12 @@ namespace DateConnect.Controls
             labelLocation.ForeColor = SearchTheme.MutedText;
 
             interestTags.BackColor = SearchTheme.CardBackground;
+            labelBio.BackColor = SearchTheme.CardBackground;
+            labelBio.ForeColor = SearchTheme.MutedText;
 
             labelNameAge.Font = SearchTheme.CardNameFont;
             labelLocation.Font = SearchTheme.CardTextFont;
+            labelBio.Font = SearchTheme.SmallFont;
             buttonView.Font = SearchTheme.CardButtonFont;
             buttonLike.Font = SearchTheme.CardButtonFont;
             buttonMessage.Font = SearchTheme.CardButtonFont;
@@ -58,7 +62,7 @@ namespace DateConnect.Controls
         {
             Profile = profile;
 
-            labelNameAge.Text = profile.Name + ", " + profile.Age;
+            labelNameAge.Text = FitName(profile.Name, profile.Age);
             labelLocation.Text = string.IsNullOrWhiteSpace(profile.Location)
                 ? "Location not set"
                 : profile.Location;
@@ -66,6 +70,36 @@ namespace DateConnect.Controls
             picPhoto.Image = AvatarHelper.GetAvatar(profile, Math.Min(picPhoto.Width, picPhoto.Height));
 
             interestTags.SetInterests(profile.Interests);
+            interestTags.Height = interestTags.GetNeededHeight();
+
+            // Two lines of bio straight under the tags, however many lines of
+            // tags there are. The card itself always has the same height.
+            labelBio.Text = (profile.Bio ?? "").Trim();
+            labelBio.Visible = labelBio.Text != "";
+            labelBio.Top = interestTags.Bottom + SearchTheme.Scale(8);
+            labelBio.Height = TextRenderer.MeasureText("A\nA", labelBio.Font).Height + SearchTheme.Scale(2);
+        }
+
+        // "Elijah Mikaelson, 32", or "Elijah Mikae..., 32" if that is too wide:
+        // only the name is shortened, so the age always shows
+        private string FitName(string name, int age)
+        {
+            // Some names have double spaces: Split + Join leaves single ones
+            string fullName = string.Join(" ", name.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            string text = fullName + ", " + age;
+
+            for (int length = fullName.Length - 1; length > 0 && !Fits(text); length--)
+            {
+                text = fullName.Substring(0, length).TrimEnd() + "..., " + age;
+            }
+
+            return text;
+        }
+
+        private bool Fits(string text)
+        {
+            return TextRenderer.MeasureText(text, labelNameAge.Font, Size.Empty,
+                                            TextFormatFlags.NoPrefix).Width <= labelNameAge.Width;
         }
 
         // ?.Invoke only raises the event if someone is listening

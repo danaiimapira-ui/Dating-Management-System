@@ -36,6 +36,7 @@ namespace DateConnect.Controls
             labelNameAge = new Label();
             labelLocation = new Label();
             interestTags = new InterestTagsControl();
+            labelBio = new Label();
             buttonView = new RoundedButton();
             buttonLike = new RoundedButton();
             buttonMessage = new RoundedButton();
@@ -49,6 +50,7 @@ namespace DateConnect.Controls
             panelCard.Controls.Add(labelNameAge);
             panelCard.Controls.Add(labelLocation);
             panelCard.Controls.Add(interestTags);
+            panelCard.Controls.Add(labelBio);
             panelCard.Controls.Add(buttonView);
             panelCard.Controls.Add(buttonLike);
             panelCard.Controls.Add(buttonMessage);
@@ -71,18 +73,19 @@ namespace DateConnect.Controls
             // labelNameAge
             //
             labelNameAge.AutoEllipsis = true;
-            labelNameAge.Location = new Point(88, 18);
+            labelNameAge.Location = new Point(82, 18);
             labelNameAge.Name = "labelNameAge";
-            labelNameAge.Size = new Size(180, 26);
+            labelNameAge.Size = new Size(195, 26);
             labelNameAge.TabIndex = 1;
             labelNameAge.Text = "Name, 25";
+            labelNameAge.UseMnemonic = false;
             //
             // labelLocation
             //
             labelLocation.AutoEllipsis = true;
-            labelLocation.Location = new Point(88, 46);
+            labelLocation.Location = new Point(82, 46);
             labelLocation.Name = "labelLocation";
-            labelLocation.Size = new Size(180, 22);
+            labelLocation.Size = new Size(195, 22);
             labelLocation.TabIndex = 2;
             labelLocation.Text = "Location";
             //
@@ -90,8 +93,18 @@ namespace DateConnect.Controls
             //
             interestTags.Location = new Point(14, 90);
             interestTags.Name = "interestTags";
-            interestTags.Size = new Size(252, 104);
+            interestTags.Size = new Size(252, 58);
             interestTags.TabIndex = 3;
+            //
+            // labelBio
+            //
+            labelBio.AutoEllipsis = true;
+            labelBio.Location = new Point(12, 156);
+            labelBio.Name = "labelBio";
+            labelBio.Size = new Size(256, 42);
+            labelBio.TabIndex = 7;
+            labelBio.Text = "Bio";
+            labelBio.UseMnemonic = false;
             //
             // buttonView
             //
@@ -143,6 +156,7 @@ namespace DateConnect.Controls
         private Label labelNameAge;
         private Label labelLocation;
         private InterestTagsControl interestTags;
+        private Label labelBio;
         private RoundedButton buttonView;
         private RoundedButton buttonLike;
         private RoundedButton buttonMessage;

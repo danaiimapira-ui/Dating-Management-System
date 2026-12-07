@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -32,6 +33,10 @@ namespace DateConnect.Controls
         private int shownCount;
         private bool loadingMore;
 
+        private const string AnyGender = "Any";
+        private string selectedGender = AnyGender;
+        private ClickOutsideFilter? clickFilter;   // while the filter card is open
+
         public SearchUsersControl(int userID)
         {
             InitializeComponent();
@@ -42,7 +47,17 @@ namespace DateConnect.Controls
             roundedPanelSearchBox.Click += (sender, e) => txtSearch.Focus();
             labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
 
-            cmbGender.SelectedIndex = 0; // "Any"
+            foreach (string gender in new[] { AnyGender, "Male", "Female", "Other", "Prefer not to say" })
+            {
+                AddGenderChip(gender);
+            }
+
+            SelectGender(AnyGender);
+
+            // Clicking anywhere in a rounded filter box puts the cursor in it
+            boxAge.Click += (sender, e) => txtAge.Focus();
+            boxLocation.Click += (sender, e) => txtLocation.Focus();
+            boxInterest.Click += (sender, e) => txtInterest.Focus();
 
             buttonShowMore.Font = SearchTheme.ButtonFont;
             buttonShowMore.Size = new Size(SearchTheme.Scale(220), SearchTheme.Scale(42));
@@ -52,10 +67,7 @@ namespace DateConnect.Controls
 
             // It isn't always in the list, so it must be freed separately
             Disposed += (sender, e) => buttonShowMore.Dispose();
-
-            CreateFilterBoxes();
-            flpSearchResults.Click += (sender, e) => CloseFilters();
-            panelTop.Click += (sender, e) => CloseFilters();
+            Disposed += (sender, e) => RemoveClickFilter();
 
             // Pressing Enter in any box runs the search
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
@@ -65,8 +77,8 @@ namespace DateConnect.Controls
         }
 
         // false when the main page's top-bar search box (NavSearchBar) is used
-        // instead: the page's own name box is hidden, and Search and Filters
-        // move left into its place. Search stays, to re-run after changing filters.
+        // instead: the page's own name box and Search button are hidden (Apply
+        // in the filter card searches), and Filters moves left into their place.
         // [DefaultValue(true)] tells the designer what "not changed" means.
         [Category("Behavior")]
         [Description("Show the page's own name search box.")]
@@ -79,10 +91,11 @@ namespace DateConnect.Controls
                 showSearchBar = value;
                 roundedPanelSearchBox.Visible = value;
 
-                buttonSearch.Left = value
-                    ? roundedPanelSearchBox.Right + 12
+                buttonSearch.Visible = value;
+
+                buttonFilters.Left = value
+                    ? buttonSearch.Right + 10
                     : roundedPanelSearchBox.Left;
-                buttonFilters.Left = buttonSearch.Right + 10;
             }
         }
 
@@ -91,7 +104,6 @@ namespace DateConnect.Controls
         {
             BackColor = SearchTheme.PageBackground;
             panelTop.BackColor = SearchTheme.PageBackground;
-            panelFilters.BackColor = SearchTheme.PageBackground;
             flpSearchResults.BackColor = SearchTheme.PageBackground;
 
             labelTitle.ForeColor = SearchTheme.Burgundy;
@@ -110,11 +122,6 @@ namespace DateConnect.Controls
             SearchTheme.StylePrimaryButton(buttonSearch);
             SearchTheme.StyleSecondaryButton(buttonFilters);
 
-            foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
-            {
-                label.ForeColor = SearchTheme.Text;
-            }
-
             StyleFilterPanel();
         }
 
@@ -123,50 +130,80 @@ namespace DateConnect.Controls
             panelFilters.BackColor = SearchTheme.CardBackground;
             panelFilters.BorderColor = SearchTheme.CardBorder;
 
+            // RoundedButtons paint their corners in their parent's colour, so
+            // the panels inside the card need the card's colour too
+            foreach (Panel panel in new Panel[] { tableFilters, flpGender, flpFilterButtons })
+            {
+                panel.BackColor = SearchTheme.CardBackground;
+            }
+
             foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
             {
                 label.ForeColor = SearchTheme.MutedText;
                 label.BackColor = SearchTheme.CardBackground;
-                label.Font = new Font("Segoe UI", 9F);
+                label.Font = SearchTheme.CardTextFont;
+            }
+
+            foreach (RoundedPanel box in new[] { boxAge, boxLocation, boxInterest })
+            {
+                box.BackColor = SearchTheme.CardBackground;
+                box.BorderColor = SearchTheme.InputBorder;
             }
 
             foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
             {
                 box.BackColor = SearchTheme.CardBackground;
                 box.ForeColor = SearchTheme.Text;
-                box.Font = new Font("Segoe UI", 10.2F);
             }
 
-            cmbGender.BackColor = SearchTheme.CardBackground;
-            cmbGender.ForeColor = SearchTheme.Text;
-            cmbGender.Font = new Font("Segoe UI", 10.2F);
-
-            txtLocation.PlaceholderText = "Port Louis";
-            txtInterest.PlaceholderText = "Music";
-
+            buttonClearFilters.Font = SearchTheme.CardButtonFont;
+            buttonApplyFilters.Font = SearchTheme.CardButtonFont;
             SearchTheme.StyleSecondaryButton(buttonClearFilters);
             SearchTheme.StylePrimaryButton(buttonApplyFilters);
-            buttonClearFilters.CornerRadius = 8;
-            buttonApplyFilters.CornerRadius = 8;
 
             buttonFilters.IconText = "\uE71C";
             UpdateFiltersButton();
         }
 
-        private void CreateFilterBoxes()
+        // ---- Gender chips: like radio buttons, exactly one is selected ----
+
+        private void AddGenderChip(string gender)
         {
-            foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
+            RoundedButton chip = new RoundedButton
             {
-                RoundedPanel fieldBox = new RoundedPanel();
-                fieldBox.CornerRadius = 8;
-                fieldBox.BackColor = SearchTheme.CardBackground;
-                fieldBox.BorderColor = SearchTheme.InputBorder;
-                fieldBox.Bounds = new Rectangle(box.Left - 10, box.Top - 7, box.Width + 20, box.Height + 14);
-                fieldBox.Cursor = Cursors.IBeam;
-                fieldBox.Click += (sender, e) => box.Focus();
-                panelFilters.Controls.Add(fieldBox);
-                fieldBox.SendToBack();
+                Text = gender,
+                Font = SearchTheme.CardButtonFont,
+                Margin = new Padding(0, 0, SearchTheme.Scale(6), SearchTheme.Scale(6))
+            };
+
+            // As wide as its text, with round ends
+            chip.Size = new Size(
+                TextRenderer.MeasureText(gender, chip.Font).Width + SearchTheme.Scale(20),
+                SearchTheme.Scale(34));
+
+            chip.Click += (sender, e) => SelectGender(gender);
+            flpGender.Controls.Add(chip);
+        }
+
+        private void SelectGender(string gender)
+        {
+            selectedGender = gender;
+
+            foreach (RoundedButton chip in flpGender.Controls.OfType<RoundedButton>())
+            {
+                if (chip.Text == gender)
+                {
+                    SearchTheme.StylePrimaryButton(chip);
+                }
+                else
+                {
+                    SearchTheme.StyleSecondaryButton(chip);
+                }
+
+                chip.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
             }
+
+            Filter_Changed(this, EventArgs.Empty);
         }
 
         private void UpdateFiltersButton()
@@ -186,15 +223,31 @@ namespace DateConnect.Controls
 
         private void OpenFilters()
         {
-            int left = Math.Max(12, buttonFilters.Right - panelFilters.Width);
-            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + 6);
+            // As high as its contents (the chips may need two lines)
+            panelFilters.Height = tableFilters.PreferredSize.Height + panelFilters.Padding.Vertical;
+
+            // Its right edge lines up with the button's, but it stays on the page
+            int left = Math.Max(roundedPanelSearchBox.Left, buttonFilters.Right - panelFilters.Width);
+            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + SearchTheme.Scale(6));
             panelFilters.Visible = true;
             panelFilters.BringToFront();
             UpdateFiltersButton();
+            txtAge.Focus();
+
+            if (clickFilter == null)
+            {
+                // A click on the Filters button itself isn't "outside": its own
+                // Click handler closes the card
+                clickFilter = new ClickOutsideFilter(CloseFilters,
+                    () => new Control?[] { panelFilters, buttonFilters });
+                Application.AddMessageFilter(clickFilter);
+            }
         }
 
         private void CloseFilters()
         {
+            RemoveClickFilter();
+
             if (!panelFilters.Visible)
             {
                 return;
@@ -204,17 +257,57 @@ namespace DateConnect.Controls
             UpdateFiltersButton();
         }
 
+        private void RemoveClickFilter()
+        {
+            if (clickFilter != null)
+            {
+                Application.RemoveMessageFilter(clickFilter);
+                clickFilter = null;
+            }
+        }
+
+        // Called for every key pressed on this page, whichever control has the
+        // focus. Returning true means "handled".
+        protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && panelFilters.Visible)
+            {
+                CloseFilters();
+                buttonFilters.Focus();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void buttonBack_Click(object? sender, EventArgs e)
         {
             BackClicked?.Invoke(this, EventArgs.Empty);
         }
 
-        private void buttonClearFilters_Click(object? sender, EventArgs e)
+        // With a name: search again without filters. Without one there is nothing
+        // left to search for, so the results are emptied too.
+        private async void buttonClearFilters_Click(object? sender, EventArgs e)
         {
             txtAge.Text = "";
             txtLocation.Text = "";
             txtInterest.Text = "";
-            cmbGender.SelectedItem = "Any";
+            SelectGender(AnyGender);
+
+            if (!string.IsNullOrWhiteSpace(txtSearch.Text))
+            {
+                await SearchUsersAsync();
+                return;
+            }
+
+            searchNumber++;   // ignore a search that is still loading
+            shownCriteria = null;
+            labelResultsTitle.Text = "";
+            labelResultCount.Text = "";
+
+            flpSearchResults.SuspendLayout();
+            RemoveCards();
+            flpSearchResults.ResumeLayout();
         }
 
         private async void buttonApplyFilters_Click(object? sender, EventArgs e)
@@ -264,16 +357,16 @@ namespace DateConnect.Controls
             txtInterest.Text = interests ?? "";
 
             // History stores "no gender filter" as null
-            string genderToSelect = string.IsNullOrWhiteSpace(gender) ? "Any" : gender;
+            string genderToSelect = string.IsNullOrWhiteSpace(gender) ? AnyGender : gender;
 
-            // A DropDownList can only show items in its list, so add an
-            // unexpected saved value instead of silently dropping the filter
-            if (!cmbGender.Items.Contains(genderToSelect))
+            // Add a chip for an unexpected saved value, instead of silently
+            // dropping the filter
+            if (!flpGender.Controls.OfType<RoundedButton>().Any(chip => chip.Text == genderToSelect))
             {
-                cmbGender.Items.Add(genderToSelect);
+                AddGenderChip(genderToSelect);
             }
 
-            cmbGender.SelectedItem = genderToSelect;
+            SelectGender(genderToSelect);
 
             await SearchUsersAsync();
         }
@@ -304,7 +397,7 @@ namespace DateConnect.Controls
             int count = 0;
 
             if (!string.IsNullOrWhiteSpace(txtAge.Text)) count++;
-            if (cmbGender.Text != "Any" && !string.IsNullOrWhiteSpace(cmbGender.Text)) count++;
+            if (selectedGender != AnyGender) count++;
             if (!string.IsNullOrWhiteSpace(txtLocation.Text)) count++;
             if (!string.IsNullOrWhiteSpace(txtInterest.Text)) count++;
 
@@ -334,7 +427,7 @@ namespace DateConnect.Controls
             string ageText = txtAge.Text.Trim();
             string location = txtLocation.Text.Trim();
             string interest = txtInterest.Text.Trim();
-            string gender = cmbGender.Text;
+            string gender = selectedGender;
 
             // Validate age
             int? age = null;
@@ -354,7 +447,7 @@ namespace DateConnect.Controls
             bool hasSearchCriteria =
                 !string.IsNullOrWhiteSpace(searchText) ||
                 age.HasValue ||
-                (gender != "Any" && !string.IsNullOrWhiteSpace(gender)) ||
+                gender != AnyGender ||
                 !string.IsNullOrWhiteSpace(location) ||
                 !string.IsNullOrWhiteSpace(interest);
 
@@ -419,14 +512,7 @@ namespace DateConnect.Controls
             // SuspendLayout stops the panel re-arranging after every card
             flpSearchResults.SuspendLayout();
 
-            // Keep the Show more button; dispose the old cards so their
-            // window handles are freed
-            flpSearchResults.Controls.Remove(buttonShowMore);
-
-            while (flpSearchResults.Controls.Count > 0)
-            {
-                flpSearchResults.Controls[0].Dispose();
-            }
+            RemoveCards();
 
             if (results.Profiles.Count == 0)
             {
@@ -445,6 +531,18 @@ namespace DateConnect.Controls
             UpdateScrollRange();
 
             flpSearchResults.AutoScrollPosition = Point.Empty;   // a new search starts at the top
+        }
+
+        // Keeps the Show more button for later; disposes the cards so their
+        // window handles are freed
+        private void RemoveCards()
+        {
+            flpSearchResults.Controls.Remove(buttonShowMore);
+
+            while (flpSearchResults.Controls.Count > 0)
+            {
+                flpSearchResults.Controls[0].Dispose();
+            }
         }
 
         // Adds one batch of cards, then "Show more" if there are any left

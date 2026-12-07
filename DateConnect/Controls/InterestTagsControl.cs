@@ -12,9 +12,9 @@ namespace DateConnect.Controls
     // what made scrolling the results slow.
     public class InterestTagsControl : Control
     {
-        private const int MaxTags = 6;
+        private const int MaxLines = 2;
 
-        private readonly List<string> tags = new List<string>();
+        private string[] interests = Array.Empty<string>();
 
         public InterestTagsControl()
         {
@@ -25,34 +25,60 @@ namespace DateConnect.Controls
         }
 
         // Interests are stored as "History, Art, Architecture" -> one tag each
-        public void SetInterests(string? interests)
+        public void SetInterests(string? text)
         {
-            string[] all = (interests ?? "")
+            interests = (text ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-            tags.Clear();
-            tags.AddRange(all.Take(MaxTags));
-
-            if (all.Length > MaxTags)
-            {
-                tags.Add("+" + (all.Length - MaxTags) + " more");
-            }
 
             Invalidate();   // "please repaint me"
         }
 
-        // Where each tag goes: left to right, starting a new line when one is full
-        private List<Rectangle> GetTagAreas(int width)
+        // The height these tags need (one or two lines)
+        public int GetNeededHeight()
         {
-            List<Rectangle> areas = new List<Rectangle>();
+            if (interests.Length == 0)
+            {
+                return SearchTheme.CardTextFont.Height;
+            }
+
+            return ArrangeTags(Width).Max(tag => tag.Area.Bottom);
+        }
+
+        // As many tags as fit in two lines, then "+2 more" for the rest
+        private List<(string Text, Rectangle Area)> ArrangeTags(int width)
+        {
+            for (int shown = interests.Length; shown > 0; shown--)
+            {
+                List<string> texts = interests.Take(shown).ToList();
+
+                if (shown < interests.Length)
+                {
+                    texts.Add("+" + (interests.Length - shown) + " more");
+                }
+
+                List<(string Text, Rectangle Area)> tags = PlaceTags(texts, width);
+
+                if (tags.Select(tag => tag.Area.Y).Distinct().Count() <= MaxLines)
+                {
+                    return tags;
+                }
+            }
+
+            return PlaceTags(interests.Take(1).ToList(), width);
+        }
+
+        // Left to right, starting a new line when one is full
+        private static List<(string Text, Rectangle Area)> PlaceTags(List<string> texts, int width)
+        {
+            List<(string Text, Rectangle Area)> tags = new List<(string Text, Rectangle Area)>();
             int gap = SearchTheme.Scale(6);
             int x = 0, y = 0;
 
-            foreach (string tag in tags)
+            foreach (string text in texts)
             {
-                Size text = TextRenderer.MeasureText(tag, SearchTheme.TagFont);
-                int tagWidth = Math.Min(text.Width + SearchTheme.Scale(12), width);
-                int tagHeight = text.Height + SearchTheme.Scale(6);
+                Size size = TextRenderer.MeasureText(text, SearchTheme.TagFont, Size.Empty, TextFormatFlags.NoPrefix);
+                int tagWidth = Math.Min(size.Width + SearchTheme.Scale(12), width);
+                int tagHeight = size.Height + SearchTheme.Scale(6);
 
                 if (x > 0 && x + tagWidth > width)
                 {
@@ -60,11 +86,11 @@ namespace DateConnect.Controls
                     y += tagHeight + gap;
                 }
 
-                areas.Add(new Rectangle(x, y, tagWidth, tagHeight));
+                tags.Add((text, new Rectangle(x, y, tagWidth, tagHeight)));
                 x += tagWidth + gap;
             }
 
-            return areas;
+            return tags;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -72,28 +98,25 @@ namespace DateConnect.Controls
             e.Graphics.Clear(BackColor);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-            if (tags.Count == 0)
+            if (interests.Length == 0)
             {
                 TextRenderer.DrawText(e.Graphics, "No interests listed", SearchTheme.CardTextFont,
                                       Point.Empty, SearchTheme.MutedText);
                 return;
             }
 
-            List<Rectangle> areas = GetTagAreas(Width);
-
             using (SolidBrush fill = new SolidBrush(SearchTheme.ChipBackground))
             {
-                for (int i = 0; i < tags.Count; i++)
+                foreach ((string text, Rectangle area) in ArrangeTags(Width))
                 {
-                    Rectangle shape = new Rectangle(areas[i].X, areas[i].Y,
-                                                    areas[i].Width - 1, areas[i].Height - 1);
+                    Rectangle shape = new Rectangle(area.X, area.Y, area.Width - 1, area.Height - 1);
 
                     using (GraphicsPath path = RoundedPanel.CreateRoundedPath(shape, SearchTheme.Scale(12)))
                     {
                         e.Graphics.FillPath(fill, path);
                     }
 
-                    TextRenderer.DrawText(e.Graphics, tags[i], SearchTheme.TagFont, areas[i],
+                    TextRenderer.DrawText(e.Graphics, text, SearchTheme.TagFont, area,
                         SearchTheme.Burgundy,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |

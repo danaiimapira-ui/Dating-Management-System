@@ -167,7 +167,7 @@ namespace DateConnect.Controls
 
             if (clickFilter == null)
             {
-                clickFilter = new ClickOutsideFilter(this);
+                clickFilter = new ClickOutsideFilter(CloseDropdown, () => new Control?[] { this, dropdown });
                 Application.AddMessageFilter(clickFilter);
             }
         }
@@ -313,48 +313,6 @@ namespace DateConnect.Controls
             CloseDropdown();
             UnhookForm();
             dropdown?.Dispose();   // it lives in the form, so remove it too
-        }
-
-        // An IMessageFilter sees every mouse and keyboard message in the app
-        // before any control does. This one only watches for mouse clicks and
-        // closes the dropdown when the click is outside the box and the dropdown.
-        // It never "eats" the click (PreFilterMessage returns false), so the
-        // clicked control still gets it as normal.
-        private class ClickOutsideFilter : IMessageFilter
-        {
-            private const int WM_LBUTTONDOWN = 0x0201;
-            private const int WM_RBUTTONDOWN = 0x0204;
-            private const int WM_MBUTTONDOWN = 0x0207;
-            private const int WM_NCLBUTTONDOWN = 0x00A1;   // title bar / window border
-            private const int WM_NCRBUTTONDOWN = 0x00A4;
-
-            private readonly NavSearchBar owner;
-
-            public ClickOutsideFilter(NavSearchBar owner)
-            {
-                this.owner = owner;
-            }
-
-            // System.Windows.Forms.Message in full: the app also has a Models.Message class
-            public bool PreFilterMessage(ref System.Windows.Forms.Message m)
-            {
-                if (m.Msg == WM_LBUTTONDOWN || m.Msg == WM_RBUTTONDOWN || m.Msg == WM_MBUTTONDOWN ||
-                    m.Msg == WM_NCLBUTTONDOWN || m.Msg == WM_NCRBUTTONDOWN)
-                {
-                    Point click = Cursor.Position;   // screen coordinates
-
-                    bool inBox = owner.RectangleToScreen(owner.ClientRectangle).Contains(click);
-                    bool inDropdown = owner.dropdown != null &&
-                        owner.dropdown.RectangleToScreen(owner.dropdown.ClientRectangle).Contains(click);
-
-                    if (!inBox && !inDropdown)
-                    {
-                        owner.CloseDropdown();
-                    }
-                }
-
-                return false;
-            }
         }
     }
 }
