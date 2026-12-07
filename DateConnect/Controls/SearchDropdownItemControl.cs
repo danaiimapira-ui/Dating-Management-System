@@ -10,9 +10,6 @@ namespace DateConnect.Controls
     // or "See all results for ...". It only displays and raises events.
     public partial class SearchDropdownItemControl : UserControl
     {
-        public const int TwoLineHeight = 52;
-        public const int OneLineHeight = 44;
-
         // What the row stands for; the dropdown reads these when it is chosen
         public DatingProfile? Profile { get; private set; }
         public SearchHistory? Search { get; private set; }
@@ -38,7 +35,6 @@ namespace DateConnect.Controls
                 part.MouseEnter += (sender, e) => ItemHovered?.Invoke(this, EventArgs.Empty);
             }
 
-            Disposed += (sender, e) => picAvatar.Image?.Dispose();
             ApplyTheme();
         }
 
@@ -71,12 +67,10 @@ namespace DateConnect.Controls
         public void SetProfile(DatingProfile profile)
         {
             Profile = profile;
-            Height = TwoLineHeight;
 
             picAvatar.Visible = true;
             labelIcon.Visible = false;
-            picAvatar.Image?.Dispose();
-            picAvatar.Image = AvatarHelper.CreateAvatar(profile, picAvatar.Width);
+            picAvatar.Image = AvatarHelper.GetAvatar(profile, Math.Min(picAvatar.Width, picAvatar.Height));
 
             SetText(profile.Name + ", " + profile.Age,
                     string.IsNullOrWhiteSpace(profile.Location) ? "Location not set" : profile.Location);
@@ -86,7 +80,6 @@ namespace DateConnect.Controls
         public void SetSearch(SearchHistory search)
         {
             Search = search;
-            Height = TwoLineHeight;
 
             picAvatar.Visible = false;
             labelIcon.Visible = true;
@@ -100,25 +93,35 @@ namespace DateConnect.Controls
         public void SetSeeAll(string text)
         {
             IsSeeAll = true;
-            Height = OneLineHeight;
 
             picAvatar.Visible = false;
             labelIcon.Visible = true;
             labelIcon.Text = "";   // Segoe MDL2 "Search" (magnifying glass)
 
+            labelTitle.Font = SearchTheme.SeeAllFont;
             SetText("See all results for \"" + text + "\"", null);
-            labelTitle.Font = new Font(labelTitle.Font, FontStyle.Bold);
             ApplyTheme();
         }
 
-        // One line is centred vertically; two lines sit above each other
+        // One line is centred vertically; two lines sit above each other.
+        // Every height comes from the fonts, so nothing is cut off when
+        // Windows display scaling makes the text bigger.
         private void SetText(string title, string? subtitle)
         {
             labelTitle.Text = title;
             labelSubtitle.Text = subtitle ?? "";
             labelSubtitle.Visible = subtitle != null;
 
-            labelTitle.Top = subtitle == null ? (Height - labelTitle.Height) / 2 : 6;
+            labelTitle.Height = labelTitle.PreferredHeight;
+            labelSubtitle.Height = labelSubtitle.PreferredHeight;
+
+            int textHeight = labelTitle.Height + (subtitle == null ? 0 : labelSubtitle.Height);
+            int padding = SearchTheme.Scale(subtitle == null ? 20 : 10);
+
+            Height = Math.Max(textHeight, picAvatar.Height) + padding;
+
+            labelTitle.Top = (Height - textHeight) / 2;
+            labelSubtitle.Top = labelTitle.Bottom;
             picAvatar.Top = (Height - picAvatar.Height) / 2;
             labelIcon.Top = (Height - labelIcon.Height) / 2;
         }

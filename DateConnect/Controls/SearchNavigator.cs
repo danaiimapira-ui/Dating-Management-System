@@ -45,8 +45,8 @@ namespace DateConnect.Controls
             };
 
             // A person: view their profile (the same action as the View button)
-            navSearchBar.ProfileChosen += (sender, profile) =>
-                SearchUsersControl.ViewProfile(GetOwner(panelContent), userID, profile);
+            navSearchBar.ProfileChosen += async (sender, profile) =>
+                await SearchUsersControl.ViewProfileAsync(GetOwner(panelContent), userID, profile);
         }
 
         // Shows the Search History page in the content panel
@@ -55,7 +55,7 @@ namespace DateConnect.Controls
             // Already showing: just refresh it
             if (GetCurrentPage(panelContent) is SearchHistoryControl current)
             {
-                current.LoadHistory();
+                _ = current.LoadHistoryAsync();   // "_ =" means: start it, don't wait
                 return;
             }
 
@@ -64,10 +64,10 @@ namespace DateConnect.Controls
             historyPage.SearchSelected += (sender, savedSearch) =>
                 ShowResults(panelContent, userID, null, savedSearch);
 
-            historyPage.ProfileSelected += (sender, profile) =>
+            historyPage.ProfileSelected += async (sender, profile) =>
             {
-                SearchUsersControl.ViewProfile(GetOwner(panelContent), userID, profile);
-                historyPage.LoadHistory();   // the profile moves to the top
+                await SearchUsersControl.ViewProfileAsync(GetOwner(panelContent), userID, profile);
+                await historyPage.LoadHistoryAsync();   // the profile moves to the top
             };
 
             historyPage.BackClicked += (sender, e) => GoBack(panelContent);
@@ -105,7 +105,7 @@ namespace DateConnect.Controls
         // Results page: reuses the one already showing, so repeated searches
         // don't stack up. Either text (a new search from the top bar) or
         // savedSearch (from history) is given.
-        private static void ShowResults(Panel panelContent, int userID,
+        private static async void ShowResults(Panel panelContent, int userID,
                                         string? text, SearchHistory? savedSearch)
         {
             if (GetCurrentPage(panelContent) is not SearchUsersControl resultsPage)
@@ -118,13 +118,13 @@ namespace DateConnect.Controls
 
             if (savedSearch != null)
             {
-                resultsPage.RunSearch(savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
-                                      savedSearch.Location, savedSearch.Interests);
+                await resultsPage.RunSearchAsync(savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
+                                                 savedSearch.Location, savedSearch.Interests);
             }
             else if (!string.IsNullOrWhiteSpace(text))
             {
                 // A new search from the top bar starts without filters
-                resultsPage.RunSearch(text, null, null, null, null);
+                await resultsPage.RunSearchAsync(text, null, null, null, null);
             }
             // Empty text: just show the page, so the user can search by filters
         }
@@ -197,7 +197,7 @@ namespace DateConnect.Controls
                     // A history page that was hidden may be out of date
                     if (control is SearchHistoryControl historyPage)
                     {
-                        historyPage.LoadHistory();
+                        _ = historyPage.LoadHistoryAsync();
                     }
                 }
             }

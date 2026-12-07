@@ -2,6 +2,7 @@ using DateConnect.Models;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -31,6 +32,9 @@ namespace DateConnect.Controls
 
         private HistoryTab currentTab = HistoryTab.All;
 
+        // Goes up with every load; see LoadHistoryAsync
+        private int loadNumber;
+
         // True while the checkboxes are filled from the database, so their
         // CheckedChanged events don't save the values straight back
         private bool loadingSettings;
@@ -45,19 +49,26 @@ namespace DateConnect.Controls
             this.userID = userID;
             ApplyTheme();
 
-            LoadSettings();
+            LoadPage();
+        }
+
+        // A constructor can't use await, so the first load is done here: the
+        // page appears straight away and fills in when the database answers
+        private async void LoadPage()
+        {
+            await LoadSettingsAsync();
 
             try
             {
                 // "Delete history older than 30 days" is applied when the page opens
-                historyInfo.ApplyAutoClear(userID);
+                await historyInfo.ApplyAutoClearAsync(userID);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not remove old history: " + ex.Message);
+                if (!IsDisposed) MessageBox.Show("Could not remove old history: " + ex.Message);
             }
 
-            LoadHistory();
+            await LoadHistoryAsync();
         }
 
         private void ApplyTheme()
@@ -99,18 +110,18 @@ namespace DateConnect.Controls
                 SearchTheme.StyleSecondaryButton(tab);
             }
 
-            tab.CornerRadius = SearchTheme.PillCornerRadius;
+            tab.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
         }
 
-        private void buttonTabAll_Click(object? sender, EventArgs e) => SelectTab(HistoryTab.All);
-        private void buttonTabSearches_Click(object? sender, EventArgs e) => SelectTab(HistoryTab.Searches);
-        private void buttonTabViewed_Click(object? sender, EventArgs e) => SelectTab(HistoryTab.Viewed);
+        private async void buttonTabAll_Click(object? sender, EventArgs e) => await SelectTabAsync(HistoryTab.All);
+        private async void buttonTabSearches_Click(object? sender, EventArgs e) => await SelectTabAsync(HistoryTab.Searches);
+        private async void buttonTabViewed_Click(object? sender, EventArgs e) => await SelectTabAsync(HistoryTab.Viewed);
 
-        private void SelectTab(HistoryTab tab)
+        private async Task SelectTabAsync(HistoryTab tab)
         {
             currentTab = tab;
             UpdateTabStyles();
-            LoadHistory();
+            await LoadHistoryAsync();
         }
 
         private void buttonBack_Click(object? sender, EventArgs e)
@@ -120,27 +131,46 @@ namespace DateConnect.Controls
 
         // (Re)loads the current tab from the database. Public so the host can
         // refresh it, e.g. after a re-run search or a view has been saved.
-        public void LoadHistory()
+        // The old rows stay until the new ones are ready.
+        public async Task LoadHistoryAsync()
         {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            int number = ++loadNumber;
+
+            HistoryTab tab = currentTab;   // the user may switch tab while we wait
             List<SearchHistory> searches = new List<SearchHistory>();
             List<ViewedProfile> viewed = new List<ViewedProfile>();
 
             try
             {
-                if (currentTab != HistoryTab.Viewed)
+                if (tab != HistoryTab.Viewed)
                 {
-                    searches = historyInfo.GetSearchHistory(userID);   // newest first
+                    searches = await historyInfo.GetDistinctSearchesAsync(userID);   // newest first
                 }
 
-                if (currentTab != HistoryTab.Searches)
+                if (tab != HistoryTab.Searches)
                 {
-                    int? max = currentTab == HistoryTab.All ? RecentlyViewedOnAllTab : null;
-                    viewed = viewInfo.GetRecentlyViewed(userID, max);  // newest first
+                    int? max = tab == HistoryTab.All ? RecentlyViewedOnAllTab : null;
+                    viewed = await viewInfo.GetRecentlyViewedAsync(userID, max);  // newest first
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not load search history: " + ex.Message);
+                if (number == loadNumber && !IsDisposed)
+                {
+                    MessageBox.Show("Could not load search history: " + ex.Message);
+                }
+
+                return;
+            }
+
+            // A newer load has started (e.g. another tab), or the page closed
+            if (number != loadNumber || IsDisposed)
+            {
                 return;
             }
 
@@ -164,7 +194,7 @@ namespace DateConnect.Controls
                 {
                     Text = GetEmptyMessage(),
                     AutoSize = true,
-                    Font = new Font("Segoe UI", 10.2F),
+                    Font = SearchTheme.BodyFont,
                     ForeColor = SearchTheme.MutedText,
                     Margin = new Padding(0, 12, 0, 0)
                 });
@@ -321,12 +351,10 @@ namespace DateConnect.Controls
             return new Label
             {
                 Text = text,
-                AutoSize = false,
-                Height = 40,
-                TextAlign = ContentAlignment.BottomLeft,
-                Font = new Font("Segoe UI", 13.2F, FontStyle.Bold),
+                AutoSize = true,   // always as big as its text
+                Font = SearchTheme.SectionFont,
                 ForeColor = SearchTheme.Burgundy,
-                Margin = new Padding(0, 10, 0, 2)
+                Margin = new Padding(0, SearchTheme.Scale(16), 0, SearchTheme.Scale(6))
             };
         }
 
@@ -336,17 +364,15 @@ namespace DateConnect.Controls
             return new Label
             {
                 Text = text,
-                AutoSize = false,
-                Height = 34,
-                TextAlign = ContentAlignment.BottomLeft,
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                AutoSize = true,
+                Font = SearchTheme.GroupFont,
                 ForeColor = SearchTheme.Text,
-                Margin = new Padding(0, 8, 0, 6)
+                Margin = new Padding(0, SearchTheme.Scale(12), 0, SearchTheme.Scale(6))
             };
         }
 
         // A top-down FlowLayoutPanel doesn't stretch its children, so make
-        // every row and heading as wide as the list whenever it resizes
+        // every row as wide as the list whenever it resizes
         private void FitRowsToWidth()
         {
             // Always leave room for the vertical scrollbar. Width (not ClientSize)
@@ -357,9 +383,9 @@ namespace DateConnect.Controls
 
             foreach (Control child in flpHistory.Controls)
             {
-                if (child is UserControl || (child is Label && !child.AutoSize))
+                if (child is UserControl)
                 {
-                    child.Width = Math.Max(300, width);
+                    child.Width = Math.Max(SearchTheme.Scale(300), width);
                 }
             }
         }
@@ -369,7 +395,7 @@ namespace DateConnect.Controls
             FitRowsToWidth();
         }
 
-        // All row handlers below lead to LoadHistory(), which disposes the row
+        // All row handlers below lead to LoadHistoryAsync(), which disposes the row
         // that was clicked. Disposing a control while its own Click is still
         // running can crash WinForms, so BeginInvoke queues the work to run
         // just after the click has completely finished.
@@ -380,8 +406,8 @@ namespace DateConnect.Controls
 
         private void SearchRow_DeleteClicked(object? sender, SearchHistory search)
         {
-            BeginInvoke(new Action(() => RunAndReload(
-                () => historyInfo.DeleteSearchHistory(search.SearchHistoryID, userID),
+            BeginInvoke(new Action(async () => await RunAndReloadAsync(
+                () => historyInfo.DeleteSearchAndRepeatsAsync(search, userID),
                 "Could not delete this search: ")));
         }
 
@@ -392,27 +418,28 @@ namespace DateConnect.Controls
 
         private void ViewedRow_DeleteClicked(object? sender, ViewedProfile viewed)
         {
-            BeginInvoke(new Action(() => RunAndReload(
-                () => viewInfo.DeleteViews(userID, viewed.Profile.ProfileID),
+            BeginInvoke(new Action(async () => await RunAndReloadAsync(
+                () => viewInfo.DeleteViewsAsync(userID, viewed.Profile.ProfileID),
                 "Could not remove this profile: ")));
         }
 
         // Runs a database change, then reloads the list; shows errorText if it fails
-        private void RunAndReload(Action databaseChange, string errorText)
+        // (Func<Task> = a method that can be awaited, passed in as a value)
+        private async Task RunAndReloadAsync(Func<Task> databaseChange, string errorText)
         {
             try
             {
-                databaseChange();
-                LoadHistory();
+                await databaseChange();
+                await LoadHistoryAsync();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(errorText + ex.Message);
+                if (!IsDisposed) MessageBox.Show(errorText + ex.Message);
             }
         }
 
         // Clear all only clears what the current tab shows
-        private void buttonClearAll_Click(object? sender, EventArgs e)
+        private async void buttonClearAll_Click(object? sender, EventArgs e)
         {
             string question = currentTab == HistoryTab.Searches
                 ? "Delete all your saved searches?"
@@ -432,10 +459,12 @@ namespace DateConnect.Controls
                 return;
             }
 
-            RunAndReload(() =>
+            HistoryTab tab = currentTab;
+
+            await RunAndReloadAsync(async () =>
             {
-                if (currentTab != HistoryTab.Viewed) historyInfo.ClearSearchHistory(userID);
-                if (currentTab != HistoryTab.Searches) viewInfo.ClearViews(userID);
+                if (tab != HistoryTab.Viewed) await historyInfo.ClearSearchHistoryAsync(userID);
+                if (tab != HistoryTab.Searches) await viewInfo.ClearViewsAsync(userID);
             }, "Could not clear history: ");
         }
 
@@ -445,46 +474,56 @@ namespace DateConnect.Controls
             panelSettings.Visible = !panelSettings.Visible;
         }
 
-        private void LoadSettings()
+        private async Task LoadSettingsAsync()
         {
             loadingSettings = true;
+            panelSettings.Enabled = false;   // no changes until they are loaded
 
             try
             {
                 // No row in the table = the defaults (save on, auto-delete off)
-                SearchHistorySettings settings = historyInfo.GetSettings(userID);
+                SearchHistorySettings settings = await historyInfo.GetSettingsAsync(userID);
                 checkSaveHistory.Checked = settings.SaveHistory;
                 checkAutoClear.Checked = settings.AutoClearAfter30Days;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not load history settings: " + ex.Message);
+                if (!IsDisposed) MessageBox.Show("Could not load history settings: " + ex.Message);
             }
             finally
             {
                 // finally runs whether or not there was an error
                 loadingSettings = false;
+                panelSettings.Enabled = true;
             }
         }
 
         // A checkbox was ticked or unticked: save straight away
-        private void Setting_CheckedChanged(object? sender, EventArgs e)
+        private async void Setting_CheckedChanged(object? sender, EventArgs e)
         {
             if (loadingSettings)
             {
                 return;
             }
 
-            RunAndReload(() =>
+            bool saveHistory = checkSaveHistory.Checked;
+            bool autoClear = checkAutoClear.Checked;
+
+            // One save at a time, so two quick clicks can't overlap
+            panelSettings.Enabled = false;
+
+            await RunAndReloadAsync(async () =>
             {
-                historyInfo.SaveSettings(userID, checkSaveHistory.Checked, checkAutoClear.Checked);
+                await historyInfo.SaveSettingsAsync(userID, saveHistory, autoClear);
 
                 // Just ticked "delete after 30 days": delete the old history now
-                if (sender == checkAutoClear && checkAutoClear.Checked)
+                if (sender == checkAutoClear && autoClear)
                 {
-                    historyInfo.ApplyAutoClear(userID);
+                    await historyInfo.ApplyAutoClearAsync(userID);
                 }
             }, "Could not save history settings: ");
+
+            panelSettings.Enabled = true;
         }
     }
 }
