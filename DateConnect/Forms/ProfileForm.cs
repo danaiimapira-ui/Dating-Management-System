@@ -21,12 +21,14 @@ namespace DateConnect
         private string originalBio = "";
         private string originalMinAge = "";
         private string originalMaxAge = "";
-
+        private List<string> originalPreferredGenders = new List<string>();
         private ComboBox comboLocation = new ComboBox();
         private DateConnect.Matching.PlaceResult? originalPlace = null;
         private string originalLocationText = "";
 
         private Image? originalProfilePicture = null;
+        private ToolStripMenuItem toggleFavouriteMenuItem = new ToolStripMenuItem();
+        private const int MaxFavouritePhotos = 4;
 
         private int userID;
         private int selectedPhotoID;
@@ -75,6 +77,11 @@ namespace DateConnect
             LocationHelpers.Attach(comboLocation, LocationHelpers.CreateService());
             comboLocation.Enabled = false;
 
+            toggleFavouriteMenuItem.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            toggleFavouriteMenuItem.Padding = new Padding(0, 6, 0, 6);
+            toggleFavouriteMenuItem.Click += toggleFavouriteMenuItem_Click;
+            contextMenuStripPhoto.Items.Insert(0, toggleFavouriteMenuItem);
+
             using (GraphicsPath circle = new GraphicsPath())
             {
                 circle.AddEllipse(0, 0, pictureBoxProfile.Width, pictureBoxProfile.Height);
@@ -114,6 +121,28 @@ namespace DateConnect
                     textMinAge.Text = profile.MinPreferredAge.ToString();
                     textMaxAge.Text = profile.MaxPreferredAge.ToString();
 
+                    // Load saved gender preferences
+                    checkedListBoxPreferredGender.ClearSelected();
+
+                    for (int i = 0; i < checkedListBoxPreferredGender.Items.Count; i++)
+                    {
+                        checkedListBoxPreferredGender.SetItemChecked(i, false);
+                    }
+
+                    List<string> savedPreferences = databaseContext.ProfileGenderPreferences
+                        .Where(preference => preference.UserID == profile.UserID)
+                        .Select(preference => preference.PreferredGender)
+                        .ToList();
+
+                    for (int i = 0; i < checkedListBoxPreferredGender.Items.Count; i++)
+                    {
+                        string gender = checkedListBoxPreferredGender.Items[i].ToString() ?? "";
+
+                        if (savedPreferences.Contains(gender))
+                        {
+                            checkedListBoxPreferredGender.SetItemChecked(i, true);
+                        }
+                    }
                     UserAccount? account = databaseContext.UserAccounts
                         .FirstOrDefault(existingAccount => existingAccount.UserID == userID);
 
@@ -217,6 +246,19 @@ namespace DateConnect
 
                         photoBox.Controls.Add(menuButton);
 
+                        if (savedPhoto.IsFavourite)
+                        {
+                            Label star = new Label
+                            {
+                                Text = "★ Favourite",
+                                AutoSize = true,
+                                BackColor = Color.Gold,
+                                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                                Location = new Point(8, 8)
+                            };
+                            photoBox.Controls.Add(star);
+                        }
+
                         using (MemoryStream stream = new MemoryStream(savedPhoto.Photo))
                         using (Image savedImage = Image.FromStream(stream))
                         {
@@ -317,6 +359,14 @@ namespace DateConnect
 
             selectedPhotoID = Convert.ToInt32(menuButton.Tag);
 
+            using (DateConnectDbContext db = new DateConnectDbContext())
+            {
+                bool isFav = db.ProfilePhotos.Any(p =>
+                    p.PhotoID == selectedPhotoID && p.UserID == userID && p.IsFavourite);
+                toggleFavouriteMenuItem.Text = isFav ? " ★ Remove from favourites" : " ☆ Add to favourites";
+            }
+
+            contextMenuStripPhoto.Show(menuButton, new Point(0, menuButton.Height));
             int menuWidth = (int)Math.Round(170 * DeviceDpi / 96f);
             contextMenuStripPhoto.MinimumSize = new Size(menuWidth, 0);
             contextMenuStripPhoto.Show(menuButton, new Point(menuButton.Width - menuWidth, menuButton.Height + 6));
@@ -371,6 +421,34 @@ namespace DateConnect
             using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(menuArea, 10))
             {
                 contextMenuStripPhoto.Region = new Region(menuPath);
+            }
+        }
+
+        private void toggleFavouriteMenuItem_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                using (DateConnectDbContext db = new DateConnectDbContext())
+                {
+                    ProfilePhoto? photo = db.ProfilePhotos.FirstOrDefault(p =>
+                        p.PhotoID == selectedPhotoID && p.UserID == userID);
+                    if (photo == null) return;
+
+                    if (!photo.IsFavourite &&
+                        db.ProfilePhotos.Count(p => p.UserID == userID && p.IsFavourite) >= MaxFavouritePhotos)
+                    {
+                        MessageBox.Show("You can favourite up to " + MaxFavouritePhotos + " photos.");
+                        return;
+                    }
+
+                    photo.IsFavourite = !photo.IsFavourite;
+                    db.SaveChanges();
+                }
+                LoadPhotos();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Unable to update favourite: " + ex.Message);
             }
         }
 
@@ -482,11 +560,28 @@ namespace DateConnect
             originalBio = textBio.Text;
             originalMinAge = textMinAge.Text;
             originalMaxAge = textMaxAge.Text;
+            originalPreferredGenders = checkedListBoxPreferredGender.CheckedItems.Cast<string>().ToList();
             originalProfilePicture?.Dispose();
 
             originalProfilePicture = pictureBoxProfile.Image == null
                 ? null
                 : new Bitmap(pictureBoxProfile.Image);
+            textName.ReadOnly = false;
+            textAge.ReadOnly = false;
+            comboGender.Enabled = true;
+            comboLocation.Enabled = true;
+            textInterests.ReadOnly = false;
+            textBio.ReadOnly = false;
+            textMinAge.ReadOnly = false;
+            textMaxAge.ReadOnly = false;
+            checkedListBoxPreferredGender.Enabled = true;
+
+            buttonUploadProfilePicture.Enabled = true;
+            buttonUploadProfilePicture.Visible = true;
+            buttonRemoveProfilePicture.Visible = true;
+            buttonEditProfile.Visible = false;
+            buttonSaveChanges.Visible = true;
+            buttonCancel.Visible = true;
 
             SetEditing(true);
         }
@@ -511,6 +606,17 @@ namespace DateConnect
             textMinAge.Text = originalMinAge;
             textMaxAge.Text = originalMaxAge;
 
+            // Restore original gender preferences
+            for (int i = 0; i < checkedListBoxPreferredGender.Items.Count; i++)
+            {
+                string gender = checkedListBoxPreferredGender.Items[i].ToString() ?? "";
+
+                checkedListBoxPreferredGender.SetItemChecked(
+                    i,
+                    originalPreferredGenders.Contains(gender)
+                );
+            }
+
             Image? currentPicture = pictureBoxProfile.Image;
             pictureBoxProfile.Image = null;
             currentPicture?.Dispose();
@@ -521,6 +627,15 @@ namespace DateConnect
             buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload picture" : "Change picture";
             UpdateProfilePlaceholder();
 
+            textName.ReadOnly = true;
+            textAge.ReadOnly = true;
+            comboGender.Enabled = false;
+            comboLocation.Enabled = false;
+            textInterests.ReadOnly = true;
+            textBio.ReadOnly = true;
+            textMinAge.ReadOnly = true;
+            textMaxAge.ReadOnly = true;
+            checkedListBoxPreferredGender.Enabled = false;
             SetEditing(false);
         }
 
@@ -757,6 +872,7 @@ namespace DateConnect
                 return;
             }
 
+            // Check that profile information is not too long
             if (textName.Text.Length > 100 ||
                 comboGender.Text.Length > 20 ||
                 textInterests.Text.Length > 500 ||
@@ -766,7 +882,17 @@ namespace DateConnect
                     "Some of your profile information is too long. Please shorten it before saving.";
 
                 labelProfileError.Visible = true;
+                return;
+            }
 
+            // Check that at least one preferred gender is selected
+            if (checkedListBoxPreferredGender.CheckedItems.Count == 0)
+            {
+                labelProfileError.Text =
+                    "Please select at least one preferred gender.";
+
+                labelProfileError.Visible = true;
+                checkedListBoxPreferredGender.Focus();
                 return;
             }
 
@@ -801,6 +927,33 @@ namespace DateConnect
                     profile.MinPreferredAge = minAge;
                     profile.MaxPreferredAge = maxAge;
 
+                    // Get the selected gender preferences
+                    List<string> selectedPreferences = checkedListBoxPreferredGender
+                        .CheckedItems
+                        .Cast<string>()
+                        .ToList();
+
+                    // Remove the old preferences for this profile
+                    // Remove the old preferences for this profile
+                    List<ProfileGenderPreference> oldPreferences =
+                        databaseContext.ProfileGenderPreferences
+                            .Where(preference => preference.UserID == profile.UserID)
+                            .ToList();
+
+                    databaseContext.ProfileGenderPreferences.RemoveRange(oldPreferences);
+
+                    // Add the newly selected preferences
+                    foreach (string preferredGender in selectedPreferences)
+                    {
+                        ProfileGenderPreference newPreference = new ProfileGenderPreference
+                        {
+                            UserID = profile.UserID,
+                            PreferredGender = preferredGender
+                        };
+
+                        databaseContext.ProfileGenderPreferences.Add(newPreference);
+                    }
+
                     byte[]? pictureBytes = null;
 
                     // Resize and compress the profile picture before saving
@@ -823,6 +976,21 @@ namespace DateConnect
                     MessageBoxIcon.Information
                 );
 
+                textName.ReadOnly = true;
+                textAge.ReadOnly = true;
+                comboGender.Enabled = false;
+                comboLocation.Enabled = false;
+                textInterests.ReadOnly = true;
+                textBio.ReadOnly = true;
+                textMinAge.ReadOnly = true;
+                textMaxAge.ReadOnly = true;
+                checkedListBoxPreferredGender.Enabled = false;
+
+                buttonUploadProfilePicture.Visible = false;
+                buttonRemoveProfilePicture.Visible = false;
+                buttonEditProfile.Visible = true;
+                buttonSaveChanges.Visible = false;
+                buttonCancel.Visible = false;
                 SetEditing(false);
             }
             catch (Exception ex)
