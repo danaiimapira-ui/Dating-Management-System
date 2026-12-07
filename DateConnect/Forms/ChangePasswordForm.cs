@@ -128,6 +128,7 @@ namespace DateConnect
                     });
 
                     databaseContext.SaveChanges();
+
                 }
 
                 MessageBox.Show("Password changed successfully!", "Success",
