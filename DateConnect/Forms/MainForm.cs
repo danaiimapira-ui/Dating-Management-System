@@ -138,77 +138,6 @@ namespace DateConnect
             }
         }
 
-        private void SearchUsers()
-        {
-            // Get search criteria
-            string searchText = "";
-            string ageText = "";
-            string location = "";
-            string interest = "";
-            string gender = "Any";
-
-            // Validate age
-            int? age = null;
-
-            if (!string.IsNullOrWhiteSpace(ageText))
-            {
-                if (!int.TryParse(ageText, out int enteredAge) || enteredAge <= 0)
-                {
-                    MessageBox.Show("Please enter a valid age.");
-                    return;
-                }
-
-                age = enteredAge;
-            }
-
-            // Check whether any search criteria were entered
-            bool hasSearchCriteria =
-                !string.IsNullOrWhiteSpace(searchText) ||
-                age.HasValue ||
-                (gender != "Any" && !string.IsNullOrWhiteSpace(gender)) ||
-                !string.IsNullOrWhiteSpace(location) ||
-                !string.IsNullOrWhiteSpace(interest);
-
-            if (!hasSearchCriteria)
-            {
-                MessageBox.Show("Please enter what you want to search for.");
-                return;
-            }
-
-            // Save search history
-            SearchHistoryInfo historyInfo = new SearchHistoryInfo();
-
-            historyInfo.SaveSearchHistory(userID, searchText, age, gender, location, interest
-            );
-
-            // Retrieve profiles
-            using (DateConnectDbContext context = new DateConnectDbContext())
-            {
-                var profiles = context.Profiles.ToList();
-
-                string search = searchText.ToLower();
-                string searchLocation = location.ToLower();
-                string searchInterest = interest.ToLower();
-
-                var filteredProfiles = profiles.Where(profile =>
-                    (string.IsNullOrEmpty(search) ||
-                     profile.Name.ToLower().Contains(search)) &&
-
-                    (!age.HasValue || profile.Age == age.Value) &&
-
-                    (gender == "Any" || profile.Gender == gender) &&
-
-                    (string.IsNullOrEmpty(searchLocation) ||
-                     profile.Location.ToLower().Contains(searchLocation)) &&
-
-                    (string.IsNullOrEmpty(searchInterest) ||
-                     (profile.Interests ?? "").ToLower().Contains(searchInterest))
-                ).ToList();
-
-                MessageBox.Show("Profiles found: " + filteredProfiles.Count);
-            }
-        }
-
         // Makes the unread message badge circular
         private void MakeUnreadBadgeRound()
         {
@@ -258,9 +187,10 @@ namespace DateConnect
             UpdateUnreadMessageCount();
         }
 
+        // Search Users lives in Controls/SearchUsersControl
         private void buttonSearch_Click(object sender, EventArgs e)
         {
-            SearchUsers();
+            DateConnect.Controls.SearchUsersControl.ShowInWindow(this, userID);
         }
     }
 }

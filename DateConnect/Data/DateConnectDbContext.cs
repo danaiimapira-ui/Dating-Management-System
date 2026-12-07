@@ -15,6 +15,8 @@ namespace DateConnect.Data
         public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
         public DbSet<SearchHistory> SearchHistories { get; set; }
+        public DbSet<ProfileView> ProfileViews { get; set; }
+        public DbSet<SearchHistorySettings> SearchHistorySettings { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -253,6 +255,29 @@ namespace DateConnect.Data
 
                 entity.Property(history => history.SearchDate)
                     .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<ProfileView>(entity =>
+            {
+                entity.ToTable("ProfileViews");
+
+                entity.HasKey(view => view.ProfileViewID);
+
+                entity.Property(view => view.ProfileViewID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(view => view.ViewedAt)
+                    .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<SearchHistorySettings>(entity =>
+            {
+                entity.ToTable("SearchHistorySettings");
+
+                entity.HasKey(settings => settings.UserID);
+
+                entity.Property(settings => settings.UserID)
+                    .ValueGeneratedNever();
             });
         }
     }
