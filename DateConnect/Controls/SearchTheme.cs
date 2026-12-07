@@ -46,8 +46,9 @@ namespace DateConnect.Controls
 
         // Shared fonts: one of each for the whole app, instead of a new one for
         // every card and heading. Never Dispose these.
-        public static readonly Font CardNameFont = new Font("Segoe UI", 11F, FontStyle.Bold);
+        public static readonly Font CardNameFont = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         public static readonly Font CardTextFont = new Font("Segoe UI", 9.6F);
+        public static readonly Font SmallFont = new Font("Segoe UI", 9F);
         public static readonly Font CardButtonFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
         public static readonly Font TagFont = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
         public static readonly Font BodyFont = new Font("Segoe UI", 10.2F);
