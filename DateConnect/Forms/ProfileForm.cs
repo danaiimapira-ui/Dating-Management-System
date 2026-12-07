@@ -6,6 +6,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Linq;
 using DateConnect.Matching;
+using System.Drawing.Imaging;
 using DateConnect.Data;
 using DateConnect.Models;
 
@@ -29,6 +30,9 @@ namespace DateConnect
 
         private int userID;
         private int selectedPhotoID;
+        private string joinedText = "";
+        private readonly List<RoundedPanel> fieldBoxes = new List<RoundedPanel>();
+        private readonly List<Control[]> fieldRows = new List<Control[]>();
 
         public bool AccountDeleted { get; private set; } = false;
 
@@ -36,13 +40,15 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
+            ShowLocationIcon();
             Control locationParent = textLocation.Parent ?? this;
             comboLocation.Location = textLocation.Location;
             comboLocation.Width = textLocation.Width;
             comboLocation.Font = textLocation.Font;
             comboLocation.Anchor = textLocation.Anchor;
             comboLocation.TabIndex = textLocation.TabIndex;
-            textLocation.Visible = false;
+            comboLocation.FlatStyle = FlatStyle.Flat;
+            comboLocation.BackColor = Color.FromArgb(247, 247, 247);
             locationParent.Controls.Add(comboLocation);
             LocationHelpers.Attach(comboLocation, LocationHelpers.CreateService());
             comboLocation.Enabled = false;
@@ -52,10 +58,15 @@ namespace DateConnect
                 circle.AddEllipse(0, 0, pictureBoxProfile.Width, pictureBoxProfile.Height);
                 pictureBoxProfile.Region = new Region(circle);
             }
-            buttonUploadProfilePicture.Visible = false;
-            buttonRemoveProfilePicture.Visible = false;
+            contextMenuStripPhoto.Renderer = new PhotoMenuRenderer();
+            contextMenuStripPhoto.DropShadowEnabled = false;
+            contextMenuStripPhoto.Padding = new Padding(0);
+            contextMenuStripPhoto.Opened += ContextMenuStripPhoto_Opened;
+
+            CreateFieldBoxes();
             LoadProfile();
             LoadPhotos();
+            SetEditing(false);
         }
 
         private void LoadProfile()
@@ -80,6 +91,11 @@ namespace DateConnect
                     textBio.Text = profile.Bio ?? "";
                     textMinAge.Text = profile.MinPreferredAge.ToString();
                     textMaxAge.Text = profile.MaxPreferredAge.ToString();
+
+                    UserAccount? account = databaseContext.UserAccounts
+                        .FirstOrDefault(existingAccount => existingAccount.UserID == userID);
+
+                    joinedText = account == null ? "" : "  ·  Joined " + account.RegisteredAt.ToString("MMM yyyy");
 
                     comboLocation.Items.Clear();
                     comboLocation.Text = "";
@@ -142,32 +158,34 @@ namespace DateConnect
                         .OrderByDescending(photo => photo.UploadedAt)
                         .ToList();
 
+                    int tileSize = Math.Max(120, (flowLayoutPanelPhotos.MaximumSize.Width - 4 * 16) / 4);
+
                     foreach (ProfilePhoto savedPhoto in savedPhotos)
                     {
                         PictureBox photoBox = new PictureBox();
-                        photoBox.Size = new Size(350, 350);
+                        photoBox.Size = new Size(tileSize, tileSize);
                         photoBox.Margin = new Padding(8);
                         photoBox.SizeMode = PictureBoxSizeMode.Zoom;
-                        photoBox.BackColor = Color.White;
+                        photoBox.BackColor = Color.FromArgb(240, 241, 243);
                         photoBox.Tag = savedPhoto.PhotoID;
 
-                        Button menuButton = new Button();
-                        menuButton.Text = "⋮";
-                        menuButton.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-                        menuButton.Size = new Size(34, 34);
-                        menuButton.Location = new Point(photoBox.Width - 42, 8);
-                        menuButton.FlatStyle = FlatStyle.Flat;
-                        menuButton.FlatAppearance.BorderSize = 0;
-                        menuButton.Padding = new Padding(0);
-                        menuButton.TextAlign = ContentAlignment.MiddleCenter;
-                        menuButton.ForeColor = Color.Black;
-                        menuButton.BackColor = Color.FromArgb(255, 209, 220);
-                        menuButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 182, 193);
-                        menuButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 182, 193);
-                        menuButton.UseCompatibleTextRendering = true;
+                        using (GraphicsPath tilePath = RoundedPanel.CreateRoundedPath(new Rectangle(0, 0, tileSize, tileSize), 12))
+                        {
+                            photoBox.Region = new Region(tilePath);
+                        }
+
+                        int menuSize = (int)Math.Round(26 * DeviceDpi / 96f);
+
+                        Panel menuButton = new Panel();
+                        menuButton.Size = new Size(menuSize, menuSize);
+                        menuButton.Location = new Point(photoBox.Width - menuSize - 10, 10);
+                        menuButton.BackColor = Color.FromArgb(250, 228, 234);
                         menuButton.Cursor = Cursors.Hand;
                         menuButton.Tag = savedPhoto.PhotoID;
                         menuButton.Click += buttonPhotoMenu_Click;
+                        menuButton.Paint += PhotoMenuButton_Paint;
+                        menuButton.MouseEnter += PhotoMenuButton_MouseEnter;
+                        menuButton.MouseLeave += PhotoMenuButton_MouseLeave;
 
                         using (GraphicsPath circle = new GraphicsPath())
                         {
@@ -188,7 +206,7 @@ namespace DateConnect
                     }
                 }
 
-                labelMyPhotos.Text = "My Photos (" + photoCount + ")";
+                labelMyPhotos.Text = "My photos (" + photoCount + ")";
             }
             catch (Exception exception)
             {
@@ -217,17 +235,26 @@ namespace DateConnect
                 {
                     try
                     {
-                        byte[] photoBytes = File.ReadAllBytes(openFileDialog.FileName);
+                        // Check the size of the selected photo
+                        FileInfo selectedFile = new FileInfo(openFileDialog.FileName);
 
-                        if (photoBytes.Length > 5 * 1024 * 1024)
+                        if (selectedFile.Length > 20 * 1024 * 1024)
                         {
                             MessageBox.Show(
-                                "This photo is too big. Please choose a photo smaller than 5 MB.",
+                                "This photo is too big. Please choose a photo of 20 MB or less.",
                                 "Photo Too Big",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning
                             );
                             return;
+                        }
+
+                        // Resize and compress the selected gallery photo
+                        byte[] photoBytes;
+
+                        using (Image selectedImage = Image.FromFile(openFileDialog.FileName))
+                        {
+                            photoBytes = CompressPicture(selectedImage, 1920);
                         }
 
                         using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -259,7 +286,7 @@ namespace DateConnect
 
         private void buttonPhotoMenu_Click(object? sender, EventArgs e)
         {
-            Button? menuButton = sender as Button;
+            Control? menuButton = sender as Control;
 
             if (menuButton == null)
             {
@@ -268,7 +295,61 @@ namespace DateConnect
 
             selectedPhotoID = Convert.ToInt32(menuButton.Tag);
 
-            contextMenuStripPhoto.Show(menuButton, new Point(0, menuButton.Height));
+            int menuWidth = (int)Math.Round(170 * DeviceDpi / 96f);
+            contextMenuStripPhoto.MinimumSize = new Size(menuWidth, 0);
+            contextMenuStripPhoto.Show(menuButton, new Point(menuButton.Width - menuWidth, menuButton.Height + 6));
+        }
+
+        private void PhotoMenuButton_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Control menuButton)
+            {
+                return;
+            }
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (Pen borderPen = new Pen(Color.FromArgb(232, 205, 213)))
+            using (SolidBrush dotBrush = new SolidBrush(Color.FromArgb(128, 0, 32)))
+            {
+                e.Graphics.DrawEllipse(borderPen, 0, 0, menuButton.Width - 1, menuButton.Height - 1);
+
+                float dotSize = Math.Max(3f, menuButton.Width / 8f);
+                float gap = dotSize * 0.7f;
+                float dotX = (menuButton.Width - dotSize) / 2f;
+                float firstDotY = (menuButton.Height - (dotSize * 3 + gap * 2)) / 2f;
+
+                for (int index = 0; index < 3; index++)
+                {
+                    e.Graphics.FillEllipse(dotBrush, dotX, firstDotY + index * (dotSize + gap), dotSize, dotSize);
+                }
+            }
+        }
+
+        private void PhotoMenuButton_MouseEnter(object? sender, EventArgs e)
+        {
+            if (sender is Control menuButton)
+            {
+                menuButton.BackColor = Color.FromArgb(244, 200, 214);
+            }
+        }
+
+        private void PhotoMenuButton_MouseLeave(object? sender, EventArgs e)
+        {
+            if (sender is Control menuButton)
+            {
+                menuButton.BackColor = Color.FromArgb(250, 228, 234);
+            }
+        }
+
+        private void ContextMenuStripPhoto_Opened(object? sender, EventArgs e)
+        {
+            Rectangle menuArea = new Rectangle(0, 0, contextMenuStripPhoto.Width, contextMenuStripPhoto.Height);
+
+            using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(menuArea, 10))
+            {
+                contextMenuStripPhoto.Region = new Region(menuPath);
+            }
         }
 
         private void deletePhotoToolStripMenuItem_Click(object sender, EventArgs e)
@@ -384,21 +465,8 @@ namespace DateConnect
             originalProfilePicture = pictureBoxProfile.Image == null
                 ? null
                 : new Bitmap(pictureBoxProfile.Image);
-            textName.ReadOnly = false;
-            textAge.ReadOnly = false;
-            comboGender.Enabled = true;
-            comboLocation.Enabled = true;
-            textInterests.ReadOnly = false;
-            textBio.ReadOnly = false;
-            textMinAge.ReadOnly = false;
-            textMaxAge.ReadOnly = false;
 
-            buttonUploadProfilePicture.Enabled = true;
-            buttonUploadProfilePicture.Visible = true;
-            buttonRemoveProfilePicture.Visible = true;
-            buttonEditProfile.Visible = false;
-            buttonSaveChanges.Visible = true;
-            buttonCancel.Visible = true;
+            SetEditing(true);
         }
 
         // Cancel button
@@ -428,26 +496,113 @@ namespace DateConnect
             pictureBoxProfile.Image = originalProfilePicture;
             originalProfilePicture = null;
 
-            buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload Picture" : "Change Picture";
+            buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload picture" : "Change picture";
             UpdateProfilePlaceholder();
 
-            textName.ReadOnly = true;
-            textAge.ReadOnly = true;
-            comboGender.Enabled = false;
-            comboLocation.Enabled = false;
-            textInterests.ReadOnly = true;
-            textBio.ReadOnly = true;
-            textMinAge.ReadOnly = true;
-            textMaxAge.ReadOnly = true;
+            SetEditing(false);
+        }
 
-            // Hide picture buttons after cancelling
-            buttonUploadProfilePicture.Visible = false;
-            buttonRemoveProfilePicture.Visible = false;
+        // Resizes the picture while maintaining its aspect ratio
+        private Bitmap ResizePicture(Image originalImage, int maximumSize)
+        {
+            double resizeRatio = Math.Min(
+                1.0,
+                Math.Min(
+                    (double)maximumSize / originalImage.Width,
+                    (double)maximumSize / originalImage.Height
+                )
+            );
 
-            // Return to View Profile mode
-            buttonEditProfile.Visible = true;
-            buttonSaveChanges.Visible = false;
-            buttonCancel.Visible = false;
+            int newWidth = Math.Max(1,
+                (int)(originalImage.Width * resizeRatio));
+
+            int newHeight = Math.Max(1,
+                (int)(originalImage.Height * resizeRatio));
+
+            Bitmap resizedImage = new Bitmap(newWidth, newHeight);
+
+            using (Graphics graphics = Graphics.FromImage(resizedImage))
+            {
+                graphics.Clear(Color.White);
+
+                graphics.InterpolationMode =
+                    InterpolationMode.HighQualityBicubic;
+
+                graphics.SmoothingMode =
+                    SmoothingMode.HighQuality;
+
+                graphics.PixelOffsetMode =
+                    PixelOffsetMode.HighQuality;
+
+                graphics.DrawImage(
+                    originalImage,
+                    0,
+                    0,
+                    newWidth,
+                    newHeight
+                );
+            }
+
+            return resizedImage;
+        }
+
+
+        // Crops the profile picture into a square
+        private Bitmap CropProfilePicture(Image originalImage)
+        {
+            int cropSize = Math.Min(
+                originalImage.Width,
+                originalImage.Height
+            );
+
+            int cropX = (originalImage.Width - cropSize) / 2;
+            int cropY = (originalImage.Height - cropSize) / 2;
+
+            Bitmap croppedImage = new Bitmap(512, 512);
+
+            using (Graphics graphics = Graphics.FromImage(croppedImage))
+            {
+                graphics.InterpolationMode =
+                    InterpolationMode.HighQualityBicubic;
+
+                graphics.DrawImage(
+                    originalImage,
+                    new Rectangle(0, 0, 512, 512),
+                    new Rectangle(cropX, cropY, cropSize, cropSize),
+                    GraphicsUnit.Pixel
+                );
+            }
+
+            return croppedImage;
+        }
+
+        // Compresses the picture before saving it to the database
+        private byte[] CompressPicture(Image originalImage, int maximumSize)
+        {
+            using (Bitmap resizedImage = ResizePicture(originalImage, maximumSize))
+            using (MemoryStream stream = new MemoryStream())
+            {
+                ImageCodecInfo jpegEncoder = ImageCodecInfo
+                    .GetImageEncoders()
+                    .First(encoder => encoder.MimeType == "image/jpeg");
+
+                using (EncoderParameters encoderParameters =
+                    new EncoderParameters(1))
+                {
+                    encoderParameters.Param[0] = new EncoderParameter(
+                        System.Drawing.Imaging.Encoder.Quality,
+                        85L
+                    );
+
+                    resizedImage.Save(
+                        stream,
+                        jpegEncoder,
+                        encoderParameters
+                    );
+                }
+
+                return stream.ToArray();
+            }
         }
 
         // Upload Profile Picture button
@@ -463,16 +618,33 @@ namespace DateConnect
                 {
                     try
                     {
-                        // Load the selected picture
+                        // Check the size of the selected picture
+                        FileInfo selectedFile = new FileInfo(openFileDialog.FileName);
+
+                        if (selectedFile.Length > 20 * 1024 * 1024)
+                        {
+                            MessageBox.Show(
+                                "This picture is too big. Please choose a picture of 20 MB or less.",
+                                "Picture Too Big",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning
+                            );
+
+                            return;
+                        }
+
+                        // Load and crop the selected profile picture
                         using (Image selectedImage = Image.FromFile(openFileDialog.FileName))
                         {
                             Image? oldImage = pictureBoxProfile.Image;
-                            pictureBoxProfile.Image = new Bitmap(selectedImage);
+
+                            pictureBoxProfile.Image = CropProfilePicture(selectedImage);
+
                             oldImage?.Dispose();
                         }
 
                         // Change the button text
-                        buttonUploadProfilePicture.Text = "Change Picture";
+                        buttonUploadProfilePicture.Text = "Change picture";
                         UpdateProfilePlaceholder();
                     }
                     catch (Exception ex)
@@ -609,17 +781,12 @@ namespace DateConnect
 
                     byte[]? pictureBytes = null;
 
+                    // Resize and compress the profile picture before saving
                     if (pictureBoxProfile.Image != null)
                     {
-                        using (MemoryStream stream = new MemoryStream())
-                        {
-                            pictureBoxProfile.Image.Save(
-                                stream,
-                                System.Drawing.Imaging.ImageFormat.Png
-                            );
-
-                            pictureBytes = stream.ToArray();
-                        }
+                        pictureBytes = CompressPicture(
+                            pictureBoxProfile.Image, 512
+                        );
                     }
 
                     profile.ProfilePictureData = pictureBytes;
@@ -634,20 +801,7 @@ namespace DateConnect
                     MessageBoxIcon.Information
                 );
 
-                textName.ReadOnly = true;
-                textAge.ReadOnly = true;
-                comboGender.Enabled = false;
-                comboLocation.Enabled = false;
-                textInterests.ReadOnly = true;
-                textBio.ReadOnly = true;
-                textMinAge.ReadOnly = true;
-                textMaxAge.ReadOnly = true;
-
-                buttonUploadProfilePicture.Visible = false;
-                buttonRemoveProfilePicture.Visible = false;
-                buttonEditProfile.Visible = true;
-                buttonSaveChanges.Visible = false;
-                buttonCancel.Visible = false;
+                SetEditing(false);
             }
             catch (Exception ex)
             {
@@ -665,20 +819,259 @@ namespace DateConnect
             Image? oldImage = pictureBoxProfile.Image;
             pictureBoxProfile.Image = null;
             oldImage?.Dispose();
-            buttonUploadProfilePicture.Text = "Upload Picture";
+            buttonUploadProfilePicture.Text = "Upload picture";
             UpdateProfilePlaceholder();
+        }
+
+        private void SetEditing(bool isEditing)
+        {
+            textName.ReadOnly = !isEditing;
+            textAge.ReadOnly = !isEditing;
+            textInterests.ReadOnly = !isEditing;
+            textBio.ReadOnly = !isEditing;
+            textMinAge.ReadOnly = !isEditing;
+            textMaxAge.ReadOnly = !isEditing;
+            comboGender.Enabled = isEditing;
+            comboLocation.Enabled = isEditing;
+
+            comboGender.Visible = isEditing;
+            comboLocation.Visible = isEditing;
+            textGender.Visible = !isEditing;
+            textLocation.Visible = !isEditing;
+            textInterests.Visible = isEditing;
+            flowLayoutPanelInterests.Visible = !isEditing;
+
+            UpdateFieldBoxes(isEditing);
+
+            buttonUploadProfilePicture.Visible = isEditing;
+            buttonRemoveProfilePicture.Visible = isEditing;
+            buttonEditProfile.Visible = !isEditing;
+            buttonSaveChanges.Visible = isEditing;
+            buttonCancel.Visible = isEditing;
+
+            if (isEditing)
+            {
+                buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload picture" : "Change picture";
+                return;
+            }
+
+            textGender.Text = comboGender.Text;
+            textLocation.Text = comboLocation.Text;
+            labelDisplayName.Text = textName.Text + ", " + textAge.Text;
+            labelDisplayLocation.Text = comboLocation.Text + joinedText;
+            ShowInterestTags();
+        }
+
+        private void CreateFieldBoxes()
+        {
+            AddFieldBox(textName, textName);
+            AddFieldBox(textAge, textAge);
+            AddFieldBox(textGender, comboGender);
+            AddFieldBox(textLocation, comboLocation);
+            AddFieldBox(textMinAge, textMinAge);
+            AddFieldBox(textMaxAge, textMaxAge);
+            AddFieldBox(textInterests, textInterests);
+
+            panelNameLine.Visible = false;
+            panelAgeLine.Visible = false;
+            panelGenderLine.Visible = false;
+        }
+
+        private void AddFieldBox(Control viewField, Control editField)
+        {
+            if (viewField.Parent == null)
+            {
+                return;
+            }
+
+            RoundedPanel fieldBox = new RoundedPanel();
+            fieldBox.CornerRadius = 8;
+            viewField.Parent.Controls.Add(fieldBox);
+            fieldBox.SendToBack();
+
+            fieldBoxes.Add(fieldBox);
+            fieldRows.Add(new Control[] { viewField, editField });
+        }
+
+        private void UpdateFieldBoxes(bool isEditing)
+        {
+            Color boxColour = isEditing ? Color.White : Color.FromArgb(247, 247, 247);
+            Color borderColour = isEditing ? Color.FromArgb(196, 120, 140) : Color.FromArgb(229, 231, 235);
+
+            for (int index = 0; index < fieldBoxes.Count; index++)
+            {
+                Control field = isEditing ? fieldRows[index][1] : fieldRows[index][0];
+                RoundedPanel fieldBox = fieldBoxes[index];
+
+                fieldBox.Visible = isEditing || field != textInterests;
+                fieldBox.Bounds = new Rectangle(field.Left - 10, field.Top - 7, field.Width + 20, field.Height + 14);
+                fieldBox.BackColor = boxColour;
+                fieldBox.BorderColor = borderColour;
+                field.BackColor = boxColour;
+            }
+
+            roundedPanelBioBox.BackColor = boxColour;
+            roundedPanelBioBox.BorderColor = borderColour;
+            textBio.BackColor = boxColour;
+        }
+
+        private void ShowInterestTags()
+        {
+            flowLayoutPanelInterests.SuspendLayout();
+
+            foreach (Control oldTag in flowLayoutPanelInterests.Controls.Cast<Control>().ToList())
+            {
+                flowLayoutPanelInterests.Controls.Remove(oldTag);
+                oldTag.Dispose();
+            }
+
+            foreach (string interest in textInterests.Text.Split(','))
+            {
+                string trimmedInterest = interest.Trim();
+
+                if (trimmedInterest == "")
+                {
+                    continue;
+                }
+
+                Label tagLabel = new Label();
+                tagLabel.AutoSize = true;
+                tagLabel.Font = new Font("Segoe UI", 9.6F);
+                tagLabel.ForeColor = Color.FromArgb(128, 0, 32);
+                tagLabel.BackColor = flowLayoutPanelInterests.Controls.Count % 2 == 0
+                    ? Color.FromArgb(248, 214, 224)
+                    : Color.FromArgb(253, 240, 244);
+                tagLabel.Padding = new Padding(10, 5, 10, 5);
+                tagLabel.Margin = new Padding(0, 0, 8, 8);
+                tagLabel.Text = trimmedInterest;
+                tagLabel.Size = tagLabel.PreferredSize;
+
+                using (GraphicsPath tagPath = RoundedPanel.CreateRoundedPath(new Rectangle(0, 0, tagLabel.Width, tagLabel.Height), tagLabel.Height / 2))
+                {
+                    tagLabel.Region = new Region(tagPath);
+                }
+
+                flowLayoutPanelInterests.Controls.Add(tagLabel);
+            }
+
+            if (flowLayoutPanelInterests.Controls.Count == 0)
+            {
+                Label emptyLabel = new Label();
+                emptyLabel.AutoSize = true;
+                emptyLabel.Font = new Font("Segoe UI", 10.2F);
+                emptyLabel.ForeColor = Color.FromArgb(107, 107, 107);
+                emptyLabel.Text = "No interests added yet";
+                flowLayoutPanelInterests.Controls.Add(emptyLabel);
+            }
+
+            flowLayoutPanelInterests.ResumeLayout();
+        }
+
+        private void PanelBanner_Paint(object? sender, PaintEventArgs e)
+        {
+            if (panelBanner.Width <= 0 || panelBanner.Height <= 0)
+            {
+                return;
+            }
+
+            using (LinearGradientBrush bannerBrush = new LinearGradientBrush(panelBanner.ClientRectangle,
+                Color.FromArgb(96, 0, 24), Color.FromArgb(128, 0, 32), LinearGradientMode.Horizontal))
+            {
+                e.Graphics.FillRectangle(bannerBrush, panelBanner.ClientRectangle);
+            }
+        }
+
+        private void PictureBoxProfile_Paint(object? sender, PaintEventArgs e)
+        {
+            if (pictureBoxProfile.Image != null)
+            {
+                return;
+            }
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int ring = pictureBoxProfile.Padding.Left;
+            int size = pictureBoxProfile.Width - ring * 2;
+            Rectangle circle = new Rectangle(ring, ring, size, size);
+
+            using (GraphicsPath circlePath = new GraphicsPath())
+            using (SolidBrush backBrush = new SolidBrush(Color.FromArgb(229, 231, 235)))
+            using (SolidBrush personBrush = new SolidBrush(Color.FromArgb(156, 163, 175)))
+            {
+                circlePath.AddEllipse(circle);
+                e.Graphics.FillPath(backBrush, circlePath);
+                e.Graphics.SetClip(circlePath);
+
+                int headSize = size * 34 / 100;
+                e.Graphics.FillEllipse(personBrush, ring + (size - headSize) / 2, ring + size * 20 / 100, headSize, headSize);
+
+                int bodyWidth = size * 64 / 100;
+                e.Graphics.FillEllipse(personBrush, ring + (size - bodyWidth) / 2, ring + size * 60 / 100, bodyWidth, size * 56 / 100);
+
+                e.Graphics.ResetClip();
+            }
+        }
+
+        private void ShowLocationIcon()
+        {
+            int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
+            int iconHeight = textHeight + 2;
+            int iconWidth = iconHeight * 78 / 96;
+
+            labelDisplayLocationIcon.AutoSize = false;
+            labelDisplayLocationIcon.Text = "";
+            labelDisplayLocationIcon.Size = new Size(iconWidth, iconHeight);
+            labelDisplayLocationIcon.Location = new Point(labelDisplayLocation.Left - iconWidth - 2,
+                labelDisplayLocation.Top + (textHeight - iconHeight) / 2);
+            labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
+        }
+
+        private void LabelPhotosIcon_Paint(object? sender, PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int size = Math.Min(labelPhotosIcon.Width, labelPhotosIcon.Height);
+            float unit = size / 36f;
+            float left = (labelPhotosIcon.Width - size) / 2f + 9 * unit;
+            float top = (labelPhotosIcon.Height - size) / 2f + 10 * unit;
+            float width = 18 * unit;
+            float height = 15 * unit;
+
+            using (Pen iconPen = new Pen(Color.FromArgb(128, 0, 32), Math.Max(1.5f, 1.6f * unit)))
+            using (SolidBrush iconBrush = new SolidBrush(Color.FromArgb(128, 0, 32)))
+            {
+                iconPen.LineJoin = LineJoin.Round;
+
+                using (GraphicsPath framePath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle((int)left, (int)top, (int)width, (int)height), (int)Math.Max(2, 3 * unit)))
+                {
+                    e.Graphics.DrawPath(iconPen, framePath);
+                }
+
+                e.Graphics.FillEllipse(iconBrush, left + 11.5f * unit, top + 3 * unit, 3 * unit, 3 * unit);
+
+                PointF[] mountain =
+                {
+                    new PointF(left + 2 * unit, top + height - 2.5f * unit),
+                    new PointF(left + 7 * unit, top + 6.5f * unit),
+                    new PointF(left + 11 * unit, top + 10.5f * unit),
+                    new PointF(left + 13 * unit, top + 8.5f * unit),
+                    new PointF(left + width - 2 * unit, top + height - 2.5f * unit)
+                };
+
+                e.Graphics.DrawLines(iconPen, mountain);
+            }
+        }
+
+        private void PanelBanner_Resize(object? sender, EventArgs e)
+        {
+            panelBanner.Invalidate();
         }
 
         private void UpdateProfilePlaceholder()
         {
-            if (pictureBoxProfile.Image == null)
-            {
-                pictureBoxProfile.BackgroundImage = Properties.Resources.profile_placeholder;
-            }
-            else
-            {
-                pictureBoxProfile.BackgroundImage = null;
-            }
+            pictureBoxProfile.BackgroundImage = null;
+            pictureBoxProfile.Invalidate();
         }
 
         // Back button to go back to MainForm
@@ -712,6 +1105,64 @@ namespace DateConnect
         private void textInterests_TextChanged(object sender, EventArgs e)
         {
 
+        }
+    }
+
+    public class PhotoMenuRenderer : ToolStripProfessionalRenderer
+    {
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            e.Graphics.Clear(Color.FromArgb(250, 228, 234));
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle border = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+
+            using (GraphicsPath borderPath = RoundedPanel.CreateRoundedPath(border, 10))
+            using (Pen borderPen = new Pen(Color.FromArgb(232, 205, 213)))
+            {
+                e.Graphics.DrawPath(borderPen, borderPath);
+            }
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            Rectangle itemArea = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
+            Color fillColour = e.Item.Selected ? Color.FromArgb(246, 210, 222) : Color.FromArgb(250, 228, 234);
+            string binIcon = "\uE74D";
+
+            using (SolidBrush fillBrush = new SolidBrush(fillColour))
+            using (Font iconFont = new Font("Segoe MDL2 Assets", e.Item.Font.Size + 0.5f))
+            using (Font textFont = new Font("Segoe UI", e.Item.Font.Size, FontStyle.Bold))
+            using (SolidBrush textBrush = new SolidBrush(e.Item.ForeColor))
+            using (StringFormat tightFormat = new StringFormat(StringFormat.GenericTypographic))
+            {
+                e.Graphics.FillRectangle(fillBrush, itemArea);
+
+                tightFormat.LineAlignment = StringAlignment.Center;
+
+                SizeF iconSize = e.Graphics.MeasureString(binIcon, iconFont, PointF.Empty, tightFormat);
+                SizeF textSize = e.Graphics.MeasureString(e.Item.Text, textFont, PointF.Empty, tightFormat);
+                float gap = textSize.Height * 0.4f;
+                float left = (e.Item.Width - iconSize.Width - gap - textSize.Width) / 2f;
+
+                RectangleF iconArea = new RectangleF(left, 1, iconSize.Width + 2, e.Item.Height);
+                RectangleF boldIconArea = new RectangleF(left + 0.7f, 1, iconSize.Width + 2, e.Item.Height);
+                RectangleF textArea = new RectangleF(left + iconSize.Width + gap, 0, textSize.Width + 4, e.Item.Height);
+
+                e.Graphics.DrawString(binIcon, iconFont, textBrush, iconArea, tightFormat);
+                e.Graphics.DrawString(binIcon, iconFont, textBrush, boldIconArea, tightFormat);
+                e.Graphics.DrawString(e.Item.Text, textFont, textBrush, textArea, tightFormat);
+            }
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
         }
     }
 }

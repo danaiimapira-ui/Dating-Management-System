@@ -29,164 +29,131 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            panelBanner = new Panel();
-            flowLayoutHeader = new FlowLayoutPanel();
-            pictureBoxMessagesHearts2 = new PictureBox();
-            pictureBoxHearts1 = new PictureBox();
-            labelMessage = new Label();
-            buttonGoBack = new Button();
             panelChatList = new Panel();
             flowLayoutPanelChatList = new FlowLayoutPanel();
             labelYourChats = new Label();
+            roundedPanelSearch = new RoundedPanel();
+            labelSearchIcon = new Label();
+            textBoxSearch = new TextBox();
             flowLayoutChats = new FlowLayoutPanel();
             panelChat = new Panel();
             flowLayoutPanelMessages = new FlowLayoutPanel();
             panelSend = new Panel();
-            buttonSend = new Button();
+            roundedButtonEmoji = new RoundedButton();
+            buttonChatSend = new RoundedButton();
+            roundedPaneChatlMessage = new RoundedPanel();
             textBoxMessage = new TextBox();
             panelChatHeader = new Panel();
+            roundedPanelChatAvatar = new RoundedPanel();
+            labelChatAvatarLetter = new Label();
+            pictureBoxChatAvatar = new PictureBox();
             labelChatSubtitle = new Label();
             labelChatName = new Label();
-            pictureBoxChatAvatar = new PictureBox();
             timerRefresh = new System.Windows.Forms.Timer(components);
-            panelBanner.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxMessagesHearts2).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxHearts1).BeginInit();
+            labelMessage = new Label();
+            flowLayoutHeader = new FlowLayoutPanel();
+            panelBanner = new Panel();
+            roundedButtonGoBack = new RoundedButton();
+            labelMessageAssistantSubtitle = new Label();
             panelChatList.SuspendLayout();
             flowLayoutPanelChatList.SuspendLayout();
+            roundedPanelSearch.SuspendLayout();
             panelChat.SuspendLayout();
             panelSend.SuspendLayout();
+            roundedPaneChatlMessage.SuspendLayout();
             panelChatHeader.SuspendLayout();
+            roundedPanelChatAvatar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBoxChatAvatar).BeginInit();
+            panelBanner.SuspendLayout();
             SuspendLayout();
-            // 
-            // panelBanner
-            // 
-            panelBanner.BackColor = Color.Transparent;
-            panelBanner.BackgroundImage = Properties.Resources.messages_waves;
-            panelBanner.BackgroundImageLayout = ImageLayout.Stretch;
-            panelBanner.Controls.Add(flowLayoutHeader);
-            panelBanner.Controls.Add(pictureBoxMessagesHearts2);
-            panelBanner.Controls.Add(pictureBoxHearts1);
-            panelBanner.Controls.Add(labelMessage);
-            panelBanner.Controls.Add(buttonGoBack);
-            panelBanner.Dock = DockStyle.Top;
-            panelBanner.Location = new Point(0, 0);
-            panelBanner.Margin = new Padding(6);
-            panelBanner.Name = "panelBanner";
-            panelBanner.Size = new Size(2374, 410);
-            panelBanner.TabIndex = 0;
-            // 
-            // flowLayoutHeader
-            // 
-            flowLayoutHeader.Anchor = AnchorStyles.Top;
-            flowLayoutHeader.AutoSize = true;
-            flowLayoutHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flowLayoutHeader.Location = new Point(486, 46);
-            flowLayoutHeader.Name = "flowLayoutHeader";
-            flowLayoutHeader.Size = new Size(0, 0);
-            flowLayoutHeader.TabIndex = 4;
-            flowLayoutHeader.WrapContents = false;
-            // 
-            // pictureBoxMessagesHearts2
-            // 
-            pictureBoxMessagesHearts2.Anchor = AnchorStyles.None;
-            pictureBoxMessagesHearts2.BackgroundImage = Properties.Resources.Messages_heart_right;
-            pictureBoxMessagesHearts2.BackgroundImageLayout = ImageLayout.Zoom;
-            pictureBoxMessagesHearts2.Location = new Point(1424, 55);
-            pictureBoxMessagesHearts2.Margin = new Padding(10, 0, 10, 0);
-            pictureBoxMessagesHearts2.Name = "pictureBoxMessagesHearts2";
-            pictureBoxMessagesHearts2.Size = new Size(404, 139);
-            pictureBoxMessagesHearts2.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBoxMessagesHearts2.TabIndex = 3;
-            pictureBoxMessagesHearts2.TabStop = false;
-            // 
-            // pictureBoxHearts1
-            // 
-            pictureBoxHearts1.Anchor = AnchorStyles.None;
-            pictureBoxHearts1.BackgroundImage = Properties.Resources.Messages_heart_left;
-            pictureBoxHearts1.BackgroundImageLayout = ImageLayout.Zoom;
-            pictureBoxHearts1.Location = new Point(552, 55);
-            pictureBoxHearts1.Margin = new Padding(10, 0, 10, 0);
-            pictureBoxHearts1.Name = "pictureBoxHearts1";
-            pictureBoxHearts1.Size = new Size(404, 139);
-            pictureBoxHearts1.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBoxHearts1.TabIndex = 2;
-            pictureBoxHearts1.TabStop = false;
-            // 
-            // labelMessage
-            // 
-            labelMessage.Anchor = AnchorStyles.None;
-            labelMessage.AutoSize = true;
-            labelMessage.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelMessage.ForeColor = Color.Firebrick;
-            labelMessage.Location = new Point(999, 68);
-            labelMessage.Margin = new Padding(10, 0, 10, 0);
-            labelMessage.Name = "labelMessage";
-            labelMessage.Size = new Size(378, 99);
-            labelMessage.TabIndex = 1;
-            labelMessage.Text = "Messages";
-            // 
-            // buttonGoBack
-            // 
-            buttonGoBack.BackColor = Color.Moccasin;
-            buttonGoBack.FlatStyle = FlatStyle.Flat;
-            buttonGoBack.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonGoBack.Location = new Point(26, 25);
-            buttonGoBack.Margin = new Padding(6);
-            buttonGoBack.Name = "buttonGoBack";
-            buttonGoBack.Size = new Size(208, 72);
-            buttonGoBack.TabIndex = 0;
-            buttonGoBack.Text = "Go Back";
-            buttonGoBack.UseVisualStyleBackColor = false;
-            buttonGoBack.Click += buttonGoBack_Click;
             // 
             // panelChatList
             // 
             panelChatList.BackColor = Color.FromArgb(255, 240, 243);
             panelChatList.Controls.Add(flowLayoutPanelChatList);
             panelChatList.Dock = DockStyle.Left;
-            panelChatList.Location = new Point(0, 410);
+            panelChatList.Location = new Point(0, 228);
             panelChatList.Margin = new Padding(6);
             panelChatList.Name = "panelChatList";
-            panelChatList.Size = new Size(610, 1134);
+            panelChatList.Size = new Size(610, 1316);
             panelChatList.TabIndex = 1;
             // 
             // flowLayoutPanelChatList
             // 
+            flowLayoutPanelChatList.BackColor = Color.White;
             flowLayoutPanelChatList.Controls.Add(labelYourChats);
+            flowLayoutPanelChatList.Controls.Add(roundedPanelSearch);
             flowLayoutPanelChatList.Controls.Add(flowLayoutChats);
             flowLayoutPanelChatList.Dock = DockStyle.Fill;
             flowLayoutPanelChatList.FlowDirection = FlowDirection.TopDown;
             flowLayoutPanelChatList.Location = new Point(0, 0);
             flowLayoutPanelChatList.Margin = new Padding(6);
             flowLayoutPanelChatList.Name = "flowLayoutPanelChatList";
-            flowLayoutPanelChatList.Size = new Size(610, 1134);
+            flowLayoutPanelChatList.Size = new Size(610, 1316);
             flowLayoutPanelChatList.TabIndex = 1;
             flowLayoutPanelChatList.WrapContents = false;
             // 
             // labelYourChats
             // 
             labelYourChats.Anchor = AnchorStyles.Top;
+            labelYourChats.BackColor = Color.White;
             labelYourChats.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelYourChats.ForeColor = Color.Firebrick;
             labelYourChats.Location = new Point(6, 0);
             labelYourChats.Margin = new Padding(6, 0, 6, 0);
             labelYourChats.Name = "labelYourChats";
             labelYourChats.Padding = new Padding(26, 0, 0, 0);
-            labelYourChats.Size = new Size(604, 82);
+            labelYourChats.Size = new Size(604, 85);
             labelYourChats.TabIndex = 0;
-            labelYourChats.Text = "Your Chats";
+            labelYourChats.Text = "Conversations";
             labelYourChats.TextAlign = ContentAlignment.MiddleCenter;
+            labelYourChats.Click += labelYourChats_Click;
+            // 
+            // roundedPanelSearch
+            // 
+            roundedPanelSearch.BackColor = Color.WhiteSmoke;
+            roundedPanelSearch.Controls.Add(labelSearchIcon);
+            roundedPanelSearch.Controls.Add(textBoxSearch);
+            roundedPanelSearch.Location = new Point(12, 90);
+            roundedPanelSearch.Margin = new Padding(12, 5, 12, 12);
+            roundedPanelSearch.Name = "roundedPanelSearch";
+            roundedPanelSearch.Size = new Size(586, 85);
+            roundedPanelSearch.TabIndex = 2;
+            // 
+            // labelSearchIcon
+            // 
+            labelSearchIcon.Font = new Font("Segoe UI Symbol", 11F);
+            labelSearchIcon.ForeColor = Color.Gray;
+            labelSearchIcon.Location = new Point(12, 16);
+            labelSearchIcon.Name = "labelSearchIcon";
+            labelSearchIcon.Size = new Size(63, 52);
+            labelSearchIcon.TabIndex = 1;
+            labelSearchIcon.Text = "🔎";
+            labelSearchIcon.TextAlign = ContentAlignment.MiddleCenter;
+            labelSearchIcon.Click += labelSearchIcon_Click;
+            // 
+            // textBoxSearch
+            // 
+            textBoxSearch.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            textBoxSearch.BackColor = Color.WhiteSmoke;
+            textBoxSearch.BorderStyle = BorderStyle.None;
+            textBoxSearch.Font = new Font("Segoe UI", 11F);
+            textBoxSearch.Location = new Point(94, 16);
+            textBoxSearch.Name = "textBoxSearch";
+            textBoxSearch.PlaceholderText = "Search users or messages";
+            textBoxSearch.Size = new Size(461, 49);
+            textBoxSearch.TabIndex = 0;
+            textBoxSearch.TextChanged += textBoxSearch_TextChanged;
             // 
             // flowLayoutChats
             // 
             flowLayoutChats.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             flowLayoutChats.AutoScroll = true;
+            flowLayoutChats.BackColor = Color.White;
             flowLayoutChats.FlowDirection = FlowDirection.TopDown;
-            flowLayoutChats.Location = new Point(3, 85);
+            flowLayoutChats.Location = new Point(3, 190);
             flowLayoutChats.Name = "flowLayoutChats";
-            flowLayoutChats.Size = new Size(610, 1049);
+            flowLayoutChats.Size = new Size(607, 1034);
             flowLayoutChats.TabIndex = 1;
             flowLayoutChats.WrapContents = false;
             flowLayoutChats.Paint += flowLayoutChats_Paint;
@@ -198,80 +165,155 @@
             panelChat.Controls.Add(panelSend);
             panelChat.Controls.Add(panelChatHeader);
             panelChat.Dock = DockStyle.Fill;
-            panelChat.Location = new Point(610, 410);
+            panelChat.Location = new Point(610, 228);
             panelChat.Margin = new Padding(6);
             panelChat.Name = "panelChat";
-            panelChat.Size = new Size(1764, 1134);
+            panelChat.Size = new Size(1764, 1316);
             panelChat.TabIndex = 2;
             // 
             // flowLayoutPanelMessages
             // 
             flowLayoutPanelMessages.AutoScroll = true;
+            flowLayoutPanelMessages.BackColor = Color.WhiteSmoke;
             flowLayoutPanelMessages.Dock = DockStyle.Fill;
             flowLayoutPanelMessages.FlowDirection = FlowDirection.TopDown;
             flowLayoutPanelMessages.Location = new Point(0, 133);
             flowLayoutPanelMessages.Margin = new Padding(6);
             flowLayoutPanelMessages.Name = "flowLayoutPanelMessages";
             flowLayoutPanelMessages.Padding = new Padding(26, 25, 26, 25);
-            flowLayoutPanelMessages.Size = new Size(1764, 857);
+            flowLayoutPanelMessages.Size = new Size(1764, 1039);
             flowLayoutPanelMessages.TabIndex = 1;
             flowLayoutPanelMessages.WrapContents = false;
             // 
             // panelSend
             // 
-            panelSend.BackColor = Color.FromArgb(255, 240, 243);
-            panelSend.Controls.Add(buttonSend);
-            panelSend.Controls.Add(textBoxMessage);
+            panelSend.BackColor = Color.White;
+            panelSend.Controls.Add(roundedButtonEmoji);
+            panelSend.Controls.Add(buttonChatSend);
+            panelSend.Controls.Add(roundedPaneChatlMessage);
             panelSend.Dock = DockStyle.Bottom;
-            panelSend.Location = new Point(0, 990);
+            panelSend.Location = new Point(0, 1172);
             panelSend.Margin = new Padding(6);
             panelSend.Name = "panelSend";
             panelSend.Size = new Size(1764, 144);
             panelSend.TabIndex = 1;
             // 
-            // buttonSend
+            // roundedButtonEmoji
             // 
-            buttonSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonSend.BackColor = Color.Transparent;
-            buttonSend.BackgroundImage = Properties.Resources.Message_Icon;
-            buttonSend.BackgroundImageLayout = ImageLayout.Zoom;
-            buttonSend.FlatAppearance.BorderSize = 0;
-            buttonSend.FlatAppearance.MouseDownBackColor = Color.FromArgb(170, 45, 90);
-            buttonSend.FlatAppearance.MouseOverBackColor = Color.FromArgb(190, 60, 105);
-            buttonSend.FlatStyle = FlatStyle.Flat;
-            buttonSend.Location = new Point(1606, 14);
-            buttonSend.Margin = new Padding(6);
-            buttonSend.Name = "buttonSend";
-            buttonSend.Size = new Size(132, 127);
-            buttonSend.TabIndex = 3;
-            buttonSend.UseVisualStyleBackColor = false;
-            buttonSend.Click += buttonSend_Click;
+            roundedButtonEmoji.BackColor = Color.WhiteSmoke;
+            roundedButtonEmoji.CornerRadius = 20;
+            roundedButtonEmoji.Cursor = Cursors.Hand;
+            roundedButtonEmoji.FlatAppearance.BorderSize = 0;
+            roundedButtonEmoji.FlatStyle = FlatStyle.Flat;
+            roundedButtonEmoji.Font = new Font("Segoe MDL2 Assets", 14F);
+            roundedButtonEmoji.ForeColor = Color.FromArgb(139, 30, 63);
+            roundedButtonEmoji.Location = new Point(23, 33);
+            roundedButtonEmoji.Name = "roundedButtonEmoji";
+            roundedButtonEmoji.Size = new Size(87, 82);
+            roundedButtonEmoji.TabIndex = 4;
+            roundedButtonEmoji.Text = "";
+            roundedButtonEmoji.UseVisualStyleBackColor = false;
+            roundedButtonEmoji.Click += roundedButtonEmoji_Click;
+            // 
+            // buttonChatSend
+            // 
+            buttonChatSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonChatSend.BackColor = Color.FromArgb(139, 30, 63);
+            buttonChatSend.CornerRadius = 20;
+            buttonChatSend.Cursor = Cursors.Hand;
+            buttonChatSend.FlatStyle = FlatStyle.Flat;
+            buttonChatSend.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonChatSend.ForeColor = Color.White;
+            buttonChatSend.HoverBackColor = Color.FromArgb(112, 22, 50);
+            buttonChatSend.IconText = "";
+            buttonChatSend.Location = new Point(1641, 33);
+            buttonChatSend.Margin = new Padding(6);
+            buttonChatSend.Name = "buttonChatSend";
+            buttonChatSend.Size = new Size(85, 82);
+            buttonChatSend.TabIndex = 2;
+            buttonChatSend.UseVisualStyleBackColor = false;
+            buttonChatSend.Click += buttonSend_Click;
+            // 
+            // roundedPaneChatlMessage
+            // 
+            roundedPaneChatlMessage.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            roundedPaneChatlMessage.BackColor = Color.WhiteSmoke;
+            roundedPaneChatlMessage.BorderColor = Color.FromArgb(223, 197, 204);
+            roundedPaneChatlMessage.BorderThickness = 2;
+            roundedPaneChatlMessage.Controls.Add(textBoxMessage);
+            roundedPaneChatlMessage.CornerRadius = 29;
+            roundedPaneChatlMessage.Cursor = Cursors.IBeam;
+            roundedPaneChatlMessage.Location = new Point(135, 33);
+            roundedPaneChatlMessage.Margin = new Padding(6);
+            roundedPaneChatlMessage.Name = "roundedPaneChatlMessage";
+            roundedPaneChatlMessage.Size = new Size(1481, 82);
+            roundedPaneChatlMessage.TabIndex = 3;
             // 
             // textBoxMessage
             // 
             textBoxMessage.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            textBoxMessage.BackColor = Color.WhiteSmoke;
+            textBoxMessage.BorderStyle = BorderStyle.None;
             textBoxMessage.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             textBoxMessage.ForeColor = Color.Firebrick;
-            textBoxMessage.Location = new Point(32, 35);
+            textBoxMessage.Location = new Point(35, 20);
             textBoxMessage.Margin = new Padding(6);
             textBoxMessage.Multiline = true;
             textBoxMessage.Name = "textBoxMessage";
-            textBoxMessage.PlaceholderText = "Type a message";
-            textBoxMessage.Size = new Size(1557, 58);
+            textBoxMessage.PlaceholderText = "Type a message...";
+            textBoxMessage.Size = new Size(1330, 51);
             textBoxMessage.TabIndex = 0;
+            textBoxMessage.TextChanged += textBoxMessage_TextChanged;
             // 
             // panelChatHeader
             // 
-            panelChatHeader.BackColor = Color.FromArgb(255, 240, 243);
+            panelChatHeader.BackColor = Color.White;
+            panelChatHeader.Controls.Add(roundedPanelChatAvatar);
             panelChatHeader.Controls.Add(labelChatSubtitle);
             panelChatHeader.Controls.Add(labelChatName);
-            panelChatHeader.Controls.Add(pictureBoxChatAvatar);
             panelChatHeader.Dock = DockStyle.Top;
             panelChatHeader.Location = new Point(0, 0);
             panelChatHeader.Margin = new Padding(6);
             panelChatHeader.Name = "panelChatHeader";
             panelChatHeader.Size = new Size(1764, 133);
             panelChatHeader.TabIndex = 0;
+            // 
+            // roundedPanelChatAvatar
+            // 
+            roundedPanelChatAvatar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            roundedPanelChatAvatar.BackColor = Color.FromArgb(234, 220, 225);
+            roundedPanelChatAvatar.Controls.Add(labelChatAvatarLetter);
+            roundedPanelChatAvatar.Controls.Add(pictureBoxChatAvatar);
+            roundedPanelChatAvatar.CornerRadius = 500;
+            roundedPanelChatAvatar.Location = new Point(32, 31);
+            roundedPanelChatAvatar.Margin = new Padding(6);
+            roundedPanelChatAvatar.Name = "roundedPanelChatAvatar";
+            roundedPanelChatAvatar.Size = new Size(89, 86);
+            roundedPanelChatAvatar.TabIndex = 8;
+            // 
+            // labelChatAvatarLetter
+            // 
+            labelChatAvatarLetter.BackColor = Color.Transparent;
+            labelChatAvatarLetter.Dock = DockStyle.Fill;
+            labelChatAvatarLetter.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelChatAvatarLetter.ForeColor = Color.FromArgb(139, 30, 63);
+            labelChatAvatarLetter.Location = new Point(0, 0);
+            labelChatAvatarLetter.Margin = new Padding(6, 0, 6, 0);
+            labelChatAvatarLetter.Name = "labelChatAvatarLetter";
+            labelChatAvatarLetter.Size = new Size(89, 86);
+            labelChatAvatarLetter.TabIndex = 0;
+            labelChatAvatarLetter.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // pictureBoxChatAvatar
+            // 
+            pictureBoxChatAvatar.Dock = DockStyle.Fill;
+            pictureBoxChatAvatar.Location = new Point(0, 0);
+            pictureBoxChatAvatar.Name = "pictureBoxChatAvatar";
+            pictureBoxChatAvatar.Size = new Size(89, 86);
+            pictureBoxChatAvatar.SizeMode = PictureBoxSizeMode.Zoom;
+            pictureBoxChatAvatar.TabIndex = 9;
+            pictureBoxChatAvatar.TabStop = false;
+            pictureBoxChatAvatar.Visible = false;
             // 
             // labelChatSubtitle
             // 
@@ -297,22 +339,86 @@
             labelChatName.TabIndex = 1;
             labelChatName.Text = "Select a Chat";
             // 
-            // pictureBoxChatAvatar
-            // 
-            pictureBoxChatAvatar.BackColor = Color.FromArgb(240, 153, 123);
-            pictureBoxChatAvatar.Location = new Point(32, 20);
-            pictureBoxChatAvatar.Margin = new Padding(6);
-            pictureBoxChatAvatar.Name = "pictureBoxChatAvatar";
-            pictureBoxChatAvatar.Size = new Size(96, 92);
-            pictureBoxChatAvatar.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBoxChatAvatar.TabIndex = 0;
-            pictureBoxChatAvatar.TabStop = false;
-            // 
             // timerRefresh
             // 
             timerRefresh.Interval = 3000;
             // 
-            // Messaging
+            // labelMessage
+            // 
+            labelMessage.Anchor = AnchorStyles.None;
+            labelMessage.AutoSize = true;
+            labelMessage.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelMessage.ForeColor = Color.White;
+            labelMessage.Location = new Point(913, 27);
+            labelMessage.Margin = new Padding(10, 0, 10, 0);
+            labelMessage.Name = "labelMessage";
+            labelMessage.Size = new Size(378, 99);
+            labelMessage.TabIndex = 1;
+            labelMessage.Text = "Messages";
+            labelMessage.Click += labelMessage_Click;
+            // 
+            // flowLayoutHeader
+            // 
+            flowLayoutHeader.Anchor = AnchorStyles.Top;
+            flowLayoutHeader.AutoSize = true;
+            flowLayoutHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flowLayoutHeader.Location = new Point(486, 46);
+            flowLayoutHeader.Name = "flowLayoutHeader";
+            flowLayoutHeader.Size = new Size(0, 0);
+            flowLayoutHeader.TabIndex = 4;
+            flowLayoutHeader.WrapContents = false;
+            // 
+            // panelBanner
+            // 
+            panelBanner.BackColor = Color.FromArgb(139, 30, 63);
+            panelBanner.BackgroundImageLayout = ImageLayout.Stretch;
+            panelBanner.Controls.Add(roundedButtonGoBack);
+            panelBanner.Controls.Add(labelMessageAssistantSubtitle);
+            panelBanner.Controls.Add(flowLayoutHeader);
+            panelBanner.Controls.Add(labelMessage);
+            panelBanner.Dock = DockStyle.Top;
+            panelBanner.Location = new Point(0, 0);
+            panelBanner.Margin = new Padding(6);
+            panelBanner.Name = "panelBanner";
+            panelBanner.Size = new Size(2374, 228);
+            panelBanner.TabIndex = 0;
+            panelBanner.Paint += panelBanner_Paint;
+            // 
+            // roundedButtonGoBack
+            // 
+            roundedButtonGoBack.BackColor = Color.MistyRose;
+            roundedButtonGoBack.BorderColor = Color.FromArgb(214, 160, 178);
+            roundedButtonGoBack.FlatAppearance.BorderSize = 0;
+            roundedButtonGoBack.FlatStyle = FlatStyle.Flat;
+            roundedButtonGoBack.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
+            roundedButtonGoBack.ForeColor = Color.FromArgb(139, 30, 63);
+            roundedButtonGoBack.HoverBackColor = Color.FromArgb(250, 228, 234);
+            roundedButtonGoBack.IconText = "";
+            roundedButtonGoBack.Location = new Point(57, 36);
+            roundedButtonGoBack.Margin = new Padding(6);
+            roundedButtonGoBack.Name = "roundedButtonGoBack";
+            roundedButtonGoBack.Size = new Size(234, 90);
+            roundedButtonGoBack.TabIndex = 8;
+            roundedButtonGoBack.Text = "Go back";
+            roundedButtonGoBack.UseVisualStyleBackColor = false;
+            roundedButtonGoBack.Click += roundedButtonGoBack_Click;
+            // 
+            // labelMessageAssistantSubtitle
+            // 
+            labelMessageAssistantSubtitle.Anchor = AnchorStyles.Top;
+            labelMessageAssistantSubtitle.AutoSize = true;
+            labelMessageAssistantSubtitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelMessageAssistantSubtitle.ForeColor = Color.FromArgb(255, 248, 245);
+            labelMessageAssistantSubtitle.Location = new Point(799, 126);
+            labelMessageAssistantSubtitle.Margin = new Padding(6, 0, 6, 0);
+            labelMessageAssistantSubtitle.Name = "labelMessageAssistantSubtitle";
+            labelMessageAssistantSubtitle.Size = new Size(610, 46);
+            labelMessageAssistantSubtitle.TabIndex = 5;
+            labelMessageAssistantSubtitle.Text = "Connect and get to know your matches";
+            labelMessageAssistantSubtitle.TextAlign = ContentAlignment.MiddleCenter;
+            labelMessageAssistantSubtitle.Click += labelAssistantSubtitle_Click;
+            // 
+            // MessagingForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
@@ -323,45 +429,52 @@
             Controls.Add(panelBanner);
             Margin = new Padding(6);
             MinimumSize = new Size(2376, 1462);
-            Name = "Messaging";
+            Name = "MessagingForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "Messaging - DateConnect";
-            panelBanner.ResumeLayout(false);
-            panelBanner.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxMessagesHearts2).EndInit();
-            ((System.ComponentModel.ISupportInitialize)pictureBoxHearts1).EndInit();
             panelChatList.ResumeLayout(false);
             flowLayoutPanelChatList.ResumeLayout(false);
+            roundedPanelSearch.ResumeLayout(false);
+            roundedPanelSearch.PerformLayout();
             panelChat.ResumeLayout(false);
             panelSend.ResumeLayout(false);
-            panelSend.PerformLayout();
+            roundedPaneChatlMessage.ResumeLayout(false);
+            roundedPaneChatlMessage.PerformLayout();
             panelChatHeader.ResumeLayout(false);
             panelChatHeader.PerformLayout();
+            roundedPanelChatAvatar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pictureBoxChatAvatar).EndInit();
+            panelBanner.ResumeLayout(false);
+            panelBanner.PerformLayout();
             ResumeLayout(false);
         }
 
         #endregion
-
-        private Panel panelBanner;
-        private Label labelMessage;
-        private Button buttonGoBack;
         private Panel panelChatList;
         private Label labelYourChats;
         private FlowLayoutPanel flowLayoutPanelChatList;
         private Panel panelChat;
         private Panel panelChatHeader;
-        private PictureBox pictureBoxChatAvatar;
         private Label labelChatName;
         private Label labelChatSubtitle;
         private Panel panelSend;
-        private TextBox textBoxMessage;
         private FlowLayoutPanel flowLayoutPanelMessages;
-        private Button buttonSend;
         private System.Windows.Forms.Timer timerRefresh;
-        private PictureBox pictureBoxMessagesHearts2;
-        private PictureBox pictureBoxHearts1;
         private FlowLayoutPanel flowLayoutChats;
+        private Label labelMessage;
         private FlowLayoutPanel flowLayoutHeader;
+        private Panel panelBanner;
+        private TextBox textBoxSearch;
+        private Label labelSearchIcon;
+        private Label labelMessageAssistantSubtitle;
+        private RoundedButton roundedButtonGoBack;
+        private RoundedPanel roundedPanelChatAvatar;
+        private Label labelChatAvatarLetter;
+        private RoundedPanel roundedPaneChatlMessage;
+        private TextBox textBoxMessage;
+        private RoundedButton buttonChatSend;
+        private RoundedPanel roundedPanelSearch;
+        private RoundedButton roundedButtonEmoji;
+        private PictureBox pictureBoxChatAvatar;
     }
 }

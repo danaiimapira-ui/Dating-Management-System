@@ -31,12 +31,32 @@ namespace DateConnect.Data
                         mutualMatchHashTable.Contains(profileID, datingProfile.ProfileID))
                     .ToList();
 
+                // Store the matching dates for the current profile
+                Dictionary<int, DateTime?> matchedDates =
+                    savedMatches
+                        .Where(savedMatch =>
+                            savedMatch.Profile1ID == profileID ||
+                            savedMatch.Profile2ID == profileID)
+                        .ToDictionary(
+                            savedMatch => savedMatch.Profile1ID == profileID
+                                ? savedMatch.Profile2ID
+                                : savedMatch.Profile1ID,
+                            savedMatch => savedMatch.MatchedAt);
+
                 foreach (DatingProfile datingProfile in matches)
                 {
+                    // Retrieve the profile picture
                     if (datingProfile.ProfilePictureData != null)
                     {
                         datingProfile.ProfilePicture =
                             GetProfilePicture(datingProfile.ProfilePictureData);
+                    }
+
+                    // Retrieve the date when both profiles matched
+                    if (matchedDates.TryGetValue(
+                        datingProfile.ProfileID, out DateTime? matchedAt))
+                    {
+                        datingProfile.MatchedAt = matchedAt;
                     }
                 }
 
@@ -45,6 +65,46 @@ namespace DateConnect.Data
         }
 
         private static readonly MutualMatchHashTable mutualMatchHashTable = new MutualMatchHashTable();
+
+        // Count mutual matches with an existing conversation
+        public int GetConversationCount(
+            int profileID, List<DatingProfile> matches)
+        {
+            using (DateConnectDbContext databaseContext =
+                new DateConnectDbContext())
+            {
+                DatingProfile? currentProfile = databaseContext.Profiles
+                    .FirstOrDefault(datingProfile =>
+                        datingProfile.ProfileID == profileID);
+
+                if (currentProfile == null)
+                {
+                    return 0;
+                }
+
+                int currentUserID = currentProfile.UserID;
+
+                // Retrieve the user IDs of all mutual matches
+                List<int> matchedUserIDs = matches
+                    .Select(datingProfile => datingProfile.UserID)
+                    .ToList();
+
+                // Count distinct users who have exchanged messages
+                return databaseContext.Messages
+                    .Where(message =>
+                        (message.SenderID == currentUserID &&
+                         matchedUserIDs.Contains(message.ReceiverID))
+                        ||
+                        (message.ReceiverID == currentUserID &&
+                         matchedUserIDs.Contains(message.SenderID)))
+                    .Select(message =>
+                        message.SenderID == currentUserID
+                            ? message.ReceiverID
+                            : message.SenderID)
+                    .Distinct()
+                    .Count();
+            }
+        }
 
         public static void AddToHashTable(int profile1ID, int profile2ID)
         {
