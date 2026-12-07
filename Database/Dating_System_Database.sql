@@ -184,7 +184,7 @@ CREATE TABLE Notifications (
     Title NVARCHAR(100) NOT NULL,
     Message NVARCHAR(500) NOT NULL,
     NotificationType VARCHAR(20) NOT NULL
-        CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE')),
+                CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT')),
     RelatedUserID INT NULL,
     IsRead BIT NOT NULL DEFAULT 0,
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
@@ -215,8 +215,26 @@ CREATE TABLE SearchHistorySettings
     SaveHistory          BIT NOT NULL DEFAULT 1,
     AutoClearAfter30Days BIT NOT NULL DEFAULT 0,
     UpdatedAt            DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT FK_SearchHistorySettings_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+        CONSTRAINT FK_SearchHistorySettings_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
+GO
+
+DECLARE @NotificationTypeConstraint NVARCHAR(200);
+
+SELECT @NotificationTypeConstraint = name
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID('dbo.Notifications')
+  AND definition LIKE '%NotificationType%'
+  AND definition NOT LIKE '%ACCOUNT%';
+
+IF @NotificationTypeConstraint IS NOT NULL
+BEGIN
+    EXEC('ALTER TABLE dbo.Notifications DROP CONSTRAINT ' + @NotificationTypeConstraint);
+
+    ALTER TABLE dbo.Notifications
+    ADD CONSTRAINT CK_Notifications_NotificationType
+    CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT'));
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes
