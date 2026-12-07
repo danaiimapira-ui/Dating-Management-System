@@ -40,7 +40,6 @@ namespace DateConnect.Forms
         private Label labelTotalMutualMatches = null!;
         private Label labelConversationsIcon = null!;
         private RoundedPanel roundedPanelYourMatches = null!;
-        private DataGridView dataGridViewMatches = null!;
         private readonly MutualMatchManager mutualMatchManager = new MutualMatchManager();
         private readonly MatchRequestManager requestManager = new MatchRequestManager();
 
@@ -78,8 +77,6 @@ namespace DateConnect.Forms
         private void LoadMatches()
         {
             List<DatingProfile> matches = mutualMatchManager.GetMatches(currentProfileID);
-
-            // Store all mutual matches for searching
             allMatches = matches;
 
             dataGridViewMatches.DataSource = null;
@@ -87,12 +84,19 @@ namespace DateConnect.Forms
             dataGridViewMatches.AutoGenerateColumns = true;
             dataGridViewMatches.DataSource = matches;
 
-            dataGridViewMatches.DataSource =
-                mutualMatchManager.GetMatches(currentProfileID);
-
             ConfigureProfileGrid(dataGridViewMatches);
-        }
 
+            labelTotalMutualMatches.Text = matches.Count.ToString();
+
+            labelTotalNewMutualMatches.Text = matches
+                .Count(p => p.MatchedAt.HasValue &&
+                            p.MatchedAt.Value >= DateTime.UtcNow.AddDays(-7))
+                .ToString();
+
+            labelTotalConversations.Text = mutualMatchManager
+                .GetConversationCount(currentProfileID, matches)
+                .ToString();
+        }
 
         // Display both sent and received pending requests.
         private void LoadPendingRequests()
@@ -169,128 +173,71 @@ namespace DateConnect.Forms
             foreach (DataGridViewColumn column in grid.Columns)
             {
                 if (Array.IndexOf(hiddenColumns, column.Name) >= 0 ||
-                    column.Name.StartsWith(
-                        "Regist", StringComparison.OrdinalIgnoreCase))
+                    column.Name.StartsWith("Regist", StringComparison.OrdinalIgnoreCase))
                 {
                     column.Visible = false;
                 }
             }
 
             if (grid.Columns["ProfilePicture"] is DataGridViewImageColumn imageColumn)
-            if (dataGridViewMatches.Columns["ProfilePicture"]
-                is DataGridViewImageColumn imageColumn)
             {
                 imageColumn.HeaderText = "Profile";
                 imageColumn.DisplayIndex = 0;
-                imageColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.None;
-
+                imageColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
                 imageColumn.Width = 120;
                 imageColumn.MinimumWidth = 120;
-
-                imageColumn.HeaderCell.Style.WrapMode =
-                    DataGridViewTriState.False;
-
-                imageColumn.ImageLayout =
-                    DataGridViewImageCellLayout.Zoom;
-
+                imageColumn.HeaderCell.Style.WrapMode = DataGridViewTriState.False;
+                imageColumn.ImageLayout = DataGridViewImageCellLayout.Zoom;
                 imageColumn.DefaultCellStyle.NullValue = null;
-                imageColumn.DefaultCellStyle.Padding =
-                    new Padding(10);
+                imageColumn.DefaultCellStyle.Padding = new Padding(10);
             }
 
-            if (dataGridViewMatches.Columns["Name"]
-                is DataGridViewColumn nameColumn)
+            if (grid.Columns["Name"] is DataGridViewColumn nameColumn)
             {
                 nameColumn.HeaderText = "";
                 nameColumn.DisplayIndex = 1;
-                nameColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.Fill;
-
+                nameColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 nameColumn.FillWeight = 180;
-
-                nameColumn.DefaultCellStyle.Font =
-                    new Font("Segoe UI", 11F, FontStyle.Bold);
+                nameColumn.DefaultCellStyle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             }
 
-            if (dataGridViewMatches.Columns["Age"]
-                is DataGridViewColumn ageColumn)
+            if (grid.Columns["Age"] is DataGridViewColumn ageColumn)
             {
                 ageColumn.DisplayIndex = 2;
-                ageColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.Fill;
+                ageColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 ageColumn.FillWeight = 50;
             }
 
-            if (dataGridViewMatches.Columns["Gender"]
-                is DataGridViewColumn genderColumn)
+            if (grid.Columns["Gender"] is DataGridViewColumn genderColumn)
             {
                 genderColumn.DisplayIndex = 3;
-                genderColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.Fill;
+                genderColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 genderColumn.FillWeight = 75;
             }
 
-            if (dataGridViewMatches.Columns["Location"]
-                is DataGridViewColumn locationColumn)
+            if (grid.Columns["Location"] is DataGridViewColumn locationColumn)
             {
                 locationColumn.DisplayIndex = 4;
-                locationColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.Fill;
+                locationColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 locationColumn.FillWeight = 120;
             }
 
-            // Configure the matched date column
-            if (dataGridViewMatches.Columns["MatchedAt"]
-                is DataGridViewColumn matchedOnColumn)
+            if (grid.Columns["MatchedAt"] is DataGridViewColumn matchedOnColumn)
             {
                 matchedOnColumn.HeaderText = "Matched on";
                 matchedOnColumn.DisplayIndex = 5;
-
-                matchedOnColumn.DefaultCellStyle.Format =
-                    "d MMM yyyy";
-
-                matchedOnColumn.DefaultCellStyle.NullValue =
-                    "Unknown";
-
-                matchedOnColumn.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.Fill;
-
+                matchedOnColumn.DefaultCellStyle.Format = "d MMM yyyy";
+                matchedOnColumn.DefaultCellStyle.NullValue = "Unknown";
+                matchedOnColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 matchedOnColumn.FillWeight = 100;
             }
 
-            foreach (DataGridViewColumn column in grid.Columns)
-            {
-                if (column.Visible && column.Name != "ProfilePicture")
-                {
-                    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                }
-            }
-
-            // Update the total number of mutual matches
-            labelTotalMutualMatches.Text =
-                matches.Count.ToString();
-
-            // Count mutual matches created within the last seven days
-            labelTotalNewMutualMatches.Text = matches
-                .Count(datingProfile =>
-                    datingProfile.MatchedAt.HasValue &&
-                    datingProfile.MatchedAt.Value >= DateTime.UtcNow.AddDays(-7))
-                .ToString();
-
-            // Update the number of existing conversations
-            labelTotalConversations.Text =
-                mutualMatchManager
-                    .GetConversationCount(currentProfileID, matches)
-                    .ToString();
-
-            // Set the height of each match row
-            foreach (DataGridViewRow row in dataGridViewMatches.Rows)
+            foreach (DataGridViewRow row in grid.Rows)
             {
                 row.Height = 140;
             }
 
-            dataGridViewMatches.ClearSelection();
+            grid.ClearSelection();
         }
 
 
@@ -306,7 +253,6 @@ namespace DateConnect.Forms
             tabControlMatches = new TabControl();
             tabPagePending = new TabPage();
             tabPageConfirmed = new TabPage();
-            panelHeader = new Panel();
             panelHeader = new Panel();
             labelMutualHeading = new Label();
             buttonRefresh = new Button();
@@ -340,50 +286,12 @@ namespace DateConnect.Forms
             roundedPanelYourMatches.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
             SuspendLayout();
-            // 
-            // dataGridViewMatches
-            // 
-            dataGridViewMatches.AllowUserToAddRows = false;
-            dataGridViewMatches.AllowUserToDeleteRows = false;
-            dataGridViewMatches.AllowUserToResizeRows = false;
-            dataGridViewMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            dataGridViewMatches.BackgroundColor = Color.FromArgb(245, 222, 179);
-            dataGridViewMatches.BorderStyle = BorderStyle.None;
-            dataGridViewMatches.CellBorderStyle = DataGridViewCellBorderStyle.None;
-            dataGridViewMatches.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 222, 179);
-            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            dataGridViewCellStyle1.ForeColor = Color.FromArgb(101, 67, 33);
-            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(245, 222, 179);
-            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(101, 67, 33);
-            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
-            dataGridViewMatches.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
-            dataGridViewMatches.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.FromArgb(245, 222, 179);
-            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11F);
-            dataGridViewCellStyle2.ForeColor = Color.FromArgb(101, 67, 33);
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(230, 195, 140);
-            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(101, 67, 33);
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
-            dataGridViewMatches.DefaultCellStyle = dataGridViewCellStyle2;
-            dataGridViewMatches.EnableHeadersVisualStyles = false;
-            dataGridViewMatches.Location = new Point(50, 610);
-            dataGridViewMatches.MultiSelect = false;
-            dataGridViewMatches.Name = "dataGridViewMatches";
-            dataGridViewMatches.ReadOnly = true;
-            dataGridViewMatches.RowHeadersVisible = false;
-            dataGridViewMatches.RowHeadersWidth = 102;
-            dataGridViewMatches.RowTemplate.Height = 100;
-            dataGridViewMatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dataGridViewMatches.Size = new Size(1385, 260);
-            dataGridViewMatches.TabIndex = 0;
+            
             // Pending Requests grid
             dataGridViewPending.AllowUserToAddRows = false;
             dataGridViewPending.AllowUserToDeleteRows = false;
             dataGridViewPending.AllowUserToResizeRows = false;
-            dataGridViewPending.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+         
             dataGridViewPending.BackgroundColor = Color.FromArgb(245, 222, 179);
             dataGridViewPending.BorderStyle = BorderStyle.None;
             dataGridViewPending.ReadOnly = true;
@@ -392,8 +300,7 @@ namespace DateConnect.Forms
             dataGridViewPending.RowHeadersVisible = false;
             dataGridViewPending.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dataGridViewPending.RowTemplate.Height = 100;
-            dataGridViewPending.Location = new Point(50, 335);
-            dataGridViewPending.Size = new Size(1385, 220);
+
             dataGridViewPending.Name = "dataGridViewPending";
             // Pending Requests tab
             tabPagePending.Text = "Pending Requests";
@@ -787,12 +694,6 @@ namespace DateConnect.Forms
             // 
             // MutualMatchesForm
             // 
-            BackColor = Color.FromArgb(250, 250, 210);
-            ClientSize = new Size(1482, 932);
-            Controls.Add(buttonBack);
-            Controls.Add(buttonViewProfile);
-            Controls.Add(buttonRefresh);
-            Controls.Add(tabControlMatches);
             BackColor = Color.WhiteSmoke;
             ClientSize = new Size(1482, 1161);
             Controls.Add(roundedPanelYourMatches);
@@ -822,14 +723,6 @@ namespace DateConnect.Forms
         private void buttonRefresh_Click(object? sender, EventArgs e)
         {
             LoadPendingRequests();
-            LoadMatches();
-        }
-
-        private void buttonBack_Click(object? sender, EventArgs e)
-        {
-            Close();
-            textBoxSearch.Clear();
-
             LoadMatches();
         }
 
