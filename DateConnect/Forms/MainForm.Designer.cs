@@ -37,6 +37,11 @@
             buttonAskCupid = new Button();
             buttonSearchHistory = new Button();
             buttonSearch = new Button();
+            txtSearch = new TextBox();
+            txtAge = new TextBox();
+            txtLocation = new TextBox();
+            txtInterest = new TextBox();
+            cmbGender = new ComboBox();
             labelUnreadMessages = new Label();
             timerUnreadMessages = new System.Windows.Forms.Timer(components);
             SuspendLayout();
@@ -174,6 +179,11 @@
         private Button buttonAskCupid;
         private Button buttonSearchHistory;
         private Button buttonSearch;
+        private TextBox txtSearch;
+        private TextBox txtAge;
+        private TextBox txtLocation;
+        private TextBox txtInterest;
+        private ComboBox cmbGender;
         private Label labelUnreadMessages;
         private System.Windows.Forms.Timer timerUnreadMessages;
     }

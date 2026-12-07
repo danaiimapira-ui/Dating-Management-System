@@ -159,6 +159,44 @@ CREATE TABLE ProfileGenderPreferences
         UNIQUE (UserID, PreferredGender)
 );
 
+IF OBJECT_ID('dbo.MatchRequests', 'U') IS NULL
+CREATE TABLE MatchRequests (
+    RequestID INT IDENTITY(1,1) PRIMARY KEY,
+    SenderUserID INT NOT NULL,
+    ReceiverUserID INT NOT NULL,
+    Status VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+        CHECK (Status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    RespondedAt DATETIME NULL,
+    CONSTRAINT CK_MatchRequests_DifferentUsers
+        CHECK (SenderUserID <> ReceiverUserID),
+    CONSTRAINT FK_MatchRequests_SenderUserAccounts
+        FOREIGN KEY (SenderUserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+    CONSTRAINT FK_MatchRequests_ReceiverUserAccounts
+        FOREIGN KEY (ReceiverUserID) REFERENCES UserAccounts(UserID)
+);
+
+
+IF OBJECT_ID('dbo.Notifications', 'U') IS NULL
+CREATE TABLE Notifications (
+    NotificationID INT IDENTITY(1,1) PRIMARY KEY,
+    UserID INT NOT NULL,
+    Title NVARCHAR(100) NOT NULL,
+    Message NVARCHAR(500) NOT NULL,
+    NotificationType VARCHAR(20) NOT NULL
+        CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE')),
+    RelatedUserID INT NULL,
+    IsRead BIT NOT NULL DEFAULT 0,
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT FK_Notifications_UserAccounts
+        FOREIGN KEY (UserID)
+        REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+
+    CONSTRAINT FK_Notifications_RelatedUserAccounts
+        FOREIGN KEY (RelatedUserID)
+        REFERENCES UserAccounts(UserID) ON DELETE NO ACTION
+);
 IF OBJECT_ID('dbo.ProfileViews', 'U') IS NULL
 CREATE TABLE ProfileViews
 (

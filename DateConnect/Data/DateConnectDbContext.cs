@@ -6,15 +6,19 @@ namespace DateConnect.Data
     public class DateConnectDbContext : DbContext
     {
         public DbSet<DatingProfile> Profiles { get; set; }
-        public DbSet<Match> Matches { get; set; }
+        public DbSet<ProfileGenderPreference> ProfileGenderPreferences { get; set; }
         public DbSet<LikeDislikeDecision> MatchActions { get; set; }
         public DbSet<UserAccount> UserAccounts { get; set; } 
         public DbSet<Location> Locations { get; set; }
         public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
+        public DbSet<Match> Matches { get; set; }
         public DbSet<DateConnect.Models.Message> Messages { get; set; }
         public DbSet<ChatbotMessage> ChatbotMessages { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
         public DbSet<SearchHistory> SearchHistories { get; set; }
+        public DbSet<MatchRequest> MatchRequests { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+
         public DbSet<ProfileView> ProfileViews { get; set; }
         public DbSet<SearchHistorySettings> SearchHistorySettings { get; set; }
 
@@ -58,6 +62,31 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.MatchedAt);
             });
 
+            modelBuilder.Entity<ProfileGenderPreference>(entity =>
+            {
+                entity.ToTable("ProfileGenderPreferences");
+
+                entity.HasKey(preference => preference.PreferenceID);
+
+                entity.Property(preference => preference.PreferenceID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(preference => preference.PreferredGender)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.HasIndex(preference => new
+                {
+                    preference.UserID,
+                    preference.PreferredGender
+                }).IsUnique();
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(preference => preference.UserID)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<Match>(entity =>
             {
                 entity.ToTable("Matches");
@@ -96,6 +125,79 @@ namespace DateConnect.Data
                     likeDislikeDecision.UserID,
                     likeDislikeDecision.TargetUserID
                 }).IsUnique();
+            });
+
+            modelBuilder.Entity<MatchRequest>(entity =>
+            {
+                entity.ToTable("MatchRequests");
+
+                entity.HasKey(request => request.RequestID);
+
+                entity.Property(request => request.RequestID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(request => request.Status)
+                    .HasMaxLength(10)
+                    .IsRequired()
+                    .HasDefaultValue("PENDING");
+
+                entity.Property(request => request.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(request => request.SenderUserID)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(request => request.ReceiverUserID)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasIndex(request => new
+                {
+                    request.ReceiverUserID,
+                    request.Status
+                });
+            });
+
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.ToTable("Notifications");
+
+                entity.HasKey(notification => notification.NotificationID);
+
+                entity.Property(notification => notification.NotificationID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(notification => notification.Title)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(notification => notification.Message)
+                    .HasMaxLength(500)
+                    .IsRequired();
+
+                entity.Property(notification => notification.NotificationType)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(notification => notification.IsRead)
+                    .HasDefaultValue(false);
+
+                entity.Property(notification => notification.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(notification => notification.UserID)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(notification => new
+                {
+                    notification.UserID,
+                    notification.IsRead
+                });
             });
 
             modelBuilder.Entity<UserAccount>(entity =>
