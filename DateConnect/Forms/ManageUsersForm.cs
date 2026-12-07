@@ -32,11 +32,29 @@ namespace DateConnect
         public ManageUsersForm()
         {
             InitializeComponent();
+            FitSortListToText();
             SetUpColumns();
             comboBoxSort.SelectedIndex = 0;
             LoadUsers();
             ShowProfilesInTable(profileTree.GetAllProfiles());
         }
+        private void FitSortListToText()
+        {
+            int textHeight = TextRenderer.MeasureText("Ag", sortChosenFont).Height;
+            comboBoxSort.ItemHeight = textHeight + 16;
+            comboBoxSort.DropDownHeight = comboBoxSort.ItemHeight * comboBoxSort.Items.Count + 6;
+
+            int widestText = 0;
+
+            foreach (object item in comboBoxSort.Items)
+            {
+                widestText = Math.Max(widestText, TextRenderer.MeasureText(item.ToString(), sortChosenFont).Width);
+            }
+
+            int tickWidth = TextRenderer.MeasureText("\uE73E", sortTickFont).Width;
+            comboBoxSort.DropDownWidth = Math.Max(roundedPanelSort.Width, widestText + tickWidth + 50);
+        }
+
         private void SetUpColumns()
         {
             dataGridViewUsers.Columns.Add("ProfileID", "ID");
@@ -449,14 +467,15 @@ namespace DateConnect
 
             Font textFont = isChosen ? sortChosenFont : comboBoxSort.Font;
             Color textColour = isChosen ? Color.FromArgb(139, 30, 63) : Color.FromArgb(40, 30, 35);
-            Rectangle textArea = new Rectangle(rowArea.X + 10, rowArea.Y, rowArea.Width - 40, rowArea.Height);
+            int tickWidth = TextRenderer.MeasureText("\uE73E", sortTickFont).Width + 8;
+            Rectangle textArea = new Rectangle(rowArea.X + 10, rowArea.Y, rowArea.Width - tickWidth - 16, rowArea.Height);
 
             TextRenderer.DrawText(e.Graphics, text, textFont, textArea, textColour,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
 
             if (isChosen)
             {
-                Rectangle tickArea = new Rectangle(rowArea.Right - 30, rowArea.Y, 24, rowArea.Height);
+                Rectangle tickArea = new Rectangle(rowArea.Right - tickWidth - 6, rowArea.Y, tickWidth, rowArea.Height);
                 TextRenderer.DrawText(e.Graphics, "\uE73E", sortTickFont, tickArea, Color.FromArgb(139, 30, 63),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }

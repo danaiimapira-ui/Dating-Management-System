@@ -35,35 +35,79 @@ namespace DateConnect
         private void buttonChangePassword_Click(object sender, EventArgs e)
         {
             ChangePasswordForm changePasswordForm = new ChangePasswordForm(userID);
-            changePasswordForm.ShowDialog();
+            changePasswordForm.TopLevel = false;
+            changePasswordForm.FormBorderStyle = FormBorderStyle.None;
+            changePasswordForm.Dock = DockStyle.Fill;
+            changePasswordForm.FormClosed += ChangePasswordForm_FormClosed;
+
+            panelBody.Visible = false;
+
+            Controls.Add(changePasswordForm);
+            changePasswordForm.Show();
+            changePasswordForm.BringToFront();
+        }
+
+        private void ChangePasswordForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            panelBody.Visible = true;
         }
 
         private void buttonDeactivateAccount_Click(object sender, EventArgs e)
         {
-            using (DeactivateAccountForm deactivateAccountForm = new DeactivateAccountForm(userID))
-            {
-                deactivateAccountForm.ShowDialog(this);
+            DeactivateAccountForm deactivateAccountForm = new DeactivateAccountForm(userID);
+            deactivateAccountForm.TopLevel = false;
+            deactivateAccountForm.FormBorderStyle = FormBorderStyle.None;
+            deactivateAccountForm.Dock = DockStyle.Fill;
+            deactivateAccountForm.FormClosed += DeactivateAccountForm_FormClosed;
 
-                if (deactivateAccountForm.AccountDeactivated)
-                {
-                    AccountDeactivated = true;
-                    this.Close();
-                }
+            panelBody.Visible = false;
+
+            Controls.Add(deactivateAccountForm);
+            deactivateAccountForm.Show();
+            deactivateAccountForm.BringToFront();
+        }
+
+        private void DeactivateAccountForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            DeactivateAccountForm? deactivateAccountForm = sender as DeactivateAccountForm;
+
+            if (deactivateAccountForm != null && deactivateAccountForm.AccountDeactivated)
+            {
+                AccountDeactivated = true;
+                this.Close();
+                return;
             }
+
+            panelBody.Visible = true;
         }
 
         private void buttonDeleteAccount_Click(object sender, EventArgs e)
         {
-            using (DeleteAccountForm deleteAccountForm = new DeleteAccountForm(userID))
-            {
-                deleteAccountForm.ShowDialog(this);
+            DeleteAccountForm deleteAccountForm = new DeleteAccountForm(userID);
+            deleteAccountForm.TopLevel = false;
+            deleteAccountForm.FormBorderStyle = FormBorderStyle.None;
+            deleteAccountForm.Dock = DockStyle.Fill;
+            deleteAccountForm.FormClosed += DeleteAccountForm_FormClosed;
 
-                if (deleteAccountForm.AccountDeleted)
-                {
-                    AccountDeleted = true;
-                    this.Close();
-                }
+            panelBody.Visible = false;
+
+            Controls.Add(deleteAccountForm);
+            deleteAccountForm.Show();
+            deleteAccountForm.BringToFront();
+        }
+
+        private void DeleteAccountForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            DeleteAccountForm? deleteAccountForm = sender as DeleteAccountForm;
+
+            if (deleteAccountForm != null && deleteAccountForm.AccountDeleted)
+            {
+                AccountDeleted = true;
+                this.Close();
+                return;
             }
+
+            panelBody.Visible = true;
         }
 
         private void labelDeactivateIcon_Paint(object sender, PaintEventArgs e)

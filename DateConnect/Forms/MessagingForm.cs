@@ -9,6 +9,9 @@ using System.Reflection;
 using System.Windows.Forms;
 using DateConnect.Data;
 using System.Linq;
+using System.IO;
+using System.Threading.Tasks;
+using DateConnect.DataStructures;
 using Message = DateConnect.Models.Message;
 
 namespace DateConnect
@@ -16,15 +19,28 @@ namespace DateConnect
     public partial class MessagingForm : Form
     {
         private int userID;
-        private readonly DateConnectDbContext databaseContext = new DateConnectDbContext();
         private int selectedUserID;
         private DateTime? lastDisplayedMessageDate = null;
+        private bool isSendingMessage = false;
+        private bool isLoadingConversation = false;
+        private int chatListRequestID = 0;
+        private bool isFormClosing = false;
+        private List<Message> currentConversation = new List<Message>();
+        private ContextMenuStrip? emojiMenu;
+
+        // Delays searching until the user stops typing
+        private readonly System.Windows.Forms.Timer searchTimer =
+            new System.Windows.Forms.Timer();
 
         // Initialises the messaging form and configures its controls
         public MessagingForm(int userID)
         {
             InitializeComponent();
             this.userID = userID;
+
+            // Configure the search delay
+            searchTimer.Interval = 350;
+            searchTimer.Tick += searchTimer_Tick;
 
             // Reduce flickering when controls are redrawn
             typeof(Control).GetProperty("DoubleBuffered",
@@ -42,7 +58,6 @@ namespace DateConnect
             this.SizeChanged += (s, ev) => FitChatList();
 
             SetupSendButton();
-            MakeAvatarRound();
 
             // Configure the chat list to display contacts vertically
             flowLayoutChats.FlowDirection = FlowDirection.TopDown;
@@ -56,15 +71,24 @@ namespace DateConnect
             flowLayoutPanelMessages.WrapContents = false;
             flowLayoutPanelMessages.AutoScroll = true;
 
-            LoadChatList();
+            this.Load += async (sender, e) => await LoadChatList();
 
             // Refresh the conversation layout when the window is resized
             FormWindowState lastState = this.WindowState;
-            this.ResizeEnd += (sender, ev) => RefreshLayoutOnResize();
+
+            this.ResizeEnd += (sender, ev) =>
+                RefreshLayoutOnResize();
+
             this.SizeChanged += (sender, ev) =>
             {
-                if (this.WindowState != lastState && this.WindowState != FormWindowState.Minimized)
+                if (this.WindowState != lastState &&
+                    this.WindowState != FormWindowState.Minimized)
+                {
+                    lastState = this.WindowState;
+
                     RefreshLayoutOnResize();
+                }
+
                 lastState = this.WindowState;
             };
         }
@@ -75,185 +99,534 @@ namespace DateConnect
             this.Close();
         }
 
-        // Loads the user's conversations and displays unread message counts
-        private void LoadChatList()
+        // Builds a hash table containing conversation details
+        private ConversationHashTable BuildConversationHashTable(
+            List<Message> userMessages,
+            List<DatingProfile> chatContacts)
         {
-            flowLayoutChats.SuspendLayout();
-            flowLayoutChats.Controls.Clear();
+            ConversationHashTable conversationHashTable =
+                new ConversationHashTable();
 
-            // Retrieve all messages involving the current user
-            List<Message> userMessages = databaseContext.Messages
-                .Where(message => message.SenderID == userID ||
-                                  message.ReceiverID == userID)
-                .ToList();
-
-            // Find the IDs of all users who have exchanged messages with the current user
-            List<int> otherUserIDs = userMessages
-                .Select(message => message.SenderID == userID
-                    ? message.ReceiverID
-                    : message.SenderID)
-                .Distinct()
-                .ToList();
-
-            // Retrieve the profiles of those users
-            List<DatingProfile> chatContacts = databaseContext.Profiles
-                .Where(profile => otherUserIDs.Contains(profile.UserID))
-                .ToList();
-
-            int panelWidth = flowLayoutChats.Width
-                - SystemInformation.VerticalScrollBarWidth
-                - flowLayoutChats.Padding.Horizontal
-                - 10;
-
-            int paddingSize = (int)(10 * DeviceDpi / 96f);
-
-            // Display contacts in order of their latest message
-            var chatDetails = chatContacts
-                .Select(contact =>
-                {
-                    Message latestMessage = userMessages
-                        .Where(message =>
-                            (message.SenderID == userID && message.ReceiverID == contact.UserID) ||
-                            (message.SenderID == contact.UserID && message.ReceiverID == userID))
-                        .OrderByDescending(message => message.SentAt)
-                        .ThenByDescending(message => message.MessageID)
-                        .First();
-
-                    int unreadCount = userMessages.Count(message =>
-                        message.SenderID == contact.UserID &&
-                        message.ReceiverID == userID &&
-                        !message.IsRead);
-
-                    return new
-                    {
-                        Contact = contact,
-                        LatestMessage = latestMessage,
-                        UnreadCount = unreadCount
-                    };
-                })
-                .OrderByDescending(chatDetail => chatDetail.LatestMessage.SentAt)
-                .ThenByDescending(chatDetail => chatDetail.LatestMessage.MessageID)
-                .ToList();
-
-            foreach (var chatDetail in chatDetails)
+            // Process each message only once
+            foreach (Message message in userMessages)
             {
-                int unreadCount = chatDetail.UnreadCount;
-                int otherUserID = chatDetail.Contact.UserID;
-                string contactName = chatDetail.Contact.Name;
+                // Identify the other person in the conversation
+                int otherUserID = message.SenderID == userID
+                    ? message.ReceiverID
+                    : message.SenderID;
 
-                Font nameFont = new Font("Segoe UI", 11, FontStyle.Bold);
-                Font messageFont = new Font("Segoe UI", 9);
+                // Search for the existing conversation
+                ConversationData? conversation =
+                    conversationHashTable.Search(otherUserID);
 
-                int nameHeight = nameFont.Height + 4;
-                int messageHeight = messageFont.Height + 4;
+                // Create a new conversation if one does not exist
+                if (conversation == null)
+                {
+                    conversation = new ConversationData(
+                        otherUserID, message);
 
-                Panel chatPanel = new Panel();
-                chatPanel.Width = panelWidth;
-                chatPanel.Height = paddingSize + nameHeight + messageHeight + paddingSize;
-                chatPanel.BorderStyle = BorderStyle.FixedSingle;
-                chatPanel.Margin = new Padding(3);
-                chatPanel.Cursor = Cursors.Hand;
+                    conversationHashTable.Insert(
+                        otherUserID, conversation);
+                }
 
-                // Calculate the space needed for the unread message badge
-                int badgeSize = messageFont.Height + 6;
-                int rightEdge = panelWidth - paddingSize - badgeSize;
+                // Update the latest message
+                if (message.SentAt > conversation.LatestMessage.SentAt ||
+                    (message.SentAt == conversation.LatestMessage.SentAt &&
+                     message.MessageID > conversation.LatestMessage.MessageID))
+                {
+                    conversation.LatestMessage = message;
+                }
 
-                Label labelName = new Label();
-                labelName.Text = contactName;
-                labelName.Font = nameFont;
-                labelName.AutoSize = false;
-                labelName.AutoEllipsis = true;
-                labelName.SetBounds(paddingSize, paddingSize, rightEdge - paddingSize, nameHeight);
-
-                Label labelMessage = new Label();
-                labelMessage.Text = chatDetail.LatestMessage.MessageText;
-                labelMessage.Font = messageFont;
-                labelMessage.AutoSize = false;
-                labelMessage.AutoEllipsis = true;
-                labelMessage.SetBounds(paddingSize, paddingSize + nameHeight, rightEdge - paddingSize, messageHeight);
-
-                Label labelUnreadCount = new Label();
-                labelUnreadCount.Text = unreadCount > 0 ? unreadCount.ToString() : "";
-                labelUnreadCount.AutoSize = false;
-                labelUnreadCount.Size = new Size(badgeSize, badgeSize);
-                labelUnreadCount.TextAlign = ContentAlignment.MiddleCenter;
-                labelUnreadCount.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-                labelUnreadCount.ForeColor = Color.White;
-                labelUnreadCount.BackColor = Color.DeepPink;
-                labelUnreadCount.Location = new Point(
-                    panelWidth - paddingSize - badgeSize,
-                    (chatPanel.Height - badgeSize) / 2);
-                labelUnreadCount.Visible = unreadCount > 0;
-
-                chatPanel.Controls.Add(labelName);
-                chatPanel.Controls.Add(labelMessage);
-                chatPanel.Controls.Add(labelUnreadCount);
-
-                // Open the conversation when any part of the contact panel is clicked
-                chatPanel.Click += (sender, ev) => OpenConversation(otherUserID, contactName);
-                labelName.Click += (sender, ev) => OpenConversation(otherUserID, contactName);
-                labelMessage.Click += (sender, ev) => OpenConversation(otherUserID, contactName);
-                labelUnreadCount.Click += (sender, ev) => OpenConversation(otherUserID, contactName);
-
-                flowLayoutChats.Controls.Add(chatPanel);
+                // Count unread incoming messages
+                if (message.ReceiverID == userID && !message.IsRead)
+                {
+                    conversation.UnreadCount++;
+                }
             }
 
-            flowLayoutChats.ResumeLayout();
+            // Associate each conversation with its contact profile
+            foreach (DatingProfile contact in chatContacts)
+            {
+                ConversationData? conversation =
+                    conversationHashTable.Search(contact.UserID);
+
+                if (conversation != null)
+                {
+                    conversation.Contact = contact;
+                }
+            }
+
+            return conversationHashTable;
+        }
+
+        // Loads the user's conversations and displays unread message counts
+        private async Task LoadChatList()
+        {
+            if (isFormClosing || IsDisposed)
+                return;
+
+            // Identify the latest chat list request
+            int currentRequestID = ++chatListRequestID;
+
+            bool isLayoutSuspended = false;
+
+            try
+            {
+                using DateConnectDbContext databaseContext =
+                    new DateConnectDbContext();
+
+                // Retrieve all messages involving the current user
+                List<Message> userMessages = await databaseContext.Messages
+                .AsNoTracking()
+                .Where(message => message.SenderID == userID ||
+                                  message.ReceiverID == userID)
+                .ToListAsync();
+
+                // Find the IDs of all users who have exchanged messages with the current user
+                List<int> otherUserIDs = userMessages
+                    .Select(message => message.SenderID == userID
+                        ? message.ReceiverID
+                        : message.SenderID)
+                    .Distinct()
+                    .ToList();
+
+                // Retrieve the profiles of those users
+                List<DatingProfile> chatContacts = await databaseContext.Profiles
+                    .AsNoTracking()
+                    .Where(profile => otherUserIDs.Contains(profile.UserID))
+                    .ToListAsync();
+
+                // Ignore outdated requests or requests completed after closing
+                if (isFormClosing || IsDisposed ||
+                    currentRequestID != chatListRequestID)
+                {
+                    return;
+                }
+
+                flowLayoutChats.SuspendLayout();
+                isLayoutSuspended = true;
+
+                // Dispose of the previous conversation cards
+                while (flowLayoutChats.Controls.Count > 0)
+                {
+                    flowLayoutChats.Controls[0].Dispose();
+                }
+
+                // Build the hash table for efficient conversation retrieval
+                ConversationHashTable conversationHashTable =
+                BuildConversationHashTable(userMessages, chatContacts);
+
+                // Retrieve the text entered in the search bar
+                string searchText = textBoxSearch.Text.Trim();
+
+                // Display separate chat and message search results
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    DisplaySearchResults(
+                        searchText,
+                        chatContacts,
+                        userMessages,
+                        conversationHashTable);
+
+                    return;
+                }
+
+                int panelWidth = Math.Max(1,
+                    flowLayoutChats.Width
+                    - SystemInformation.VerticalScrollBarWidth
+                    - flowLayoutChats.Padding.Horizontal
+                    - 10);
+
+                int paddingSize = (int)(10 * DeviceDpi / 96f);
+
+                // Display contacts in order of their latest message
+                var chatDetails = chatContacts
+                    .Select(contact => new
+                    {
+                        Contact = contact,
+                        Conversation = conversationHashTable.Search(contact.UserID)
+                    })
+                    .Where(chatDetail => chatDetail.Conversation != null)
+                    .Select(chatDetail => new
+                    {
+                        Contact = chatDetail.Contact,
+                        LatestMessage = chatDetail.Conversation!.LatestMessage,
+                        UnreadCount = chatDetail.Conversation!.UnreadCount
+                    })
+                    .OrderByDescending(chatDetail => chatDetail.LatestMessage.SentAt)
+                    .ThenByDescending(chatDetail => chatDetail.LatestMessage.MessageID)
+                    .ToList();
+
+                foreach (var chatDetail in chatDetails)
+                {
+                    int unreadCount = chatDetail.UnreadCount;
+                    int otherUserID = chatDetail.Contact.UserID;
+                    string contactName = chatDetail.Contact.Name;
+
+                    Font nameFont = new Font("Segoe UI", 11, FontStyle.Bold);
+                    Font messageFont = new Font("Segoe UI", 9);
+
+                    int nameHeight = nameFont.Height + 4;
+                    int messageHeight = messageFont.Height + 4;
+
+                    Panel chatPanel = new Panel();
+                    chatPanel.Width = panelWidth;
+                    chatPanel.Height = paddingSize + nameHeight + messageHeight + paddingSize;
+                    chatPanel.BorderStyle = BorderStyle.None;
+                    chatPanel.Margin = new Padding(3);
+                    chatPanel.Cursor = Cursors.Hand;
+
+                    // Highlight the selected conversation
+                    chatPanel.BackColor = selectedUserID == otherUserID
+                        ? Color.FromArgb(246, 232, 237)
+                        : Color.White;
+
+                    // Display the contact's initials
+                    int avatarSize = (int)(40 * DeviceDpi / 96f);
+
+                    Label labelInitials = new Label();
+                    labelInitials.Text = GetInitials(contactName);
+                    labelInitials.AutoSize = false;
+                    labelInitials.Size = new Size(avatarSize, avatarSize);
+                    labelInitials.TextAlign = ContentAlignment.MiddleCenter;
+                    labelInitials.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+                    labelInitials.BackColor = Color.FromArgb(234, 220, 225);
+                    labelInitials.ForeColor = Color.FromArgb(139, 30, 63);
+
+                    chatPanel.Height = Math.Max(
+                        chatPanel.Height, avatarSize + paddingSize * 2);
+
+                    labelInitials.Location = new Point(
+                        paddingSize, (chatPanel.Height - avatarSize) / 2);
+
+                    MakeRoundedCorners(labelInitials, avatarSize);
+
+                    // Display the profile picture if available
+                    SetAvatarProfilePicture(
+                        labelInitials,
+                        chatDetail.Contact.ProfilePictureData);
+
+                    // Round the conversation card
+                    MakeRoundedCorners(chatPanel, 16);
+
+                    // Calculate the space needed for the unread message badge
+                    int badgeSize = messageFont.Height + 6;
+                    int rightEdge = panelWidth - paddingSize - badgeSize;
+                    int textStart = paddingSize + avatarSize + 10;
+
+                    Label labelName = new Label();
+                    labelName.Text = contactName;
+                    labelName.Font = nameFont;
+                    labelName.AutoSize = false;
+                    labelName.AutoEllipsis = true;
+                    labelName.BackColor = Color.Transparent;
+                    labelName.SetBounds(
+                        textStart, paddingSize,
+                        Math.Max(1, rightEdge - textStart), nameHeight);
+
+                    Label labelMessage = new Label();
+                    labelMessage.Text = chatDetail.LatestMessage.MessageText;
+                    labelMessage.Font = messageFont;
+                    labelMessage.AutoSize = false;
+                    labelMessage.AutoEllipsis = true;
+                    labelMessage.ForeColor = Color.Gray;
+                    labelMessage.BackColor = Color.Transparent;
+                    labelMessage.SetBounds(
+                        textStart, paddingSize + nameHeight,
+                        Math.Max(1, rightEdge - textStart), messageHeight);
+
+                    Label labelUnreadCount = new Label();
+                    labelUnreadCount.Text = unreadCount > 0
+                        ? unreadCount.ToString() : "";
+                    labelUnreadCount.AutoSize = false;
+                    labelUnreadCount.Size = new Size(badgeSize, badgeSize);
+                    labelUnreadCount.TextAlign = ContentAlignment.MiddleCenter;
+                    labelUnreadCount.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+                    labelUnreadCount.ForeColor = Color.White;
+                    labelUnreadCount.BackColor = Color.FromArgb(139, 30, 63);
+
+                    labelUnreadCount.Location = new Point(
+                        panelWidth - paddingSize - badgeSize,
+                        (chatPanel.Height - badgeSize) / 2);
+
+                    labelUnreadCount.Visible = unreadCount > 0;
+
+                    // Make the unread message badge circular
+                    MakeRoundedCorners(labelUnreadCount, badgeSize);
+
+                    chatPanel.Controls.Add(labelInitials);
+                    chatPanel.Controls.Add(labelName);
+                    chatPanel.Controls.Add(labelMessage);
+                    chatPanel.Controls.Add(labelUnreadCount);
+
+                    // Open the conversation when any part of the contact panel is clicked
+                    chatPanel.Click += async (sender, ev) =>
+                        await OpenConversation(otherUserID, contactName);
+
+                    labelName.Click += async (sender, ev) =>
+                        await OpenConversation(otherUserID, contactName);
+
+                    labelMessage.Click += async (sender, ev) =>
+                        await OpenConversation(otherUserID, contactName);
+
+                    labelUnreadCount.Click += async (sender, ev) =>
+                        await OpenConversation(otherUserID, contactName);
+
+                    labelInitials.Click += async (sender, ev) =>
+                        await OpenConversation(otherUserID, contactName);
+
+                    // Apply hover effects to the conversation card
+                    ApplyChatHover(chatPanel, otherUserID);
+
+                    flowLayoutChats.Controls.Add(chatPanel);
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!isFormClosing && !IsDisposed &&
+                    currentRequestID == chatListRequestID)
+                {
+                    MessageBox.Show(
+                        "Unable to load chats: " + exception.Message);
+                }
+            }
+            finally
+            {
+                if (isLayoutSuspended &&
+                   !flowLayoutChats.IsDisposed)
+                {
+                    flowLayoutChats.ResumeLayout(true);
+                }
+            }
+        }
+
+        // Applies hover and selection colours to a conversation card
+        private void ApplyChatHover(Panel chatPanel, int otherUserID)
+        {
+            Color normalColor = Color.White;
+            Color hoverColor = Color.FromArgb(250, 241, 244);
+            Color selectedColor = Color.FromArgb(246, 232, 237);
+
+            void ApplyHoverColor(object? sender, EventArgs e)
+            {
+                chatPanel.BackColor = selectedUserID == otherUserID
+                    ? selectedColor
+                    : hoverColor;
+            }
+
+            void RestoreColor(object? sender, EventArgs e)
+            {
+                Point mousePosition = chatPanel.PointToClient(
+                    Cursor.Position);
+
+                if (!chatPanel.ClientRectangle.Contains(mousePosition))
+                {
+                    chatPanel.BackColor = selectedUserID == otherUserID
+                        ? selectedColor
+                        : normalColor;
+                }
+            }
+
+            chatPanel.MouseEnter += ApplyHoverColor;
+            chatPanel.MouseLeave += RestoreColor;
+
+            foreach (Control childControl in chatPanel.Controls)
+            {
+                childControl.MouseEnter += ApplyHoverColor;
+                childControl.MouseLeave += RestoreColor;
+            }
         }
 
         // Opens the selected conversation and displays its messages
-        private void OpenConversation(int otherUserID, string contactName)
+        private async Task OpenConversation(
+            int otherUserID,
+            string contactName,
+            int? targetMessageID = null)
         {
-            selectedUserID = otherUserID;
-            labelChatName.Text = contactName;
-            labelChatSubtitle.Visible = false;
-
-            // Mark incoming messages as read when the conversation is opened
-            List<Message> unreadMessages = databaseContext.Messages
-                .Where(message =>
-                    message.SenderID == otherUserID &&
-                    message.ReceiverID == userID &&
-                    !message.IsRead)
-                .ToList();
-
-            foreach (Message message in unreadMessages)
+            if (isLoadingConversation ||
+                isSendingMessage ||
+                isFormClosing ||
+                IsDisposed)
             {
-                message.IsRead = true;
+                return;
             }
 
-            databaseContext.SaveChanges();
+            isLoadingConversation = true;
+            buttonChatSend.Enabled = false;
 
-            // Retrieve all messages exchanged between the two users
-            List<Message> conversation = databaseContext.Messages
-                .Where(message =>
-                    (message.SenderID == userID && message.ReceiverID == otherUserID) ||
-                    (message.SenderID == otherUserID && message.ReceiverID == userID))
-                .OrderBy(message => message.SentAt)
-                .ThenBy(message => message.MessageID)
-                .ToList();
-
-            flowLayoutPanelMessages.SuspendLayout();
-            flowLayoutPanelMessages.Controls.Clear();
-
-            int panelWidth = GetMessagePanelWidth();
-
-            lastDisplayedMessageDate = null;
-
-            foreach (Message message in conversation)
+            try
             {
-                AddMessageBubble(message, panelWidth);
+                using DateConnectDbContext databaseContext =
+                    new DateConnectDbContext();
+
+                // Retrieve the contact's profile picture
+                byte[]? profilePicture = await databaseContext.Profiles
+                    .Where(profile => profile.UserID == otherUserID)
+                    .Select(profile => profile.ProfilePictureData)
+                    .FirstOrDefaultAsync();
+
+                if (isFormClosing || IsDisposed)
+                    return;
+
+                // Mark incoming messages as read when the conversation is opened
+                List<Message> unreadMessages = await databaseContext.Messages
+                    .Where(message =>
+                        message.SenderID == otherUserID &&
+                        message.ReceiverID == userID &&
+                        !message.IsRead)
+                    .ToListAsync();
+
+                if (isFormClosing || IsDisposed)
+                    return;
+
+                foreach (Message message in unreadMessages)
+                {
+                    message.IsRead = true;
+                }
+
+                // Save changes only when there are unread messages
+                if (unreadMessages.Count > 0)
+                {
+                    await databaseContext.SaveChangesAsync();
+                }
+
+                if (isFormClosing || IsDisposed)
+                    return;
+
+                // Retrieve all messages exchanged between the two users
+                List<Message> conversation = await databaseContext.Messages
+                    .AsNoTracking()
+                    .Where(message =>
+                        (message.SenderID == userID &&
+                         message.ReceiverID == otherUserID) ||
+                        (message.SenderID == otherUserID &&
+                         message.ReceiverID == userID))
+                    .OrderBy(message => message.SentAt)
+                    .ThenBy(message => message.MessageID)
+                    .ToListAsync();
+
+                if (isFormClosing || IsDisposed)
+                    return;
+
+                // Update the selected conversation after loading
+                selectedUserID = otherUserID;
+                labelChatName.Text = contactName;
+
+                // Display the profile picture or initials
+                UpdateChatAvatar(contactName, profilePicture);
+
+                labelChatSubtitle.Text = "Mutual match";
+                labelChatSubtitle.ForeColor = Color.Gray;
+                labelChatSubtitle.Visible = true;
+
+                // Store the conversation for resizing
+                currentConversation = conversation;
+
+                flowLayoutPanelMessages.SuspendLayout();
+
+                try
+                {
+                    // Dispose of the previous message controls
+                    while (flowLayoutPanelMessages.Controls.Count > 0)
+                    {
+                        flowLayoutPanelMessages.Controls[0].Dispose();
+                    }
+
+                    bottomSpacer = null;
+
+                    int panelWidth = GetMessagePanelWidth();
+
+                    lastDisplayedMessageDate = null;
+
+                    foreach (Message message in conversation)
+                    {
+                        AddMessageBubble(message, panelWidth);
+                    }
+
+                    AddBottomSpacer(panelWidth);
+                }
+                finally
+                {
+                    flowLayoutPanelMessages.ResumeLayout(true);
+                }
+
+                flowLayoutPanelMessages.PerformLayout();
+
+                // Scroll to the matching message when opened from search
+                if (targetMessageID.HasValue)
+                {
+                    ScrollToMessage(targetMessageID.Value);
+                }
+                else
+                {
+                    // Scroll to the latest message when opening a normal chat
+                    flowLayoutPanelMessages.AutoScrollPosition =
+                        new Point(0,
+                            flowLayoutPanelMessages.DisplayRectangle.Height);
+                }
+
+                await LoadChatList();
             }
+            catch (Exception exception)
+            {
+                if (!isFormClosing && !IsDisposed)
+                {
+                    MessageBox.Show(
+                        "Unable to load conversation: " + exception.Message);
+                }
+            }
+            finally
+            {
+                isLoadingConversation = false;
 
-            AddBottomSpacer(panelWidth);
-
-            flowLayoutPanelMessages.ResumeLayout(true);
-            flowLayoutPanelMessages.PerformLayout();
-
-            flowLayoutPanelMessages.AutoScrollPosition =
-                new Point(0, flowLayoutPanelMessages.DisplayRectangle.Height);
-
-            LoadChatList();
+                if (!isFormClosing && !IsDisposed)
+                {
+                    buttonChatSend.Enabled = selectedUserID != 0;
+                }
+            }
         }
+
+        // Scrolls to a specific message and temporarily highlights it
+        private void ScrollToMessage(int messageID)
+        {
+            Panel? targetPanel = flowLayoutPanelMessages.Controls
+                .OfType<Panel>()
+                .FirstOrDefault(panel =>
+                    panel.Tag is int storedMessageID &&
+                    storedMessageID == messageID);
+
+            if (targetPanel == null)
+                return;
+
+            // Scroll until the matching message is visible
+            flowLayoutPanelMessages.ScrollControlIntoView(targetPanel);
+
+            // Highlight the matching message temporarily
+            Color originalColor = targetPanel.BackColor;
+
+            targetPanel.BackColor =
+                Color.FromArgb(246, 232, 237);
+
+            System.Windows.Forms.Timer highlightTimer =
+                new System.Windows.Forms.Timer();
+
+            highlightTimer.Interval = 2000;
+
+            highlightTimer.Tick += (sender, e) =>
+            {
+                highlightTimer.Stop();
+
+                if (!targetPanel.IsDisposed)
+                {
+                    targetPanel.BackColor = originalColor;
+                }
+
+                highlightTimer.Dispose();
+            };
+
+            highlightTimer.Start();
+        }
+
 
         // Creates and displays an individual message bubble
         private void AddMessageBubble(Message message, int panelWidth)
@@ -278,6 +651,9 @@ namespace DateConnect
             messagePanel.Width = panelWidth;
             messagePanel.Margin = new Padding(0, 2, 0, 10);
 
+            // Store the message ID to locate search results
+            messagePanel.Tag = message.MessageID;
+
             Label timeLabel = new Label();
             timeLabel.AutoSize = true;
             timeLabel.Font = new Font("Segoe UI", 7.5f);
@@ -289,10 +665,6 @@ namespace DateConnect
             {
                 timeLabel.Text = timeText + (isRead ? "  ✓✓" : "  ✓");
             }
-
-            timeLabel.ForeColor = senderID == userID && isRead
-                ? Color.DeepSkyBlue
-                : Color.DimGray;
 
             Size timeSize = timeLabel.PreferredSize;
 
@@ -306,8 +678,10 @@ namespace DateConnect
                 paddingSize, paddingSize, paddingSize, timeSize.Height + timeGap + 2);
             messageLabel.Text = message.MessageText;
 
-            int maxWidth = Math.Min(
-                (int)(300 * DeviceDpi / 96f), panelWidth - 20);
+            int maxWidth = Math.Max(1,
+                Math.Min(
+                    (int)(300 * DeviceDpi / 96f),
+                    panelWidth - 20));
 
             Size messageSize = messageLabel.GetPreferredSize(
                 new Size(maxWidth, 0));
@@ -319,11 +693,23 @@ namespace DateConnect
 
             // Use different bubble colours to distinguish sent and received messages
             Color bubbleColor = senderID == userID
-                ? Color.LightPink
-                : Color.LightGray;
+                ? Color.FromArgb(139, 30, 63)
+                : Color.White;
 
             messageLabel.BackColor = bubbleColor;
             timeLabel.BackColor = bubbleColor;
+
+            // Set the message text colour
+            messageLabel.ForeColor = senderID == userID
+                ? Color.White
+                : Color.Black;
+
+            // Set the timestamp and read indicator colour
+            timeLabel.ForeColor = senderID == userID
+                ? Color.FromArgb(234, 220, 225)
+                : Color.Gray;
+
+
             MakeRoundedCorners(messageLabel, 18);
 
             timeLabel.Location = new Point(
@@ -386,20 +772,42 @@ namespace DateConnect
         // Applies rounded corners to a control
         private void MakeRoundedCorners(Control control, int radius)
         {
-            GraphicsPath path = new GraphicsPath();
+            if (control.Width <= 0 || control.Height <= 0)
+                return;
+
+            radius = Math.Max(1,
+                Math.Min(radius,
+                    Math.Min(control.Width, control.Height)));
+
+            using GraphicsPath path = new GraphicsPath();
 
             path.AddArc(0, 0, radius, radius, 180, 90);
-            path.AddArc(control.Width - radius, 0, radius, radius, 270, 90);
-            path.AddArc(control.Width - radius, control.Height - radius, radius, radius, 0, 90);
-            path.AddArc(0, control.Height - radius, radius, radius, 90, 90);
+
+            path.AddArc(control.Width - radius,
+                0, radius, radius, 270, 90);
+
+            path.AddArc(control.Width - radius,
+                control.Height - radius, radius, radius, 0, 90);
+
+            path.AddArc(0, control.Height - radius,
+                radius, radius, 90, 90);
+
             path.CloseFigure();
 
             control.Region = new Region(path);
         }
 
         // Validates and sends a message to the selected user
-        private void buttonSend_Click(object sender, EventArgs e)
+        private async void buttonSend_Click(object sender, EventArgs e)
         {
+            if (isSendingMessage ||
+                isLoadingConversation ||
+                isFormClosing ||
+                IsDisposed)
+            {
+                return;
+            }
+
             string messageText = textBoxMessage.Text.Trim();
 
             if (string.IsNullOrWhiteSpace(messageText))
@@ -413,44 +821,129 @@ namespace DateConnect
                 return;
             }
 
-            // Save the message to the database
-            Message newMessage = new Message
+            // Prevent multiple messages from being sent simultaneously
+            isSendingMessage = true;
+
+            buttonChatSend.Enabled = false;
+            textBoxMessage.Enabled = false;
+
+            bool messageSaved = false;
+
+            try
             {
-                SenderID = userID,
-                ReceiverID = selectedUserID,
-                MessageText = messageText,
-                IsRead = false,
-                SentAt = DateTime.Now
-            };
+                using DateConnectDbContext databaseContext =
+                    new DateConnectDbContext();
 
-            databaseContext.Messages.Add(newMessage);
-            databaseContext.SaveChanges();
+                // Save the message to the database
+                Message newMessage = new Message
+                {
+                    SenderID = userID,
+                    ReceiverID = selectedUserID,
+                    MessageText = messageText,
+                    IsRead = false,
+                    SentAt = DateTime.Now
+                };
 
-            textBoxMessage.Clear();
+                databaseContext.Messages.Add(newMessage);
 
-            // Display only the newly sent message
-            int panelWidth = GetMessagePanelWidth();
+                await databaseContext.SaveChangesAsync();
 
-            // Take the spacer off so the new bubble goes before it
-            if (bottomSpacer != null)
-                flowLayoutPanelMessages.Controls.Remove(bottomSpacer);
+                messageSaved = true;
 
-            AddMessageBubble(newMessage, panelWidth);
-            AddBottomSpacer(panelWidth);
+                if (isFormClosing || IsDisposed)
+                    return;
 
-            flowLayoutPanelMessages.PerformLayout();
+                textBoxMessage.Clear();
 
-            flowLayoutPanelMessages.AutoScrollPosition =
-                new Point(0, flowLayoutPanelMessages.DisplayRectangle.Height);
+                // Store the newly sent message
+                currentConversation.Add(newMessage);
 
-            // Refresh the chat list without reloading the conversation
-            LoadChatList();
+                // Display only the newly sent message
+                int panelWidth = GetMessagePanelWidth();
+
+                // Take the spacer off so the new bubble goes before it
+                if (bottomSpacer != null)
+                {
+                    bottomSpacer.Dispose();
+                    bottomSpacer = null;
+                }
+
+                AddMessageBubble(newMessage, panelWidth);
+                AddBottomSpacer(panelWidth);
+
+                flowLayoutPanelMessages.PerformLayout();
+
+                flowLayoutPanelMessages.AutoScrollPosition =
+                    new Point(0,
+                        flowLayoutPanelMessages.DisplayRectangle.Height);
+
+                // Refresh the chat list without reloading the conversation
+                await LoadChatList();
+            }
+            catch (Exception exception)
+            {
+                if (!isFormClosing && !IsDisposed)
+                {
+                    if (messageSaved)
+                    {
+                        MessageBox.Show(
+                            "The message was saved, but the conversation " +
+                            "could not be updated: " + exception.Message);
+                    }
+                    else
+                    {
+                        MessageBox.Show(
+                            "Unable to confirm message sending: " +
+                            exception.Message);
+                    }
+                }
+            }
+            finally
+            {
+                isSendingMessage = false;
+
+                if (!isFormClosing && !IsDisposed)
+                {
+                    buttonChatSend.Enabled = selectedUserID != 0;
+                    textBoxMessage.Enabled = true;
+                    textBoxMessage.Focus();
+                }
+            }
         }
 
-        // Closes the database context when the messaging form is closed
+        // Prevents interface updates when the form is closing
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+
+            if (!e.Cancel)
+            {
+                isFormClosing = true;
+
+                // Invalidate pending chat list requests
+                chatListRequestID++;
+
+                searchTimer.Stop();
+            }
+        }
+
+        // Releases resources when the messaging form is closed
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            databaseContext.Dispose();
+            searchTimer.Stop();
+            searchTimer.Dispose();
+
+            // Release the emoji menu
+            emojiMenu?.Dispose();
+            emojiMenu = null;
+
+            // Release the chat header profile picture
+            pictureBoxChatAvatar.Image?.Dispose();
+            pictureBoxChatAvatar.Image = null;
+
+            // Release the stored conversation
+            currentConversation.Clear();
+
             base.OnFormClosed(e);
         }
 
@@ -462,72 +955,40 @@ namespace DateConnect
         // Adjusts the chat list height to fit the form
         private void FitChatList()
         {
-            flowLayoutChats.Height = this.ClientSize.Height - flowLayoutChats.Top;
-        }
+            if (isFormClosing || IsDisposed || Disposing ||
+                flowLayoutChats.IsDisposed || flowLayoutChats.Disposing)
+            {
+                return;
+            }
 
-        private Rectangle sendNormalBounds;
-        private bool sendHovered = false;
+            flowLayoutChats.Height = Math.Max(
+                0, this.ClientSize.Height - flowLayoutChats.Top);
+        }
 
         // Configures the appearance and hover effects of the send button
         private void SetupSendButton()
         {
-            buttonSend.FlatStyle = FlatStyle.Flat;
-            buttonSend.FlatAppearance.BorderSize = 0;
-            buttonSend.FlatAppearance.MouseDownBackColor = Color.Transparent;
-            buttonSend.FlatAppearance.MouseOverBackColor = Color.Transparent;
-            buttonSend.BackgroundImageLayout = ImageLayout.Zoom;
-            buttonSend.Cursor = Cursors.Hand;
-
-            MakeSendButtonRound();
-
-            buttonSend.MouseEnter += buttonSend_MouseEnter;
-            buttonSend.MouseLeave += buttonSend_MouseLeave;
+            buttonChatSend.BackColor = Color.FromArgb(139, 30, 63);
+            buttonChatSend.HoverBackColor = Color.FromArgb(112, 24, 51);
+            buttonChatSend.BorderThickness = 0;
+            buttonChatSend.Cursor = Cursors.Hand;
         }
 
         // Gives the send button a circular shape
         private void MakeSendButtonRound()
         {
-            var path = new GraphicsPath();
-            path.AddEllipse(0, 0, buttonSend.Width, buttonSend.Height);
-            buttonSend.Region = new Region(path);
-        }
+            if (buttonChatSend.Width <= 0 ||
+                buttonChatSend.Height <= 0)
+                return;
 
-        // Slightly enlarge the button when the mouse hovers over it
-        private void buttonSend_MouseEnter(object? sender, EventArgs e)
-        {
-            if (sendHovered) return;
+            using GraphicsPath path = new GraphicsPath();
 
-            sendHovered = true;
-            sendNormalBounds = buttonSend.Bounds;
+            path.AddEllipse(
+                0, 0,
+                buttonChatSend.Width,
+                buttonChatSend.Height);
 
-            int grow = (int)(6 * DeviceDpi / 96f);
-
-            buttonSend.SetBounds(
-                sendNormalBounds.X - grow,
-                sendNormalBounds.Y - grow,
-                sendNormalBounds.Width + grow * 2,
-                sendNormalBounds.Height + grow * 2);
-
-            buttonSend.BringToFront();
-            MakeSendButtonRound();
-        }
-
-        // Restores the send button to its original size
-        private void buttonSend_MouseLeave(object? sender, EventArgs e)
-        {
-            if (!sendHovered) return;
-
-            sendHovered = false;
-            buttonSend.Bounds = sendNormalBounds;
-            MakeSendButtonRound();
-        }
-
-        // Gives the chat avatar a circular shape
-        private void MakeAvatarRound()
-        {
-            var path = new GraphicsPath();
-            path.AddEllipse(0, 0, pictureBoxChatAvatar.Width, pictureBoxChatAvatar.Height);
-            pictureBoxChatAvatar.Region = new Region(path);
+            buttonChatSend.Region = new Region(path);
         }
 
         // Allows the user to send a message using the Enter key
@@ -536,26 +997,73 @@ namespace DateConnect
             if (e.KeyCode == Keys.Enter && !e.Shift)
             {
                 e.SuppressKeyPress = true;
-                buttonSend.PerformClick();
+                buttonChatSend.PerformClick();
             }
         }
 
         // Refreshes the conversation layout when the form is resized
         private void RefreshLayoutOnResize()
         {
-            if (selectedUserID != 0)
-                OpenConversation(selectedUserID, labelChatName.Text);
+            if (selectedUserID == 0 ||
+                isLoadingConversation ||
+                isSendingMessage ||
+                isFormClosing ||
+                IsDisposed)
+            {
+                return;
+            }
+
+            flowLayoutPanelMessages.SuspendLayout();
+
+            try
+            {
+                // Dispose of the previous message controls
+                while (flowLayoutPanelMessages.Controls.Count > 0)
+                {
+                    flowLayoutPanelMessages.Controls[0].Dispose();
+                }
+
+                bottomSpacer = null;
+
+                int panelWidth = GetMessagePanelWidth();
+
+                lastDisplayedMessageDate = null;
+
+                // Redisplay the stored messages
+                foreach (Message message in currentConversation)
+                {
+                    AddMessageBubble(message, panelWidth);
+                }
+
+                AddBottomSpacer(panelWidth);
+            }
+            finally
+            {
+                flowLayoutPanelMessages.ResumeLayout(true);
+            }
+
+            flowLayoutPanelMessages.PerformLayout();
+
+            // Scroll to the latest message
+            flowLayoutPanelMessages.AutoScrollPosition =
+                new Point(0,
+                    flowLayoutPanelMessages.DisplayRectangle.Height);
         }
 
-        private Panel bottomSpacer;
+        private Panel? bottomSpacer;
 
         // Adds an invisible gap after the last message so it doesn't touch the input area
         private void AddBottomSpacer(int panelWidth)
         {
-            if (bottomSpacer != null && flowLayoutPanelMessages.Controls.Contains(bottomSpacer))
-                flowLayoutPanelMessages.Controls.Remove(bottomSpacer);
+            // Dispose of the previous spacer
+            if (bottomSpacer != null)
+            {
+                bottomSpacer.Dispose();
+                bottomSpacer = null;
+            }
 
             bottomSpacer = new Panel();
+
             bottomSpacer.Width = panelWidth;
             bottomSpacer.Height = (int)(24 * DeviceDpi / 96f);
             bottomSpacer.Margin = new Padding(0);
@@ -566,10 +1074,580 @@ namespace DateConnect
         // Same width every time, whether or not the scrollbar is showing
         private int GetMessagePanelWidth()
         {
-            return flowLayoutPanelMessages.Width
+            return Math.Max(40,
+                flowLayoutPanelMessages.Width
+                    - SystemInformation.VerticalScrollBarWidth
+                    - flowLayoutPanelMessages.Padding.Horizontal
+                    - 10);
+        }
+
+        private void textSearchMessages_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void labelYourChats_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void panelSearch_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void labelSearchIcon_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBoxSearch_TextChanged(object sender, EventArgs e)
+        {
+            if (isFormClosing || IsDisposed)
+                return;
+
+            // Invalidate previous chat list requests
+            chatListRequestID++;
+
+            // Restart the timer whenever the search text changes
+            searchTimer.Stop();
+            searchTimer.Start();
+        }
+
+        // Searches after the user stops typing
+        private async void searchTimer_Tick(object? sender, EventArgs e)
+        {
+            searchTimer.Stop();
+            await LoadChatList();
+        }
+
+        private void panelBanner_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void textBoxMessage_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void roundedButtonGoBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        // Generates initials from the contact's name
+        private string GetInitials(string? contactName)
+        {
+            if (string.IsNullOrWhiteSpace(contactName))
+                return "?";
+
+            string[] nameParts = contactName.Split(
+                ' ', StringSplitOptions.RemoveEmptyEntries);
+
+            return string.Concat(nameParts
+                .Take(2)
+                .Select(namePart => char.ToUpper(namePart[0])));
+        }
+
+        private void labelMessage_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        // Creates a heading for a search results section
+        private void AddSearchSection(string sectionName)
+        {
+            Label sectionLabel = new Label();
+
+            sectionLabel.Text = sectionName;
+            sectionLabel.Font = new Font(
+                "Segoe UI", 11, FontStyle.Bold);
+
+            sectionLabel.ForeColor = Color.FromArgb(139, 30, 63);
+            sectionLabel.BackColor = Color.White;
+
+            sectionLabel.AutoSize = false;
+
+            sectionLabel.Width = Math.Max(1,
+                flowLayoutChats.ClientSize.Width
                 - SystemInformation.VerticalScrollBarWidth
-                - flowLayoutPanelMessages.Padding.Horizontal
-                - 10;
+                - flowLayoutChats.Padding.Horizontal - 10);
+
+            sectionLabel.Height = sectionLabel.Font.Height + 12;
+            sectionLabel.Padding = new Padding(8, 0, 0, 0);
+            sectionLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+            sectionLabel.Margin = new Padding(3, 8, 3, 3);
+
+            flowLayoutChats.Controls.Add(sectionLabel);
+        }
+
+        // Searches contact names and all exchanged messages
+        private void DisplaySearchResults(
+            string searchText,
+            List<DatingProfile> chatContacts,
+            List<Message> userMessages,
+            ConversationHashTable conversationHashTable)
+        {
+            // Find contacts whose names match the search text
+            List<DatingProfile> matchingContacts = chatContacts
+                .Where(contact => contact.Name?.Contains(
+                    searchText,
+                    StringComparison.OrdinalIgnoreCase) == true)
+                .OrderBy(contact => contact.Name)
+                .ToList();
+
+            // Find all sent and received messages matching the search text
+            List<Message> matchingMessages = userMessages
+                .Where(message => message.MessageText?.Contains(
+                    searchText,
+                    StringComparison.OrdinalIgnoreCase) == true)
+                .OrderByDescending(message => message.SentAt)
+                .ThenByDescending(message => message.MessageID)
+                .ToList();
+
+            // Display matching contacts
+            AddSearchSection("Chats");
+
+            if (matchingContacts.Count == 0)
+            {
+                AddNoSearchResults("No matching chats");
+            }
+
+            foreach (DatingProfile contact in matchingContacts)
+            {
+                // Retrieve the conversation directly from the hash table
+                ConversationData? conversation =
+                    conversationHashTable.Search(contact.UserID);
+
+                if (conversation == null)
+                    continue;
+
+                Message latestMessage = conversation.LatestMessage;
+
+                AddSearchResultCard(
+                    contact.UserID,
+                    contact.Name,
+                    latestMessage.MessageText,
+                    latestMessage.SentAt,
+                    null,
+                    contact.ProfilePictureData);
+            }
+
+            // Display matching messages
+            AddSearchSection("Messages");
+
+            if (matchingMessages.Count == 0)
+            {
+                AddNoSearchResults("No matching messages");
+            }
+
+            foreach (Message message in matchingMessages)
+            {
+                // Identify the other person in the conversation
+                int otherUserID = message.SenderID == userID
+                    ? message.ReceiverID
+                    : message.SenderID;
+
+                // Retrieve the contact profile using the hash table
+                DatingProfile? contact = conversationHashTable
+                    .Search(otherUserID)?.Contact;
+
+                if (contact == null)
+                    continue;
+
+                AddSearchResultCard(
+                    otherUserID,
+                    contact.Name,
+                    message.MessageText,
+                    message.SentAt,
+                    message.MessageID,
+                    contact.ProfilePictureData);
+            }
+        }
+
+        // Creates a clickable chat or message search result
+        private void AddSearchResultCard(
+            int otherUserID,
+            string contactName,
+            string messageText,
+            DateTime sentAt,
+            int? messageID,
+            byte[]? profilePicture)
+        {
+            int panelWidth = Math.Max(1,
+                flowLayoutChats.ClientSize.Width
+                - SystemInformation.VerticalScrollBarWidth
+                - flowLayoutChats.Padding.Horizontal - 10);
+
+            Panel resultPanel = new Panel();
+
+            resultPanel.Width = panelWidth;
+            resultPanel.Height = (int)(75 * DeviceDpi / 96f);
+            resultPanel.Margin = new Padding(3);
+            resultPanel.BorderStyle = BorderStyle.None;
+            resultPanel.BackColor = Color.White;
+            resultPanel.Cursor = Cursors.Hand;
+
+            MakeRoundedCorners(resultPanel, 16);
+
+            // Display the contact's initials
+            Label labelInitials = new Label();
+
+            labelInitials.Text = GetInitials(contactName);
+
+            int avatarSize = (int)(40 * DeviceDpi / 96f);
+
+            labelInitials.AutoSize = false;
+            labelInitials.Size = new Size(avatarSize, avatarSize);
+            labelInitials.Location = new Point(10, (resultPanel.Height - avatarSize) / 2);
+
+            labelInitials.TextAlign = ContentAlignment.MiddleCenter;
+            labelInitials.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+
+            labelInitials.BackColor = Color.FromArgb(234, 220, 225);
+            labelInitials.ForeColor = Color.FromArgb(139, 30, 63);
+
+            MakeRoundedCorners(labelInitials, avatarSize);
+
+            // Display the profile picture if available
+            SetAvatarProfilePicture(labelInitials, profilePicture);
+
+            int textStart = avatarSize + 20;
+            int textWidth = Math.Max(1, panelWidth - textStart - 10);
+
+            // Display the contact's name
+            Label labelName = new Label();
+
+            labelName.Text = contactName;
+            labelName.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+
+            labelName.BackColor = Color.Transparent;
+            labelName.AutoSize = false;
+            labelName.AutoEllipsis = true;
+
+            int nameHeight = labelName.Font.Height + 6;
+
+            labelName.SetBounds(
+                textStart, 10, textWidth, nameHeight);
+
+            labelName.TextAlign = ContentAlignment.MiddleLeft;
+
+            // Display the matching message
+            Label labelMessage = new Label();
+
+            labelMessage.Text = messageText;
+            labelMessage.Font = new Font("Segoe UI", 9);
+            labelMessage.ForeColor = Color.Gray;
+            labelMessage.BackColor = Color.Transparent;
+            labelMessage.AutoSize = false;
+            labelMessage.AutoEllipsis = true;
+
+            int messageHeight = labelMessage.Font.Height + 6;
+
+            labelMessage.SetBounds(
+                textStart, labelName.Bottom + 2,
+                textWidth, messageHeight);
+
+            labelMessage.TextAlign = ContentAlignment.MiddleLeft;
+
+            // Display the date and time of the message
+            Label labelTime = new Label();
+
+            labelTime.Text = sentAt.Date == DateTime.Today
+                ? sentAt.ToString("hh:mm tt")
+                : sentAt.ToString("dd MMM, hh:mm tt");
+
+            labelTime.Font = new Font("Segoe UI", 8);
+            labelTime.ForeColor = Color.Gray;
+            labelTime.BackColor = Color.Transparent;
+            labelTime.AutoSize = false;
+
+            int timeHeight = labelTime.Font.Height + 6;
+
+            labelTime.SetBounds(
+                textStart, labelMessage.Bottom + 2,
+                textWidth, timeHeight);
+
+            labelTime.TextAlign = ContentAlignment.MiddleLeft;
+
+            // Ensure all search result information fits inside the card
+            resultPanel.Height = Math.Max(
+                resultPanel.Height, labelTime.Bottom + 10);
+
+            labelInitials.Top = (labelName.Top + labelTime.Bottom - avatarSize) / 2;
+
+            // Update the rounded corners after adjusting the card height
+            MakeRoundedCorners(resultPanel, 16);
+
+            resultPanel.Controls.Add(labelInitials);
+            resultPanel.Controls.Add(labelName);
+            resultPanel.Controls.Add(labelMessage);
+            resultPanel.Controls.Add(labelTime);
+
+            // Open the selected chat or jump to the matching message
+            async void OpenSearchResult(object? sender, EventArgs e)
+            {
+                await OpenConversation(
+                    otherUserID,
+                    contactName,
+                    messageID);
+            }
+
+            resultPanel.Click += OpenSearchResult;
+
+            foreach (Control childControl in resultPanel.Controls)
+            {
+                childControl.Cursor = Cursors.Hand;
+                childControl.Click += OpenSearchResult;
+            }
+
+            // Apply the hover effect to the search result
+            ApplySearchResultHover(resultPanel);
+
+            flowLayoutChats.Controls.Add(resultPanel);
+        }
+
+        // Applies hover colours to an individual search result
+        private void ApplySearchResultHover(Panel resultPanel)
+        {
+            void ApplyHoverColor(object? sender, EventArgs e)
+            {
+                resultPanel.BackColor =
+                    Color.FromArgb(250, 241, 244);
+            }
+
+            void RestoreColor(object? sender, EventArgs e)
+            {
+                Point mousePosition = resultPanel.PointToClient(
+                    Cursor.Position);
+
+                if (!resultPanel.ClientRectangle.Contains(mousePosition))
+                {
+                    resultPanel.BackColor = Color.White;
+                }
+            }
+
+            resultPanel.MouseEnter += ApplyHoverColor;
+            resultPanel.MouseLeave += RestoreColor;
+
+            foreach (Control childControl in resultPanel.Controls)
+            {
+                childControl.MouseEnter += ApplyHoverColor;
+                childControl.MouseLeave += RestoreColor;
+            }
+        }
+
+        // Displays a message when no search results are found
+        private void AddNoSearchResults(string messageText)
+        {
+            Label labelNoResults = new Label();
+
+            labelNoResults.Text = messageText;
+            labelNoResults.Font = new Font("Segoe UI", 9);
+            labelNoResults.ForeColor = Color.Gray;
+            labelNoResults.AutoSize = false;
+
+            labelNoResults.Width = Math.Max(1,
+                flowLayoutChats.ClientSize.Width
+                - SystemInformation.VerticalScrollBarWidth
+                - flowLayoutChats.Padding.Horizontal - 10);
+
+            labelNoResults.Height = 35;
+            labelNoResults.TextAlign = ContentAlignment.MiddleCenter;
+
+            flowLayoutChats.Controls.Add(labelNoResults);
+        }
+
+        private void labelAssistantSubtitle_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        // Creates a resized square profile picture
+        private Bitmap CreateAvatarImage(
+            byte[] profilePicture, int avatarSize)
+        {
+            avatarSize = Math.Max(1, avatarSize);
+
+            using MemoryStream imageStream =
+                new MemoryStream(profilePicture);
+
+            using Image profileImage =
+                Image.FromStream(imageStream);
+
+            // Crop the profile picture into a square
+            int imageSize = Math.Min(
+                profileImage.Width, profileImage.Height);
+
+            Rectangle cropArea = new Rectangle(
+                (profileImage.Width - imageSize) / 2,
+                (profileImage.Height - imageSize) / 2,
+                imageSize,
+                imageSize);
+
+            Bitmap resizedImage = new Bitmap(avatarSize, avatarSize);
+
+            try
+            {
+                using Graphics graphics =
+                    Graphics.FromImage(resizedImage);
+
+                graphics.InterpolationMode =
+                    InterpolationMode.HighQualityBicubic;
+
+                graphics.DrawImage(
+                    profileImage,
+                    new Rectangle(0, 0, avatarSize, avatarSize),
+                    cropArea,
+                    GraphicsUnit.Pixel);
+
+                return resizedImage;
+            }
+            catch
+            {
+                resizedImage.Dispose();
+                throw;
+            }
+        }
+
+        // Displays the profile picture or the user's initials
+        private void UpdateChatAvatar(string name, byte[]? profilePicture)
+        {
+            pictureBoxChatAvatar.Image?.Dispose();
+            pictureBoxChatAvatar.Image = null;
+
+            if (profilePicture != null && profilePicture.Length > 0)
+            {
+                try
+                {
+                    // Create a resized profile picture for the chat header
+                    pictureBoxChatAvatar.Image = CreateAvatarImage(
+                        profilePicture,
+                        Math.Max(
+                            pictureBoxChatAvatar.Width,
+                            pictureBoxChatAvatar.Height));
+
+                    pictureBoxChatAvatar.SizeMode = PictureBoxSizeMode.StretchImage;
+
+                    pictureBoxChatAvatar.Visible = true;
+                    labelChatAvatarLetter.Visible = false;
+
+                    pictureBoxChatAvatar.BringToFront();
+
+                    using GraphicsPath path = new GraphicsPath();
+
+                    path.AddEllipse(
+                        0,
+                        0,
+                        pictureBoxChatAvatar.Width,
+                        pictureBoxChatAvatar.Height);
+
+                    pictureBoxChatAvatar.Region = new Region(path);
+
+                    return;
+                }
+                catch (ArgumentException)
+                {
+                    // Use initials if the profile picture is invalid
+                }
+            }
+
+            // Display initials if no profile picture is available
+            labelChatAvatarLetter.Text = GetInitials(name);
+            labelChatAvatarLetter.Visible = true;
+            pictureBoxChatAvatar.Visible = false;
+
+            labelChatAvatarLetter.BringToFront();
+        }
+
+        // Displays the profile picture instead of initials when available
+        private void SetAvatarProfilePicture(
+            Label avatarLabel, byte[]? profilePicture)
+        {
+            // Keep the initials if no profile picture is available
+            if (profilePicture == null || profilePicture.Length == 0)
+                return;
+
+            try
+            {
+                // Create a resized profile picture for the conversation card
+                avatarLabel.BackgroundImage = CreateAvatarImage(
+                    profilePicture,
+                    Math.Max(avatarLabel.Width, avatarLabel.Height));
+
+                avatarLabel.BackgroundImageLayout = ImageLayout.Stretch;
+
+                // Remove the initials when displaying a profile picture
+                avatarLabel.Text = "";
+
+                // Release the image when the avatar is disposed
+                avatarLabel.Disposed += (sender, e) =>
+                {
+                    avatarLabel.BackgroundImage?.Dispose();
+                };
+            }
+            catch (ArgumentException)
+            {
+                // Keep the initials if the profile picture is invalid
+            }
+        }
+
+        // Displays the emoji selection menu
+        private void roundedButtonEmoji_Click(object sender, EventArgs e)
+        {
+            if (isSendingMessage || isFormClosing || IsDisposed)
+                return;
+
+            // Create the emoji menu only when needed
+            if (emojiMenu == null || emojiMenu.IsDisposed)
+            {
+                emojiMenu = new ContextMenuStrip();
+
+                string[] emojis =
+                {
+                    "😀", "😂", "😊", "😍", "🥰",
+                    "😘", "😉", "❤️", "💕", "👍",
+                    "😭", "😅", "😎", "🤔", "👋",
+                    "🔥", "🎉", "🙈", "💖", "😇"
+                };
+
+                emojiMenu.Font = new Font("Segoe UI Emoji", 14);
+
+                foreach (string emoji in emojis)
+                {
+                    ToolStripMenuItem emojiItem =
+                        new ToolStripMenuItem(emoji);
+
+                    emojiItem.Click += (menuSender, menuEvent) =>
+                    {
+                        if (isSendingMessage ||
+                            isFormClosing ||
+                            IsDisposed ||
+                            textBoxMessage.IsDisposed)
+                        {
+                            return;
+                        }
+
+                        textBoxMessage.SelectedText = emoji;
+                        textBoxMessage.Focus();
+                    };
+
+                    emojiMenu.Items.Add(emojiItem);
+                }
+            }
+
+            // Display the existing emoji menu
+            emojiMenu.Show(
+                roundedButtonEmoji,
+                new Point(0, 0),
+                ToolStripDropDownDirection.AboveRight);
         }
     }
 }

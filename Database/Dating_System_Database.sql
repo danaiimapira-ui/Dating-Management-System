@@ -68,15 +68,17 @@ ADD IsFavourite BIT NOT NULL
 
 IF OBJECT_ID('dbo.Matches', 'U') IS NULL
 CREATE TABLE Matches (
-	MatchID INT IDENTITY(1,1) PRIMARY KEY,
-	Profile1ID INT NOT NULL,
-	Profile2ID INT NOT NULL,
+    MatchID INT IDENTITY(1,1) PRIMARY KEY,
+    Profile1ID INT NOT NULL,
+    Profile2ID INT NOT NULL,
+    MatchedAt DATETIME2 NULL
+    CONSTRAINT DF_Matches_MatchedAt DEFAULT SYSUTCDATETIME(),
 
-	CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
-	CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
+    CONSTRAINT FK_Matches_Profile1 FOREIGN KEY (Profile1ID) REFERENCES Profiles(ProfileID) ON DELETE CASCADE,
+    CONSTRAINT FK_Matches_Profile2 FOREIGN KEY (Profile2ID) REFERENCES Profiles(ProfileID),
 
-	CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
-	CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
+    CONSTRAINT UQ_Matches UNIQUE (Profile1ID, Profile2ID),
+    CONSTRAINT CK_Matches_DifferentProfiles CHECK (Profile1ID < Profile2ID)
 );
 
 IF OBJECT_ID('dbo.Messages', 'U') IS NULL
@@ -195,3 +197,30 @@ CREATE TABLE Notifications (
         FOREIGN KEY (RelatedUserID)
         REFERENCES UserAccounts(UserID) ON DELETE NO ACTION
 );
+IF OBJECT_ID('dbo.ProfileViews', 'U') IS NULL
+CREATE TABLE ProfileViews
+(
+    ProfileViewID   INT IDENTITY(1,1) PRIMARY KEY,
+    ViewerUserID    INT NOT NULL,                       
+    ViewedProfileID INT NOT NULL,                       
+    ViewedAt        DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_ProfileViews_Viewer  FOREIGN KEY (ViewerUserID)    REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+    CONSTRAINT FK_ProfileViews_Profile FOREIGN KEY (ViewedProfileID) REFERENCES Profiles(ProfileID)  ON DELETE CASCADE
+);
+
+IF OBJECT_ID('dbo.SearchHistorySettings', 'U') IS NULL
+CREATE TABLE SearchHistorySettings
+(
+    UserID               INT NOT NULL PRIMARY KEY,      
+    SaveHistory          BIT NOT NULL DEFAULT 1,
+    AutoClearAfter30Days BIT NOT NULL DEFAULT 0,
+    UpdatedAt            DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_SearchHistorySettings_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_ProfileViews_Viewer_ViewedAt'
+                 AND object_id = OBJECT_ID('dbo.ProfileViews'))
+CREATE INDEX IX_ProfileViews_Viewer_ViewedAt ON ProfileViews (ViewerUserID, ViewedAt DESC);
+GO

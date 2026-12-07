@@ -19,6 +19,8 @@ namespace DateConnect.Data
         public DbSet<MatchRequest> MatchRequests { get; set; }
         public DbSet<Notification> Notifications { get; set; }
 
+        public DbSet<ProfileView> ProfileViews { get; set; }
+        public DbSet<SearchHistorySettings> SearchHistorySettings { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -57,6 +59,7 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.Email);
                 entity.Ignore(datingProfile => datingProfile.RegisteredAt);
                 entity.Ignore(datingProfile => datingProfile.AccountStatus);
+                entity.Ignore(datingProfile => datingProfile.MatchedAt);
             });
 
             modelBuilder.Entity<ProfileGenderPreference>(entity =>
@@ -92,6 +95,10 @@ namespace DateConnect.Data
 
                 entity.Property(match => match.MatchID)
                       .ValueGeneratedOnAdd();
+
+                entity.Property(match => match.MatchedAt)
+                      .HasDefaultValueSql("SYSUTCDATETIME()")
+                      .IsRequired(false);
 
                 entity.HasIndex(match => new
                 {
@@ -350,6 +357,29 @@ namespace DateConnect.Data
 
                 entity.Property(history => history.SearchDate)
                     .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<ProfileView>(entity =>
+            {
+                entity.ToTable("ProfileViews");
+
+                entity.HasKey(view => view.ProfileViewID);
+
+                entity.Property(view => view.ProfileViewID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(view => view.ViewedAt)
+                    .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<SearchHistorySettings>(entity =>
+            {
+                entity.ToTable("SearchHistorySettings");
+
+                entity.HasKey(settings => settings.UserID);
+
+                entity.Property(settings => settings.UserID)
+                    .ValueGeneratedNever();
             });
         }
     }

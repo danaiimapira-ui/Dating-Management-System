@@ -2,34 +2,36 @@
 using DateConnect.Models;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
 
 namespace DateConnect
 {
     public partial class ChangePasswordForm : Form
     {
-        private int userID;
+        private readonly int userID;
 
-        private Color errorColour = Color.FromArgb(253, 226, 226);  
+        private readonly Color normalBorderColour = Color.FromArgb(223, 197, 204);
+        private readonly Color errorBorderColour = Color.FromArgb(200, 30, 30);
+        private readonly Color requirementMetColour = Color.FromArgb(139, 30, 63);
+        private readonly Color requirementNotMetColour = Color.FromArgb(70, 55, 62);
 
         public ChangePasswordForm(int userID)
         {
             InitializeComponent();
             this.userID = userID;
 
-            textCurrentPassword.TextChanged += textCurrentPassword_TextChanged;   
-            textCurrentPassword.Leave += textCurrentPassword_Leave;               
-            textNewPassword.TextChanged += NewPasswordField_Changed;              
-            textConfirmNewPassword.TextChanged += NewPasswordField_Changed;       
+            textCurrentPassword.TextChanged += TextCurrentPassword_TextChanged;
+            textCurrentPassword.Leave += TextCurrentPassword_Leave;
+            textNewPassword.TextChanged += NewPasswordField_Changed;
+            textConfirmNewPassword.TextChanged += NewPasswordField_Changed;
+
+            UpdateRequirements("");
         }
 
-        private void buttonGoBackChangePassword_Click(object sender, EventArgs e)
+        private void ButtonGoBack_Click(object sender, EventArgs e)
         {
-            // Ask the user to confirm before leaving
             DialogResult result = MessageBox.Show(
                 "Are you sure you want to go back? Any unsaved changes will be lost.",
                 "Cancel Password Change",
@@ -37,82 +39,57 @@ namespace DateConnect
                 MessageBoxIcon.Question
             );
 
-            // Only return to Account Settings if the user clicks OK
             if (result == DialogResult.OK)
             {
                 this.Close();
             }
         }
 
-        private void buttonSaveNewPassword_Click(object sender, EventArgs e)
+        private void ButtonSaveNewPassword_Click(object sender, EventArgs e)
         {
-            // Hide any previous validation error
             labelErrorMessage.Text = "";
-            labelErrorMessage.Visible = false;
 
-            // Check whether the current password is empty
             if (string.IsNullOrWhiteSpace(textCurrentPassword.Text))
             {
-                labelErrorMessage.Text = "Please enter your current password.";
-                labelErrorMessage.Visible = true;
-                textCurrentPassword.BackColor = errorColour;
+                ShowFieldResult(textCurrentPassword, "Please enter your current password.");
                 textCurrentPassword.Focus();
                 return;
             }
 
-            // Check whether the new password is empty
             if (string.IsNullOrWhiteSpace(textNewPassword.Text))
             {
-                labelErrorMessage.Text = "Please enter a new password.";
-                labelErrorMessage.Visible = true;
-                textNewPassword.BackColor = errorColour;
-                return;
-            }
-
-            // Check whether the confirmation password is empty
-            if (string.IsNullOrWhiteSpace(textConfirmNewPassword.Text))
-            {
-                labelErrorMessage.Text = "Please confirm your new password.";
-                labelErrorMessage.Visible = true;
-                textConfirmNewPassword.BackColor = errorColour;
-                textConfirmNewPassword.Focus();
-                return;
-            }
-
-            // Check whether the new passwords match
-            if (textNewPassword.Text != textConfirmNewPassword.Text)
-            {
-                labelErrorMessage.Text = "New passwords do not match.";
-                labelErrorMessage.Visible = true;
-                textConfirmNewPassword.BackColor = errorColour;
-
-                textConfirmNewPassword.Clear();
-
-                textConfirmNewPassword.Focus();
-
-                return;
-            }
-
-            // Get the new password entered by the user
-            string newPassword = textNewPassword.Text;
-
-            // Check that the new password meets the security requirements
-            if (GetPasswordError(newPassword) != "")
-            {
-                labelErrorMessage.Text = GetPasswordError(newPassword);
-                labelErrorMessage.Visible = true;
-                textNewPassword.BackColor = errorColour;
-
+                ShowFieldResult(textNewPassword, "Please enter a new password.");
                 textNewPassword.Focus();
                 return;
             }
 
-            // Check that the new password is different from the current password
+            if (string.IsNullOrWhiteSpace(textConfirmNewPassword.Text))
+            {
+                ShowFieldResult(textConfirmNewPassword, "Please confirm your new password.");
+                textConfirmNewPassword.Focus();
+                return;
+            }
+
+            if (textNewPassword.Text != textConfirmNewPassword.Text)
+            {
+                textConfirmNewPassword.Clear();
+                ShowFieldResult(textConfirmNewPassword, "New passwords do not match.");
+                textConfirmNewPassword.Focus();
+                return;
+            }
+
+            string newPassword = textNewPassword.Text;
+
+            if (GetPasswordError(newPassword) != "")
+            {
+                ShowFieldResult(textNewPassword, GetPasswordError(newPassword));
+                textNewPassword.Focus();
+                return;
+            }
+
             if (textCurrentPassword.Text == newPassword)
             {
-                labelErrorMessage.Text = "Your new password must be different from your current password.";
-                labelErrorMessage.Visible = true;
-                textNewPassword.BackColor = errorColour;
+                ShowFieldResult(textNewPassword, "Your new password must be different from your current password.");
                 return;
             }
 
@@ -120,109 +97,41 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    // Retrieve the saved password hash for the logged-in user
                     UserAccount? userAccount = databaseContext.UserAccounts
                         .FirstOrDefault(account => account.UserID == userID);
 
-                    // Check whether the account exists
                     if (userAccount == null)
                     {
-                        MessageBox.Show(
-                            "Account not found.",
-                            "Error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
+                        MessageBox.Show("Account not found.", "Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
 
-                    // Verify that the current password is correct
-                    bool isCurrentPasswordCorrect =
-                        PasswordHelper.VerifyPassword(
-                            textCurrentPassword.Text,
-                            userAccount.Password
-                        );
-
-                    // Check whether the current password is incorrect
-                    if (!isCurrentPasswordCorrect)
+                    if (!PasswordHelper.VerifyPassword(textCurrentPassword.Text, userAccount.Password))
                     {
-                        labelErrorMessage.Text = "Wrong password.";
-                        labelErrorMessage.Visible = true;
-                        textCurrentPassword.BackColor = errorColour;
-
                         textCurrentPassword.Clear();
+                        ShowFieldResult(textCurrentPassword, "Wrong password.");
                         textCurrentPassword.Focus();
-
                         return;
                     }
 
-                    // Hash the new password before saving it
-                    string hashedNewPassword =
-                        PasswordHelper.HashPassword(newPassword);
-
-                    // Update the password in the database
-                    userAccount.Password = hashedNewPassword;
-
+                    userAccount.Password = PasswordHelper.HashPassword(newPassword);
                     databaseContext.SaveChanges();
-
-                    MessageBox.Show(
-                        "Password changed successfully!",
-                        "Success",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information
-                    );
-
-                    this.Close();
                 }
+
+                MessageBox.Show("Password changed successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                this.Close();
             }
             catch (Exception)
             {
-                MessageBox.Show(
-                    "A database error occurred. Please try again.",
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                MessageBox.Show("A database error occurred. Please try again.", "Database Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void checkBoxCurrentPassword_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxCurrentPassword.Checked)
-            {
-                textCurrentPassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textCurrentPassword.UseSystemPasswordChar = true;
-            }
-        }
-
-        private void checkBoxNewPassword_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxNewPassword.Checked)
-            {
-                textNewPassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textNewPassword.UseSystemPasswordChar = true;
-            }
-        }
-
-        private void checkBoxConfirmPassword_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxConfirmPassword.Checked)
-            {
-                textConfirmNewPassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textConfirmNewPassword.UseSystemPasswordChar = true;
-            }
-        }
-
-        private void textCurrentPassword_Leave(object? sender, EventArgs e)
+        private void TextCurrentPassword_Leave(object? sender, EventArgs e)
         {
             if (textCurrentPassword.Text == "")
             {
@@ -243,11 +152,10 @@ namespace DateConnect
             catch (Exception)
             {
                 labelErrorMessage.Text = "Could not check your password. Please try again.";
-                labelErrorMessage.Visible = true;
             }
         }
 
-        private void textCurrentPassword_TextChanged(object? sender, EventArgs e)
+        private void TextCurrentPassword_TextChanged(object? sender, EventArgs e)
         {
             ShowFieldResult(textCurrentPassword, "");
         }
@@ -256,18 +164,15 @@ namespace DateConnect
         {
             if (sender == textNewPassword)
             {
-                ShowFieldResult(textNewPassword, GetNewPasswordError());
+                UpdateRequirements(textNewPassword.Text);
 
-                if (textConfirmNewPassword.Text != "")
+                if (textNewPassword.Text == "")
                 {
-                    if (GetConfirmPasswordError() == "")
-                    {
-                        textConfirmNewPassword.BackColor = Color.White;
-                    }
-                    else
-                    {
-                        textConfirmNewPassword.BackColor = errorColour;
-                    }
+                    ShowFieldResult(textNewPassword, "");
+                }
+                else
+                {
+                    ShowFieldResult(textNewPassword, GetNewPasswordError());
                 }
             }
             else if (sender == textConfirmNewPassword)
@@ -278,16 +183,46 @@ namespace DateConnect
 
         private void ShowFieldResult(TextBox field, string error)
         {
-            if (error == "")
+            RoundedPanel? fieldBox = field.Parent as RoundedPanel;
+
+            if (fieldBox != null)
             {
-                field.BackColor = Color.White;
-                labelErrorMessage.Text = "";
+                if (error == "")
+                {
+                    fieldBox.BorderColor = normalBorderColour;
+                }
+                else
+                {
+                    fieldBox.BorderColor = errorBorderColour;
+                }
+
+                fieldBox.Invalidate();
+            }
+
+            labelErrorMessage.Text = error;
+        }
+
+        private void UpdateRequirements(string password)
+        {
+            ShowRequirement(labelRequirementLength, "At least 6 characters", password.Length >= 6);
+            ShowRequirement(labelRequirementUppercase, "An uppercase letter", password.Any(char.IsUpper));
+            ShowRequirement(labelRequirementLowercase, "A lowercase letter", password.Any(char.IsLower));
+            ShowRequirement(labelRequirementNumber, "A number", password.Any(char.IsDigit));
+            ShowRequirement(labelRequirementSpecial, "A special character",
+                password.Any(character => !char.IsLetterOrDigit(character)));
+        }
+
+        private void ShowRequirement(Label requirementLabel, string text, bool isMet)
+        {
+            if (isMet)
+            {
+                requirementLabel.Text = "✓   " + text;
+                requirementLabel.ForeColor = requirementMetColour;
             }
             else
             {
-                field.BackColor = errorColour;
-                labelErrorMessage.Text = error;
-                labelErrorMessage.Visible = true;
+                requirementLabel.Text = "○   " + text;
+                requirementLabel.ForeColor = requirementNotMetColour;
             }
         }
 
@@ -320,7 +255,6 @@ namespace DateConnect
 
         private bool IsCurrentPasswordCorrect()
         {
-
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
                 UserAccount? userAccount = databaseContext.UserAccounts
@@ -331,10 +265,7 @@ namespace DateConnect
                     return false;
                 }
 
-                return PasswordHelper.VerifyPassword(
-                    textCurrentPassword.Text,
-                    userAccount.Password
-                );
+                return PasswordHelper.VerifyPassword(textCurrentPassword.Text, userAccount.Password);
             }
         }
 
@@ -375,20 +306,65 @@ namespace DateConnect
             return "Password still needs: " + string.Join(", ", missing) + ".";
         }
 
-        private void ChangePasswordForm_Load(object sender, EventArgs e)
+        private void LabelShowPassword_Click(object? sender, EventArgs e)
         {
+            Label? eyeLabel = sender as Label;
 
+            if (eyeLabel == null)
+            {
+                return;
+            }
+
+            TextBox passwordBox = GetPasswordBoxForEye(eyeLabel);
+            passwordBox.UseSystemPasswordChar = !passwordBox.UseSystemPasswordChar;
+            eyeLabel.Invalidate();
         }
 
-        private void labelConfirmNewPassword_Click(object sender, EventArgs e)
+        private void LabelShowPassword_Paint(object? sender, PaintEventArgs e)
         {
+            Label? eyeLabel = sender as Label;
 
+            if (eyeLabel == null || !GetPasswordBoxForEye(eyeLabel).UseSystemPasswordChar)
+            {
+                return;
+            }
+
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            using (Pen linePen = new Pen(eyeLabel.ForeColor, 2))
+            {
+                e.Graphics.DrawLine(linePen, 7, 6, eyeLabel.Width - 7, eyeLabel.Height - 6);
+            }
         }
 
-        private void panelOrangeCard_Paint(object sender, PaintEventArgs e)
+        private TextBox GetPasswordBoxForEye(Label eyeLabel)
         {
+            if (eyeLabel == labelShowNewPassword)
+            {
+                return textNewPassword;
+            }
 
+            if (eyeLabel == labelShowConfirmPassword)
+            {
+                return textConfirmNewPassword;
+            }
+
+            return textCurrentPassword;
+        }
+
+        private void PasswordBox_Click(object? sender, EventArgs e)
+        {
+            if (sender is RoundedPanel fieldBox)
+            {
+                foreach (Control child in fieldBox.Controls)
+                {
+                    if (child is TextBox)
+                    {
+                        child.Focus();
+                        return;
+                    }
+                }
+            }
         }
     }
 }
-

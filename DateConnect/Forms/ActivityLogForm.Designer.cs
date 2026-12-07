@@ -317,7 +317,7 @@ namespace DateConnect
             dataGridViewLog.ReadOnly = true;
             dataGridViewLog.RowHeadersVisible = false;
             dataGridViewLog.RowHeadersWidth = 51;
-            dataGridViewLog.RowTemplate.Height = 44;
+            dataGridViewLog.RowTemplate.Height = 52;
             dataGridViewLog.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridViewLog.Size = new Size(1028, 534);
             dataGridViewLog.TabIndex = 1;

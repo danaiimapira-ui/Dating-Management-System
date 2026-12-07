@@ -204,14 +204,14 @@
             comboBoxSort.BackColor = Color.White;
             comboBoxSort.Cursor = Cursors.Hand;
             comboBoxSort.DrawMode = DrawMode.OwnerDrawFixed;
-            comboBoxSort.DropDownHeight = 220;
+            comboBoxSort.DropDownHeight = 250;
             comboBoxSort.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBoxSort.DropDownWidth = 210;
             comboBoxSort.FlatStyle = FlatStyle.Flat;
             comboBoxSort.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             comboBoxSort.FormattingEnabled = true;
             comboBoxSort.IntegralHeight = false;
-            comboBoxSort.ItemHeight = 32;
+            comboBoxSort.ItemHeight = 40;
             comboBoxSort.Items.AddRange(new object[] { "Name (A-Z)", "ID", "Gender", "Age", "Location", "Status" });
             comboBoxSort.Location = new Point(8, 3);
             comboBoxSort.Name = "comboBoxSort";
@@ -375,7 +375,7 @@
             dataGridViewUsers.ReadOnly = true;
             dataGridViewUsers.RowHeadersVisible = false;
             dataGridViewUsers.RowHeadersWidth = 51;
-            dataGridViewUsers.RowTemplate.Height = 40;
+            dataGridViewUsers.RowTemplate.Height = 48;
             dataGridViewUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridViewUsers.Size = new Size(1028, 510);
             dataGridViewUsers.TabIndex = 1;
