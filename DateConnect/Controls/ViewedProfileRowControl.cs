@@ -20,8 +20,13 @@ namespace DateConnect.Controls
             InitializeComponent();
             ApplyTheme();
 
+            // High enough for both lines of text at any display scaling
+            Height = Math.Max(labelNameAge.PreferredHeight + labelLocation.PreferredHeight, picAvatar.Height)
+                     + panelRow.Padding.Vertical + SearchTheme.Scale(6);
+
             // Clicking anywhere on the row (except the ×) views the profile again
             panelRow.Click += Row_Click;
+            tableRow.Click += Row_Click;
             picAvatar.Click += Row_Click;
             labelNameAge.Click += Row_Click;
             labelLocation.Click += Row_Click;
@@ -37,6 +42,7 @@ namespace DateConnect.Controls
 
             panelRow.BackColor = SearchTheme.CardBackground;
             panelRow.BorderColor = SearchTheme.CardBorder;
+            tableRow.BackColor = SearchTheme.CardBackground;
 
             picAvatar.BackColor = SearchTheme.CardBackground;
             labelNameAge.BackColor = SearchTheme.CardBackground;
@@ -61,7 +67,7 @@ namespace DateConnect.Controls
             labelTime.Text = "Viewed " + timeText;
 
             picAvatar.Image?.Dispose();
-            picAvatar.Image = AvatarHelper.CreateAvatar(viewed.Profile, picAvatar.Width);
+            picAvatar.Image = AvatarHelper.CreateAvatar(viewed.Profile, Math.Min(picAvatar.Width, picAvatar.Height));
         }
 
         private void Row_Click(object? sender, EventArgs e)

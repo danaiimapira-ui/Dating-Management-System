@@ -67,6 +67,22 @@ namespace DateConnect
             }
         }
 
+        // For the history page: like GetSearchHistory, but the same search made
+        // several times appears once, at its latest time.
+        public List<SearchHistory> GetDistinctSearches(int userID)
+        {
+            // DistinctBy keeps the first of each, which is the newest
+            return GetSearchHistory(userID).DistinctBy(GetRepeatKey).ToList();
+        }
+
+        // Two searches with the same key are repeats: the same text and filters,
+        // ignoring capitals (like SQL Server does)
+        private static (string?, int?, string?, string?, string?) GetRepeatKey(SearchHistory history)
+        {
+            return (history.SearchText?.ToLower(), history.Age, history.Gender?.ToLower(),
+                    history.Location?.ToLower(), history.Interests?.ToLower());
+        }
+
         // Past searches whose text contains the given text, newest first, for the
         // top-bar dropdown. The same search re-run several times appears once.
         public List<SearchHistory> GetMatchingSearches(int userID, string text, int max)
@@ -87,8 +103,7 @@ namespace DateConnect
                 // C# part: skip repeats (same text and filters). DistinctBy keeps
                 // the first of each, which is the newest because of the order.
                 return matches
-                    .DistinctBy(history => (history.SearchText!.ToLower(), history.Age,
-                                            history.Gender, history.Location, history.Interests))
+                    .DistinctBy(GetRepeatKey)
                     .Take(max)
                     .ToList();
             }
@@ -108,6 +123,24 @@ namespace DateConnect
                     .ExecuteDelete();
 
                 return deleted > 0;
+            }
+        }
+
+        // Deletes a search and its repeats. The history page shows repeats as one
+        // row; deleting only the newest would make an older copy appear instead.
+        public int DeleteSearchAndRepeats(SearchHistory search, int userID)
+        {
+            using (DateConnectDbContext context = new DateConnectDbContext())
+            {
+                // EF Core turns "== null" into SQL's IS NULL where needed
+                return context.SearchHistories
+                    .Where(history => history.UserID == userID &&
+                                      history.SearchText == search.SearchText &&
+                                      history.Age == search.Age &&
+                                      history.Gender == search.Gender &&
+                                      history.Location == search.Location &&
+                                      history.Interests == search.Interests)
+                    .ExecuteDelete();
             }
         }
 

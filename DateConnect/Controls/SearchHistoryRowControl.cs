@@ -20,8 +20,13 @@ namespace DateConnect.Controls
             InitializeComponent();
             ApplyTheme();
 
+            // High enough for both lines of text at any display scaling
+            Height = Math.Max(labelSearchText.PreferredHeight + labelFilters.PreferredHeight, buttonDelete.Height)
+                     + panelRow.Padding.Vertical + SearchTheme.Scale(6);
+
             // Clicking anywhere on the row (except the ×) re-runs the search
             panelRow.Click += Row_Click;
+            tableRow.Click += Row_Click;
             labelSearchText.Click += Row_Click;
             labelFilters.Click += Row_Click;
             labelTime.Click += Row_Click;
@@ -33,6 +38,7 @@ namespace DateConnect.Controls
 
             panelRow.BackColor = SearchTheme.CardBackground;
             panelRow.BorderColor = SearchTheme.CardBorder;
+            tableRow.BackColor = SearchTheme.CardBackground;
 
             labelSearchText.BackColor = SearchTheme.CardBackground;
             labelSearchText.ForeColor = SearchTheme.Text;

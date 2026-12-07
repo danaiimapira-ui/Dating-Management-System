@@ -113,17 +113,23 @@ namespace DateConnect.Controls
 
         private int AddHeading(string text, int y)
         {
-            panelBorder.Controls.Add(new Label
+            Label heading = new Label
             {
                 Text = text,
                 Font = new Font("Segoe UI", 8.4F, FontStyle.Bold),
                 ForeColor = SearchTheme.MutedText,
                 BackColor = SearchTheme.CardBackground,
-                Bounds = new Rectangle(Inset + 12, y + 4, Width - 2 * Inset - 24, 22),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
-            });
+            };
 
-            return y + 28;
+            // PreferredHeight = the height this text needs in its font, so
+            // the heading isn't cut off at any display scaling
+            heading.Bounds = new Rectangle(Inset + SearchTheme.Scale(12), y + SearchTheme.Scale(4),
+                                           Width - 2 * (Inset + SearchTheme.Scale(12)),
+                                           heading.PreferredHeight);
+            panelBorder.Controls.Add(heading);
+
+            return heading.Bottom + SearchTheme.Scale(2);
         }
 
         // Up/Down from the search box; wraps around at either end

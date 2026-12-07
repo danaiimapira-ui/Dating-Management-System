@@ -189,7 +189,7 @@ namespace DateConnect.Controls
             Point below = form.PointToClient(PointToScreen(new Point(0, Height + 4)));
 
             int maxWidth = form.ClientSize.Width - 2 * WindowMargin;
-            int width = Math.Min(Math.Max(Width, MinDropdownWidth), maxWidth);
+            int width = Math.Min(Math.Max(Width, SearchTheme.Scale(MinDropdownWidth)), maxWidth);
 
             int left = below.X;
             left = Math.Min(left, form.ClientSize.Width - WindowMargin - width);
