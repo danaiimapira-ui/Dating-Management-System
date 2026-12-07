@@ -4,14 +4,19 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DateConnect.Forms
 {
     public partial class MutualMatchesForm : Form
     {
         private readonly int currentProfileID;
+        private DataGridView dataGridViewMatches = null!;
+        private DataGridView dataGridViewPending = null!;
+        private TabControl tabControlMatches = null!;
+        private TabPage tabPagePending = null!;
+        private TabPage tabPageConfirmed = null!;
         private List<DatingProfile> allMatches = new List<DatingProfile>();
         private Button buttonRefresh = null!;
         private RoundedButton roundedMutualButtonGoBack = null!;
@@ -37,12 +42,14 @@ namespace DateConnect.Forms
         private RoundedPanel roundedPanelYourMatches = null!;
         private DataGridView dataGridViewMatches = null!;
         private readonly MutualMatchManager mutualMatchManager = new MutualMatchManager();
+        private readonly MatchRequestManager requestManager = new MatchRequestManager();
 
         public MutualMatchesForm(int profileID)
         {
             InitializeComponent();
             currentProfileID = profileID;
 
+            // Load the current user's matches and pending requests when the form opens
             dataGridViewMatches.CellPainting += dataGridViewMatches_CellPainting;
             dataGridViewMatches.CellClick += dataGridViewMatches_CellClick;
 
@@ -64,6 +71,7 @@ namespace DateConnect.Forms
 
             // Load the current user's matches when the form opens
             LoadMatches();
+            LoadPendingRequests();
         }
 
         // Display the mutual matches in the DataGridView
@@ -79,22 +87,96 @@ namespace DateConnect.Forms
             dataGridViewMatches.AutoGenerateColumns = true;
             dataGridViewMatches.DataSource = matches;
 
-            // Columns that should not be shown
+            dataGridViewMatches.DataSource =
+                mutualMatchManager.GetMatches(currentProfileID);
+
+            ConfigureProfileGrid(dataGridViewMatches);
+        }
+
+
+        // Display both sent and received pending requests.
+        private void LoadPendingRequests()
+        {
+            dataGridViewPending.DataSource = null;
+            dataGridViewPending.Columns.Clear();
+
+            try
+            {
+                using (DateConnectDbContext context =
+                    new DateConnectDbContext())
+                {
+                    DatingProfile? currentProfile =
+                        context.Profiles.FirstOrDefault(
+                            profile => profile.ProfileID == currentProfileID);
+
+                    if (currentProfile == null)
+                    {
+                        MessageBox.Show("Your profile could not be found.");
+                        return;
+                    }
+
+                    int currentUserID = currentProfile.UserID;
+
+                    // Retrieve both sent and received pending requests.
+                    var pendingRequests = context.MatchRequests
+                        .Where(request =>
+                            request.Status == "PENDING" &&
+                            (request.SenderUserID == currentUserID ||
+                             request.ReceiverUserID == currentUserID))
+                        .OrderByDescending(request => request.CreatedAt)
+                        .ToList();
+
+                    // Get the other user's ID from each request.
+                    List<int> otherUserIDs = pendingRequests
+                        .Select(request =>
+                            request.SenderUserID == currentUserID
+                                ? request.ReceiverUserID
+                                : request.SenderUserID)
+                        .Distinct()
+                        .ToList();
+
+                    // Retrieve the corresponding profiles.
+                    var pendingProfiles = context.Profiles
+                        .Where(profile => otherUserIDs.Contains(profile.UserID))
+                        .ToList();
+
+                    dataGridViewPending.AutoGenerateColumns = true;
+                    dataGridViewPending.DataSource = pendingProfiles;
+
+                    ConfigureProfileGrid(dataGridViewPending);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load pending requests: " + ex.Message,
+                    "Pending Requests Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void ConfigureProfileGrid(DataGridView grid)
+        {
             string[] hiddenColumns =
             {
-                "ProfileID", "UserID", "ProfilePictureData","MinPreferredAge", "MaxPreferredAge",
-                "Username", "Interests", "Bio", "Email", "LocationID", "AccountStatus"
-            };
+        "ProfileID", "UserID", "ProfilePictureData",
+        "MinPreferredAge", "MaxPreferredAge",
+        "Username", "Interests", "Bio", "Email",
+        "LocationID", "AccountStatus"
+    };
 
-            foreach (DataGridViewColumn column in dataGridViewMatches.Columns)
+            foreach (DataGridViewColumn column in grid.Columns)
             {
                 if (Array.IndexOf(hiddenColumns, column.Name) >= 0 ||
-                    column.Name.StartsWith("Regist", StringComparison.OrdinalIgnoreCase))
+                    column.Name.StartsWith(
+                        "Regist", StringComparison.OrdinalIgnoreCase))
                 {
                     column.Visible = false;
                 }
             }
 
+            if (grid.Columns["ProfilePicture"] is DataGridViewImageColumn imageColumn)
             if (dataGridViewMatches.Columns["ProfilePicture"]
                 is DataGridViewImageColumn imageColumn)
             {
@@ -177,10 +259,12 @@ namespace DateConnect.Forms
                 matchedOnColumn.FillWeight = 100;
             }
 
-            foreach (DataGridViewColumn column in dataGridViewMatches.Columns)
+            foreach (DataGridViewColumn column in grid.Columns)
             {
                 if (column.Visible && column.Name != "ProfilePicture")
+                {
                     column.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
             }
 
             // Update the total number of mutual matches
@@ -209,6 +293,7 @@ namespace DateConnect.Forms
             dataGridViewMatches.ClearSelection();
         }
 
+
         private Panel panelHeader = null!;
         private Label labelHeading = null!;
 
@@ -216,6 +301,12 @@ namespace DateConnect.Forms
         {
             DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            dataGridViewMatches = new DataGridView();
+            dataGridViewPending = new DataGridView();
+            tabControlMatches = new TabControl();
+            tabPagePending = new TabPage();
+            tabPageConfirmed = new TabPage();
+            panelHeader = new Panel();
             panelHeader = new Panel();
             labelMutualHeading = new Label();
             buttonRefresh = new Button();
@@ -249,6 +340,89 @@ namespace DateConnect.Forms
             roundedPanelYourMatches.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
             SuspendLayout();
+            // 
+            // dataGridViewMatches
+            // 
+            dataGridViewMatches.AllowUserToAddRows = false;
+            dataGridViewMatches.AllowUserToDeleteRows = false;
+            dataGridViewMatches.AllowUserToResizeRows = false;
+            dataGridViewMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dataGridViewMatches.BackgroundColor = Color.FromArgb(245, 222, 179);
+            dataGridViewMatches.BorderStyle = BorderStyle.None;
+            dataGridViewMatches.CellBorderStyle = DataGridViewCellBorderStyle.None;
+            dataGridViewMatches.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 222, 179);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(101, 67, 33);
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(245, 222, 179);
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(101, 67, 33);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewMatches.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewMatches.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(245, 222, 179);
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(101, 67, 33);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(230, 195, 140);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(101, 67, 33);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewMatches.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewMatches.EnableHeadersVisualStyles = false;
+            dataGridViewMatches.Location = new Point(50, 610);
+            dataGridViewMatches.MultiSelect = false;
+            dataGridViewMatches.Name = "dataGridViewMatches";
+            dataGridViewMatches.ReadOnly = true;
+            dataGridViewMatches.RowHeadersVisible = false;
+            dataGridViewMatches.RowHeadersWidth = 102;
+            dataGridViewMatches.RowTemplate.Height = 100;
+            dataGridViewMatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dataGridViewMatches.Size = new Size(1385, 260);
+            dataGridViewMatches.TabIndex = 0;
+            // Pending Requests grid
+            dataGridViewPending.AllowUserToAddRows = false;
+            dataGridViewPending.AllowUserToDeleteRows = false;
+            dataGridViewPending.AllowUserToResizeRows = false;
+            dataGridViewPending.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            dataGridViewPending.BackgroundColor = Color.FromArgb(245, 222, 179);
+            dataGridViewPending.BorderStyle = BorderStyle.None;
+            dataGridViewPending.ReadOnly = true;
+            dataGridViewPending.MultiSelect = false;
+            dataGridViewPending.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dataGridViewPending.RowHeadersVisible = false;
+            dataGridViewPending.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridViewPending.RowTemplate.Height = 100;
+            dataGridViewPending.Location = new Point(50, 335);
+            dataGridViewPending.Size = new Size(1385, 220);
+            dataGridViewPending.Name = "dataGridViewPending";
+            // Pending Requests tab
+            tabPagePending.Text = "Pending Requests";
+            tabPagePending.Padding = new Padding(5);
+
+            dataGridViewPending.Dock = DockStyle.Fill;
+            tabPagePending.Controls.Add(dataGridViewPending);
+
+            // Confirmed Matches tab
+            tabPageConfirmed.Text = "Confirmed Matches";
+            tabPageConfirmed.Padding = new Padding(5);
+
+            dataGridViewMatches.Dock = DockStyle.Fill;
+            tabPageConfirmed.Controls.Add(dataGridViewMatches);
+
+            // Main tab control
+            tabControlMatches.Location = new Point(50, 300);
+            tabControlMatches.Size = new Size(1385, 570);
+            tabControlMatches.Anchor =
+                AnchorStyles.Top |
+                AnchorStyles.Bottom |
+                AnchorStyles.Left |
+                AnchorStyles.Right;
+
+            tabControlMatches.Font =
+                new Font("Segoe UI", 12F, FontStyle.Bold);
+
+            tabControlMatches.Controls.Add(tabPagePending);
+            tabControlMatches.Controls.Add(tabPageConfirmed);
             // 
             // panelHeader
             // 
@@ -613,6 +787,12 @@ namespace DateConnect.Forms
             // 
             // MutualMatchesForm
             // 
+            BackColor = Color.FromArgb(250, 250, 210);
+            ClientSize = new Size(1482, 932);
+            Controls.Add(buttonBack);
+            Controls.Add(buttonViewProfile);
+            Controls.Add(buttonRefresh);
+            Controls.Add(tabControlMatches);
             BackColor = Color.WhiteSmoke;
             ClientSize = new Size(1482, 1161);
             Controls.Add(roundedPanelYourMatches);
@@ -641,6 +821,13 @@ namespace DateConnect.Forms
         // Reload the matches when the refresh button is clicked
         private void buttonRefresh_Click(object? sender, EventArgs e)
         {
+            LoadPendingRequests();
+            LoadMatches();
+        }
+
+        private void buttonBack_Click(object? sender, EventArgs e)
+        {
+            Close();
             textBoxSearch.Clear();
 
             LoadMatches();
@@ -690,16 +877,30 @@ namespace DateConnect.Forms
 
         private void buttonViewProfile_Click(object? sender, EventArgs e)
         {
-            if (dataGridViewMatches.CurrentRow?.DataBoundItem is DatingProfile profile)
+            DatingProfile? profile = null;
+
+            // Check which tab is currently selected.
+            if (tabControlMatches.SelectedTab == tabPagePending)
             {
-                using (MatchDetailsForm detailsForm = new MatchDetailsForm(profile, currentProfileID))
-                {
-                    detailsForm.ShowDialog(this);
-                }
+                profile = dataGridViewPending.CurrentRow?.DataBoundItem
+                    as DatingProfile;
             }
-            else
+            else if (tabControlMatches.SelectedTab == tabPageConfirmed)
             {
-                MessageBox.Show("Please select a match first.");
+                profile = dataGridViewMatches.CurrentRow?.DataBoundItem
+                    as DatingProfile;
+            }
+
+            if (profile == null)
+            {
+                MessageBox.Show("Please select a profile first.");
+                return;
+            }
+
+            using (MatchDetailsForm detailsForm =
+                new MatchDetailsForm(profile, currentProfileID))
+            {
+                detailsForm.ShowDialog(this);
             }
         }
 
