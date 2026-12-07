@@ -26,7 +26,14 @@ namespace DateConnect
         private int chatListRequestID = 0;
         private bool isFormClosing = false;
         private List<Message> currentConversation = new List<Message>();
-        private ContextMenuStrip? emojiMenu;
+        private ToolStripDropDown? emojiMenu;
+        private DateTime emojiMenuClosedAt = DateTime.MinValue;
+
+        private readonly Color burgundy = Color.FromArgb(128, 0, 32);
+        private readonly Color mutedText = Color.FromArgb(110, 100, 105);
+        private readonly Color darkText = Color.FromArgb(40, 30, 35);
+        private readonly Color cardBorder = Color.FromArgb(232, 205, 213);
+        private readonly Color paleRose = Color.FromArgb(250, 228, 234);
 
         // Delays searching until the user stops typing
         private readonly System.Windows.Forms.Timer searchTimer =
@@ -73,6 +80,12 @@ namespace DateConnect
 
             this.Load += async (sender, e) => await LoadChatList();
 
+            foreach (Control headerControl in new Control[] { labelChatName, roundedPanelChatAvatar, pictureBoxChatAvatar, labelChatAvatarLetter })
+            {
+                headerControl.Cursor = Cursors.Hand;
+                headerControl.Click += ChatHeader_Click;
+            }
+
             // Refresh the conversation layout when the window is resized
             FormWindowState lastState = this.WindowState;
 
@@ -91,6 +104,34 @@ namespace DateConnect
 
                 lastState = this.WindowState;
             };
+        }
+
+        public MessagingForm(int userID, int otherUserID, string contactName) : this(userID)
+        {
+            this.Shown += async (sender, e) => await OpenConversation(otherUserID, contactName);
+        }
+
+        private void ChatHeader_Click(object? sender, EventArgs e)
+        {
+            if (selectedUserID == 0)
+            {
+                return;
+            }
+
+            DatingProfile? viewedProfile;
+
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                viewedProfile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.UserID == selectedUserID);
+            }
+
+            if (viewedProfile == null)
+            {
+                return;
+            }
+
+            ViewProfileForm.ShowForUser(this, userID, viewedProfile.ProfileID);
         }
 
         // Closes the messaging form
@@ -278,7 +319,7 @@ namespace DateConnect
 
                     // Highlight the selected conversation
                     chatPanel.BackColor = selectedUserID == otherUserID
-                        ? Color.FromArgb(246, 232, 237)
+                        ? paleRose
                         : Color.White;
 
                     // Display the contact's initials
@@ -290,8 +331,8 @@ namespace DateConnect
                     labelInitials.Size = new Size(avatarSize, avatarSize);
                     labelInitials.TextAlign = ContentAlignment.MiddleCenter;
                     labelInitials.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-                    labelInitials.BackColor = Color.FromArgb(234, 220, 225);
-                    labelInitials.ForeColor = Color.FromArgb(139, 30, 63);
+                    labelInitials.BackColor = Color.FromArgb(248, 214, 224);
+                    labelInitials.ForeColor = Color.FromArgb(128, 0, 32);
 
                     chatPanel.Height = Math.Max(
                         chatPanel.Height, avatarSize + paddingSize * 2);
@@ -320,6 +361,7 @@ namespace DateConnect
                     labelName.AutoSize = false;
                     labelName.AutoEllipsis = true;
                     labelName.BackColor = Color.Transparent;
+                    labelName.ForeColor = darkText;
                     labelName.SetBounds(
                         textStart, paddingSize,
                         Math.Max(1, rightEdge - textStart), nameHeight);
@@ -329,7 +371,7 @@ namespace DateConnect
                     labelMessage.Font = messageFont;
                     labelMessage.AutoSize = false;
                     labelMessage.AutoEllipsis = true;
-                    labelMessage.ForeColor = Color.Gray;
+                    labelMessage.ForeColor = mutedText;
                     labelMessage.BackColor = Color.Transparent;
                     labelMessage.SetBounds(
                         textStart, paddingSize + nameHeight,
@@ -343,7 +385,7 @@ namespace DateConnect
                     labelUnreadCount.TextAlign = ContentAlignment.MiddleCenter;
                     labelUnreadCount.Font = new Font("Segoe UI", 9, FontStyle.Bold);
                     labelUnreadCount.ForeColor = Color.White;
-                    labelUnreadCount.BackColor = Color.FromArgb(139, 30, 63);
+                    labelUnreadCount.BackColor = Color.FromArgb(128, 0, 32);
 
                     labelUnreadCount.Location = new Point(
                         panelWidth - paddingSize - badgeSize,
@@ -405,7 +447,7 @@ namespace DateConnect
         {
             Color normalColor = Color.White;
             Color hoverColor = Color.FromArgb(250, 241, 244);
-            Color selectedColor = Color.FromArgb(246, 232, 237);
+            Color selectedColor = paleRose;
 
             void ApplyHoverColor(object? sender, EventArgs e)
             {
@@ -516,7 +558,7 @@ namespace DateConnect
                 UpdateChatAvatar(contactName, profilePicture);
 
                 labelChatSubtitle.Text = "Mutual match";
-                labelChatSubtitle.ForeColor = Color.Gray;
+                labelChatSubtitle.ForeColor = mutedText;
                 labelChatSubtitle.Visible = true;
 
                 // Store the conversation for resizing
@@ -657,7 +699,7 @@ namespace DateConnect
             Label timeLabel = new Label();
             timeLabel.AutoSize = true;
             timeLabel.Font = new Font("Segoe UI", 7.5f);
-            timeLabel.ForeColor = Color.DimGray;
+            timeLabel.ForeColor = mutedText;
             timeLabel.Text = timeText;
 
             // Display delivery and read indicators for the user's own messages
@@ -693,7 +735,7 @@ namespace DateConnect
 
             // Use different bubble colours to distinguish sent and received messages
             Color bubbleColor = senderID == userID
-                ? Color.FromArgb(139, 30, 63)
+                ? Color.FromArgb(128, 0, 32)
                 : Color.White;
 
             messageLabel.BackColor = bubbleColor;
@@ -702,15 +744,20 @@ namespace DateConnect
             // Set the message text colour
             messageLabel.ForeColor = senderID == userID
                 ? Color.White
-                : Color.Black;
+                : darkText;
 
             // Set the timestamp and read indicator colour
             timeLabel.ForeColor = senderID == userID
                 ? Color.FromArgb(234, 220, 225)
-                : Color.Gray;
+                : mutedText;
 
 
             MakeRoundedCorners(messageLabel, 18);
+
+            if (senderID != userID)
+            {
+                messageLabel.Paint += IncomingBubble_Paint;
+            }
 
             timeLabel.Location = new Point(
                 messageSize.Width - timeSize.Width - (paddingSize / 2),
@@ -751,12 +798,15 @@ namespace DateConnect
             Label chip = new Label();
             chip.AutoSize = true;
             chip.Font = new Font("Segoe UI", 8.5f);
-            chip.ForeColor = Color.DimGray;
-            chip.BackColor = Color.FromArgb(255, 228, 235);
+            chip.ForeColor = burgundy;
+            chip.BackColor = Color.FromArgb(248, 226, 233);
             chip.Padding = new Padding(8, 3, 8, 3);
             chip.Text = text;
 
             Size chipSize = chip.PreferredSize;
+            chip.AutoSize = false;
+            chip.Size = chipSize;
+            MakeRoundedCorners(chip, chipSize.Height);
 
             Panel panel = new Panel();
             panel.Width = panelWidth;
@@ -962,14 +1012,14 @@ namespace DateConnect
             }
 
             flowLayoutChats.Height = Math.Max(
-                0, this.ClientSize.Height - flowLayoutChats.Top);
+                0, flowLayoutPanelChatList.ClientSize.Height - flowLayoutChats.Top - 6);
         }
 
         // Configures the appearance and hover effects of the send button
         private void SetupSendButton()
         {
-            buttonChatSend.BackColor = Color.FromArgb(139, 30, 63);
-            buttonChatSend.HoverBackColor = Color.FromArgb(112, 24, 51);
+            buttonChatSend.BackColor = Color.FromArgb(128, 0, 32);
+            buttonChatSend.HoverBackColor = Color.FromArgb(96, 0, 24);
             buttonChatSend.BorderThickness = 0;
             buttonChatSend.Cursor = Cursors.Hand;
         }
@@ -1169,7 +1219,7 @@ namespace DateConnect
             sectionLabel.Font = new Font(
                 "Segoe UI", 11, FontStyle.Bold);
 
-            sectionLabel.ForeColor = Color.FromArgb(139, 30, 63);
+            sectionLabel.ForeColor = Color.FromArgb(128, 0, 32);
             sectionLabel.BackColor = Color.White;
 
             sectionLabel.AutoSize = false;
@@ -1311,8 +1361,8 @@ namespace DateConnect
             labelInitials.TextAlign = ContentAlignment.MiddleCenter;
             labelInitials.Font = new Font("Segoe UI", 10, FontStyle.Bold);
 
-            labelInitials.BackColor = Color.FromArgb(234, 220, 225);
-            labelInitials.ForeColor = Color.FromArgb(139, 30, 63);
+            labelInitials.BackColor = Color.FromArgb(248, 214, 224);
+            labelInitials.ForeColor = Color.FromArgb(128, 0, 32);
 
             MakeRoundedCorners(labelInitials, avatarSize);
 
@@ -1329,6 +1379,7 @@ namespace DateConnect
             labelName.Font = new Font("Segoe UI", 10, FontStyle.Bold);
 
             labelName.BackColor = Color.Transparent;
+            labelName.ForeColor = darkText;
             labelName.AutoSize = false;
             labelName.AutoEllipsis = true;
 
@@ -1344,7 +1395,7 @@ namespace DateConnect
 
             labelMessage.Text = messageText;
             labelMessage.Font = new Font("Segoe UI", 9);
-            labelMessage.ForeColor = Color.Gray;
+            labelMessage.ForeColor = mutedText;
             labelMessage.BackColor = Color.Transparent;
             labelMessage.AutoSize = false;
             labelMessage.AutoEllipsis = true;
@@ -1365,7 +1416,7 @@ namespace DateConnect
                 : sentAt.ToString("dd MMM, hh:mm tt");
 
             labelTime.Font = new Font("Segoe UI", 8);
-            labelTime.ForeColor = Color.Gray;
+            labelTime.ForeColor = mutedText;
             labelTime.BackColor = Color.Transparent;
             labelTime.AutoSize = false;
 
@@ -1451,7 +1502,7 @@ namespace DateConnect
 
             labelNoResults.Text = messageText;
             labelNoResults.Font = new Font("Segoe UI", 9);
-            labelNoResults.ForeColor = Color.Gray;
+            labelNoResults.ForeColor = mutedText;
             labelNoResults.AutoSize = false;
 
             labelNoResults.Width = Math.Max(1,
@@ -1599,55 +1650,179 @@ namespace DateConnect
             }
         }
 
-        // Displays the emoji selection menu
         private void roundedButtonEmoji_Click(object sender, EventArgs e)
         {
             if (isSendingMessage || isFormClosing || IsDisposed)
                 return;
 
-            // Create the emoji menu only when needed
+            if ((DateTime.Now - emojiMenuClosedAt).TotalMilliseconds < 250)
+                return;
+
             if (emojiMenu == null || emojiMenu.IsDisposed)
             {
-                emojiMenu = new ContextMenuStrip();
-
-                string[] emojis =
-                {
-                    "😀", "😂", "😊", "😍", "🥰",
-                    "😘", "😉", "❤️", "💕", "👍",
-                    "😭", "😅", "😎", "🤔", "👋",
-                    "🔥", "🎉", "🙈", "💖", "😇"
-                };
-
-                emojiMenu.Font = new Font("Segoe UI Emoji", 14);
-
-                foreach (string emoji in emojis)
-                {
-                    ToolStripMenuItem emojiItem =
-                        new ToolStripMenuItem(emoji);
-
-                    emojiItem.Click += (menuSender, menuEvent) =>
-                    {
-                        if (isSendingMessage ||
-                            isFormClosing ||
-                            IsDisposed ||
-                            textBoxMessage.IsDisposed)
-                        {
-                            return;
-                        }
-
-                        textBoxMessage.SelectedText = emoji;
-                        textBoxMessage.Focus();
-                    };
-
-                    emojiMenu.Items.Add(emojiItem);
-                }
+                emojiMenu = CreateEmojiPicker();
             }
 
-            // Display the existing emoji menu
             emojiMenu.Show(
                 roundedButtonEmoji,
-                new Point(0, 0),
+                new Point(0, -(int)(6 * DeviceDpi / 96f)),
                 ToolStripDropDownDirection.AboveRight);
+        }
+
+        private ToolStripDropDown CreateEmojiPicker()
+        {
+            string[] emojis =
+            {
+                "😀", "😂", "😊", "😍", "🥰",
+                "😘", "😉", "❤️", "💕", "👍",
+                "😭", "😅", "😎", "🤔", "👋",
+                "🔥", "🎉", "🙈", "💖", "😇"
+            };
+
+            int cellSize = (int)(44 * DeviceDpi / 96f);
+            int gap = (int)(8 * DeviceDpi / 96f);
+
+            RoundedPanel pickerPanel = new RoundedPanel();
+            pickerPanel.BackColor = Color.White;
+            pickerPanel.BorderColor = cardBorder;
+            pickerPanel.CornerRadius = 12;
+            pickerPanel.Size = new Size(cellSize * 5 + gap * 2, cellSize * 4 + gap * 2);
+
+            for (int index = 0; index < emojis.Length; index++)
+            {
+                string emoji = emojis[index];
+
+                Label emojiLabel = new Label();
+                emojiLabel.AutoSize = false;
+                emojiLabel.Size = new Size(cellSize, cellSize);
+                emojiLabel.Location = new Point(gap + (index % 5) * cellSize, gap + (index / 5) * cellSize);
+                emojiLabel.Font = new Font("Segoe UI Emoji", 15F);
+                emojiLabel.TextAlign = ContentAlignment.MiddleCenter;
+                emojiLabel.BackColor = Color.White;
+                emojiLabel.Cursor = Cursors.Hand;
+                emojiLabel.Text = emoji;
+                MakeRoundedCorners(emojiLabel, (int)(16 * DeviceDpi / 96f));
+
+                emojiLabel.MouseEnter += (sender, e) => emojiLabel.BackColor = paleRose;
+                emojiLabel.MouseLeave += (sender, e) => emojiLabel.BackColor = Color.White;
+                emojiLabel.Click += (sender, e) =>
+                {
+                    if (isSendingMessage ||
+                        isFormClosing ||
+                        IsDisposed ||
+                        textBoxMessage.IsDisposed)
+                    {
+                        return;
+                    }
+
+                    textBoxMessage.SelectedText = emoji;
+                };
+
+                pickerPanel.Controls.Add(emojiLabel);
+            }
+
+            ToolStripControlHost pickerHost = new ToolStripControlHost(pickerPanel);
+            pickerHost.AutoSize = false;
+            pickerHost.Margin = Padding.Empty;
+            pickerHost.Padding = Padding.Empty;
+            pickerHost.Size = pickerPanel.Size;
+
+            ToolStripDropDown picker = new ToolStripDropDown();
+            picker.Padding = Padding.Empty;
+            picker.DropShadowEnabled = false;
+            picker.BackColor = Color.White;
+            picker.Items.Add(pickerHost);
+
+            picker.Opened += (sender, e) =>
+            {
+                using (GraphicsPath pickerPath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle(0, 0, picker.Width, picker.Height), 12))
+                {
+                    picker.Region = new Region(pickerPath);
+                }
+
+                roundedButtonEmoji.BackColor = paleRose;
+            };
+
+            picker.Closed += (sender, e) =>
+            {
+                emojiMenuClosedAt = DateTime.Now;
+                roundedButtonEmoji.BackColor = Color.White;
+
+                if (!textBoxMessage.IsDisposed)
+                {
+                    textBoxMessage.Focus();
+                }
+            };
+
+            return picker;
+        }
+
+        private void IncomingBubble_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Control bubble)
+                return;
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int radius = Math.Min(18, Math.Min(bubble.Width, bubble.Height));
+
+            using GraphicsPath borderPath = new GraphicsPath();
+            borderPath.AddArc(0, 0, radius, radius, 180, 90);
+            borderPath.AddArc(bubble.Width - radius - 1, 0, radius, radius, 270, 90);
+            borderPath.AddArc(bubble.Width - radius - 1, bubble.Height - radius - 1, radius, radius, 0, 90);
+            borderPath.AddArc(0, bubble.Height - radius - 1, radius, radius, 90, 90);
+            borderPath.CloseFigure();
+
+            using Pen borderPen = new Pen(Color.FromArgb(234, 220, 225));
+            e.Graphics.DrawPath(borderPen, borderPath);
+        }
+
+        private void RoundCard(Control card)
+        {
+            if (card.Width <= 0 || card.Height <= 0)
+                return;
+
+            int radius = (int)(14 * DeviceDpi / 96f);
+
+            using GraphicsPath cardPath = RoundedPanel.CreateRoundedPath(
+                new Rectangle(0, 0, card.Width, card.Height), radius);
+
+            card.Region = new Region(cardPath);
+        }
+
+        private void DrawCardBorder(Graphics graphics, Control card)
+        {
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int radius = (int)(14 * DeviceDpi / 96f);
+            Rectangle borderArea = new Rectangle(card.Left - 1, card.Top - 1, card.Width + 1, card.Height + 1);
+
+            using GraphicsPath borderPath = RoundedPanel.CreateRoundedPath(borderArea, radius);
+            using Pen borderPen = new Pen(cardBorder);
+            graphics.DrawPath(borderPen, borderPath);
+        }
+
+        private void flowLayoutPanelChatList_Resize(object? sender, EventArgs e)
+        {
+            RoundCard(flowLayoutPanelChatList);
+            panelChatList.Invalidate();
+        }
+
+        private void panelChatCard_Resize(object? sender, EventArgs e)
+        {
+            RoundCard(panelChatCard);
+            panelChat.Invalidate();
+        }
+
+        private void panelChatList_Paint(object? sender, PaintEventArgs e)
+        {
+            DrawCardBorder(e.Graphics, flowLayoutPanelChatList);
+        }
+
+        private void panelChat_Paint(object? sender, PaintEventArgs e)
+        {
+            DrawCardBorder(e.Graphics, panelChatCard);
         }
     }
 }

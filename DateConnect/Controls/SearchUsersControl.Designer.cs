@@ -32,6 +32,7 @@ namespace DateConnect.Controls
         private void InitializeComponent()
         {
             panelTop = new Panel();
+            buttonBack = new RoundedButton();
             labelTitle = new Label();
             roundedPanelSearchBox = new RoundedPanel();
             labelSearchIcon = new Label();
@@ -40,7 +41,7 @@ namespace DateConnect.Controls
             buttonFilters = new RoundedButton();
             labelResultsTitle = new Label();
             labelResultCount = new Label();
-            panelFilters = new Panel();
+            panelFilters = new RoundedPanel();
             labelAge = new Label();
             txtAge = new TextBox();
             labelGender = new Label();
@@ -49,6 +50,8 @@ namespace DateConnect.Controls
             txtLocation = new TextBox();
             labelInterest = new Label();
             txtInterest = new TextBox();
+            buttonClearFilters = new RoundedButton();
+            buttonApplyFilters = new RoundedButton();
             flpSearchResults = new BufferedFlowPanel();
             panelTop.SuspendLayout();
             roundedPanelSearchBox.SuspendLayout();
@@ -57,6 +60,7 @@ namespace DateConnect.Controls
             //
             // panelTop
             //
+            panelTop.Controls.Add(buttonBack);
             panelTop.Controls.Add(labelTitle);
             panelTop.Controls.Add(roundedPanelSearchBox);
             panelTop.Controls.Add(buttonSearch);
@@ -69,11 +73,23 @@ namespace DateConnect.Controls
             panelTop.Size = new Size(900, 172);
             panelTop.TabIndex = 0;
             //
+            // buttonBack
+            //
+            buttonBack.CornerRadius = 10;
+            buttonBack.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBack.IconText = "\uE72B";
+            buttonBack.Location = new Point(22, 18);
+            buttonBack.Name = "buttonBack";
+            buttonBack.Size = new Size(124, 42);
+            buttonBack.TabIndex = 0;
+            buttonBack.Text = "Go back";
+            buttonBack.Click += buttonBack_Click;
+            //
             // labelTitle
             //
             labelTitle.AutoSize = true;
             labelTitle.Font = new Font("Segoe UI", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            labelTitle.Location = new Point(20, 12);
+            labelTitle.Location = new Point(156, 12);
             labelTitle.Name = "labelTitle";
             labelTitle.Text = "Search Users";
             //
@@ -122,7 +138,7 @@ namespace DateConnect.Controls
             buttonFilters.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonFilters.Location = new Point(556, 72);
             buttonFilters.Name = "buttonFilters";
-            buttonFilters.Size = new Size(130, 42);
+            buttonFilters.Size = new Size(150, 42);
             buttonFilters.TabIndex = 3;
             buttonFilters.Text = "Filters";
             buttonFilters.Click += buttonFilters_Click;
@@ -153,32 +169,35 @@ namespace DateConnect.Controls
             panelFilters.Controls.Add(txtLocation);
             panelFilters.Controls.Add(labelInterest);
             panelFilters.Controls.Add(txtInterest);
-            panelFilters.Dock = DockStyle.Top;
-            panelFilters.Location = new Point(0, 172);
+            panelFilters.Controls.Add(buttonClearFilters);
+            panelFilters.Controls.Add(buttonApplyFilters);
+            panelFilters.CornerRadius = 14;
+            panelFilters.Location = new Point(342, 120);
             panelFilters.Name = "panelFilters";
-            panelFilters.Size = new Size(900, 75);
+            panelFilters.Size = new Size(344, 200);
             panelFilters.TabIndex = 4;
             panelFilters.Visible = false;
             //
             // labelAge
             //
             labelAge.AutoSize = true;
-            labelAge.Location = new Point(24, 8);
+            labelAge.Location = new Point(12, 14);
             labelAge.Name = "labelAge";
             labelAge.Text = "Age";
             //
             // txtAge
             //
-            txtAge.Location = new Point(24, 32);
+            txtAge.BorderStyle = BorderStyle.None;
+            txtAge.Location = new Point(22, 47);
             txtAge.Name = "txtAge";
-            txtAge.Size = new Size(70, 27);
+            txtAge.Size = new Size(140, 20);
             txtAge.TabIndex = 5;
             txtAge.TextChanged += Filter_Changed;
             //
             // labelGender
             //
             labelGender.AutoSize = true;
-            labelGender.Location = new Point(109, 8);
+            labelGender.Location = new Point(176, 14);
             labelGender.Name = "labelGender";
             labelGender.Text = "Gender";
             //
@@ -186,41 +205,66 @@ namespace DateConnect.Controls
             //
             cmbGender.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbGender.Items.AddRange(new object[] { "Any", "Male", "Female", "Other", "Prefer not to say" });
-            cmbGender.Location = new Point(109, 31);
+            cmbGender.FlatStyle = FlatStyle.Flat;
+            cmbGender.Location = new Point(176, 40);
             cmbGender.Name = "cmbGender";
-            cmbGender.Size = new Size(150, 28);
+            cmbGender.Size = new Size(156, 28);
             cmbGender.TabIndex = 6;
             cmbGender.SelectedIndexChanged += Filter_Changed;
             //
             // labelLocation
             //
             labelLocation.AutoSize = true;
-            labelLocation.Location = new Point(274, 8);
+            labelLocation.Location = new Point(12, 86);
             labelLocation.Name = "labelLocation";
             labelLocation.Text = "Location";
             //
             // txtLocation
             //
-            txtLocation.Location = new Point(274, 32);
+            txtLocation.BorderStyle = BorderStyle.None;
+            txtLocation.Location = new Point(22, 119);
             txtLocation.Name = "txtLocation";
-            txtLocation.Size = new Size(170, 27);
+            txtLocation.Size = new Size(140, 20);
             txtLocation.TabIndex = 7;
             txtLocation.TextChanged += Filter_Changed;
             //
             // labelInterest
             //
             labelInterest.AutoSize = true;
-            labelInterest.Location = new Point(459, 8);
+            labelInterest.Location = new Point(176, 86);
             labelInterest.Name = "labelInterest";
             labelInterest.Text = "Interest";
             //
             // txtInterest
             //
-            txtInterest.Location = new Point(459, 32);
+            txtInterest.BorderStyle = BorderStyle.None;
+            txtInterest.Location = new Point(186, 119);
             txtInterest.Name = "txtInterest";
-            txtInterest.Size = new Size(170, 27);
+            txtInterest.Size = new Size(136, 20);
             txtInterest.TabIndex = 8;
             txtInterest.TextChanged += Filter_Changed;
+            //
+            // buttonClearFilters
+            //
+            buttonClearFilters.CornerRadius = 8;
+            buttonClearFilters.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonClearFilters.Location = new Point(156, 156);
+            buttonClearFilters.Name = "buttonClearFilters";
+            buttonClearFilters.Size = new Size(84, 34);
+            buttonClearFilters.TabIndex = 9;
+            buttonClearFilters.Text = "Clear";
+            buttonClearFilters.Click += buttonClearFilters_Click;
+            //
+            // buttonApplyFilters
+            //
+            buttonApplyFilters.CornerRadius = 8;
+            buttonApplyFilters.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonApplyFilters.Location = new Point(248, 156);
+            buttonApplyFilters.Name = "buttonApplyFilters";
+            buttonApplyFilters.Size = new Size(84, 34);
+            buttonApplyFilters.TabIndex = 10;
+            buttonApplyFilters.Text = "Apply";
+            buttonApplyFilters.Click += buttonApplyFilters_Click;
             //
             // flpSearchResults
             //
@@ -228,7 +272,7 @@ namespace DateConnect.Controls
             flpSearchResults.Dock = DockStyle.Fill;
             flpSearchResults.Name = "flpSearchResults";
             flpSearchResults.Padding = new Padding(16, 8, 0, 16);
-            flpSearchResults.TabIndex = 9;
+            flpSearchResults.TabIndex = 11;
             //
             // SearchUsersControl
             //
@@ -251,6 +295,7 @@ namespace DateConnect.Controls
         #endregion
 
         private Panel panelTop;
+        private RoundedButton buttonBack;
         private Label labelTitle;
         private RoundedPanel roundedPanelSearchBox;
         private Label labelSearchIcon;
@@ -259,7 +304,7 @@ namespace DateConnect.Controls
         private RoundedButton buttonFilters;
         private Label labelResultsTitle;
         private Label labelResultCount;
-        private Panel panelFilters;
+        private RoundedPanel panelFilters;
         private Label labelAge;
         private TextBox txtAge;
         private Label labelGender;
@@ -268,6 +313,8 @@ namespace DateConnect.Controls
         private TextBox txtLocation;
         private Label labelInterest;
         private TextBox txtInterest;
+        private RoundedButton buttonClearFilters;
+        private RoundedButton buttonApplyFilters;
         private BufferedFlowPanel flpSearchResults;
     }
 }

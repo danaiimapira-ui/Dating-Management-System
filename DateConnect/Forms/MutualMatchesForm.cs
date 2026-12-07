@@ -286,12 +286,12 @@ namespace DateConnect.Forms
             roundedPanelYourMatches.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
             SuspendLayout();
-            
+
             // Pending Requests grid
             dataGridViewPending.AllowUserToAddRows = false;
             dataGridViewPending.AllowUserToDeleteRows = false;
             dataGridViewPending.AllowUserToResizeRows = false;
-         
+
             dataGridViewPending.BackgroundColor = Color.FromArgb(245, 222, 179);
             dataGridViewPending.BorderStyle = BorderStyle.None;
             dataGridViewPending.ReadOnly = true;
@@ -758,10 +758,10 @@ namespace DateConnect.Forms
             if (dataGridViewMatches.Rows[e.RowIndex].DataBoundItem
                 is DatingProfile selectedProfile)
             {
-                using MatchDetailsForm detailsForm =
-                    new MatchDetailsForm(selectedProfile, currentProfileID);
+                using ViewProfileForm viewProfileForm =
+                    new ViewProfileForm(currentProfileID, selectedProfile.ProfileID);
 
-                detailsForm.ShowDialog(this);
+                viewProfileForm.ShowDialog(this);
 
                 // Refresh mutual matches after closing the details form
                 LoadMatches();
@@ -790,11 +790,13 @@ namespace DateConnect.Forms
                 return;
             }
 
-            using (MatchDetailsForm detailsForm =
-                new MatchDetailsForm(profile, currentProfileID))
+            using (ViewProfileForm viewProfileForm =
+                new ViewProfileForm(currentProfileID, profile.ProfileID))
             {
-                detailsForm.ShowDialog(this);
+                viewProfileForm.ShowDialog(this);
             }
+
+            LoadMatches();
         }
 
         private void ResizeStatisticsPanels()

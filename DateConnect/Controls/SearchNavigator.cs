@@ -112,6 +112,7 @@ namespace DateConnect.Controls
             {
                 // The top bar already has a search box, so hide the page's own
                 resultsPage = new SearchUsersControl(userID) { ShowSearchBar = false };
+                resultsPage.BackClicked += (sender, e) => GoBack(panelContent);
                 ShowPage(panelContent, resultsPage);
             }
 
