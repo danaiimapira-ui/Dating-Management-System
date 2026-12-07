@@ -35,9 +35,6 @@
             labelMinAge = new Label();
             labelPreferredGender = new Label();
             checkedListBoxPreferredGender = new CheckedListBox();
-            buttonEditProfile = new Button();
-            buttonSaveChanges = new Button();
-            buttonCancel = new Button();
             buttonEditProfile = new RoundedButton();
             buttonSaveChanges = new RoundedButton();
             buttonCancel = new RoundedButton();
@@ -418,7 +415,7 @@
             labelProfileError.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             labelProfileError.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelProfileError.ForeColor = Color.Firebrick;
-            labelProfileError.Location = new Point(72, 1587);
+            labelProfileError.Location = new Point(72, 1847);
             labelProfileError.Margin = new Padding(6, 0, 6, 0);
             labelProfileError.Name = "labelProfileError";
             labelProfileError.Size = new Size(2338, 49);
@@ -437,71 +434,37 @@
             comboGender.Location = new Point(404, 404);
             comboGender.Margin = new Padding(6, 6, 6, 6);
             comboGender.Name = "comboGender";
-            comboGender.Size = new Size(180, 28);
-            comboGender.TabIndex = 22;
-            // 
-            // panel1
-            // 
-            panel1.Anchor = AnchorStyles.Top;
-            panel1.BackColor = Color.Wheat;
-            panel1.Controls.Add(textBio);
-            panel1.Controls.Add(labelBio);
-            panel1.Controls.Add(textInterests);
-            panel1.Controls.Add(comboGender);
-            panel1.Controls.Add(lablInterests);
-            panel1.Controls.Add(textLocation);
-            panel1.Controls.Add(labelLocation);
-            panel1.Controls.Add(labelGender);
-            panel1.Controls.Add(textAge);
-            panel1.Controls.Add(labelAge);
-            panel1.Controls.Add(label);
-            panel1.Controls.Add(textName);
-            panel1.Location = new Point(35, 368);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(575, 405);
-            panel1.TabIndex = 24;
+            comboGender.Size = new Size(463, 54);
+            comboGender.TabIndex = 11;
+            comboGender.Visible = false;
             // 
             // labelPreferredGender
             // 
             labelPreferredGender.AutoSize = true;
-            labelPreferredGender.Font = new Font("Segoe UI", 10.8F, FontStyle.Bold);
-            labelPreferredGender.Location = new Point(24, 230);
+            labelPreferredGender.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelPreferredGender.ForeColor = Color.FromArgb(107, 107, 107);
+            labelPreferredGender.Location = new Point(38, 868);
+            labelPreferredGender.Margin = new Padding(6, 0, 6, 0);
             labelPreferredGender.Name = "labelPreferredGender";
-            labelPreferredGender.Size = new Size(160, 25);
-            labelPreferredGender.TabIndex = 19;
-            labelPreferredGender.Text = "Gender Preference:";
+            labelPreferredGender.Size = new Size(201, 46);
+            labelPreferredGender.TabIndex = 23;
+            labelPreferredGender.Text = "Interested in";
             // 
             // checkedListBoxPreferredGender
             // 
             checkedListBoxPreferredGender.BackColor = Color.White;
+            checkedListBoxPreferredGender.BorderStyle = BorderStyle.None;
             checkedListBoxPreferredGender.CheckOnClick = true;
             checkedListBoxPreferredGender.Enabled = false;
-            checkedListBoxPreferredGender.Font = new Font("Segoe UI", 10F);
+            checkedListBoxPreferredGender.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            checkedListBoxPreferredGender.ForeColor = Color.FromArgb(51, 51, 51);
             checkedListBoxPreferredGender.FormattingEnabled = true;
-            checkedListBoxPreferredGender.Items.AddRange(new object[] {"Male", "Female", "Other", "Prefer not to say" });
-            checkedListBoxPreferredGender.Location = new Point(24, 265);
+            checkedListBoxPreferredGender.Items.AddRange(new object[] { "Male", "Female", "Other", "Prefer not to say" });
+            checkedListBoxPreferredGender.Location = new Point(404, 864);
+            checkedListBoxPreferredGender.Margin = new Padding(6, 6, 6, 6);
             checkedListBoxPreferredGender.Name = "checkedListBoxPreferredGender";
-            checkedListBoxPreferredGender.Size = new Size(250, 112);
-            checkedListBoxPreferredGender.TabIndex = 20;
-            // 
-            // panel2
-            // 
-            panel2.Anchor = AnchorStyles.Top;
-            panel2.BackColor = Color.Wheat;
-            panel2.Controls.Add(labelAgePreferences);
-            panel2.Controls.Add(labelMinAge);
-            panel2.Controls.Add(labelMaxAge);
-            panel2.Controls.Add(textMinAge);
-            panel2.Controls.Add(textMaxAge);
-            panel2.Controls.Add(labelPreferredGender);
-            panel2.Controls.Add(checkedListBoxPreferredGender);
-            panel2.Location = new Point(669, 368);
-            panel2.Name = "panel2";
-            panel2.Size = new Size(300, 400);
-            panel2.TabIndex = 25;
-            comboGender.Size = new Size(463, 54);
-            comboGender.TabIndex = 11;
-            comboGender.Visible = false;
+            checkedListBoxPreferredGender.Size = new Size(680, 220);
+            checkedListBoxPreferredGender.TabIndex = 24;
             // 
             // roundedPanelPersonal
             // 
@@ -530,11 +493,13 @@
             roundedPanelPersonal.Controls.Add(textMinAge);
             roundedPanelPersonal.Controls.Add(labelMinAge);
             roundedPanelPersonal.Controls.Add(textMaxAge);
+            roundedPanelPersonal.Controls.Add(labelPreferredGender);
+            roundedPanelPersonal.Controls.Add(checkedListBoxPreferredGender);
             roundedPanelPersonal.CornerRadius = 14;
             roundedPanelPersonal.Location = new Point(72, 713);
             roundedPanelPersonal.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPersonal.Name = "roundedPanelPersonal";
-            roundedPanelPersonal.Size = new Size(1154, 861);
+            roundedPanelPersonal.Size = new Size(1154, 1121);
             roundedPanelPersonal.TabIndex = 5;
             // 
             // roundedPanelPersonalIcon
@@ -686,7 +651,7 @@
             roundedPanelAbout.Location = new Point(1256, 713);
             roundedPanelAbout.Margin = new Padding(6, 6, 6, 6);
             roundedPanelAbout.Name = "roundedPanelAbout";
-            roundedPanelAbout.Size = new Size(1154, 861);
+            roundedPanelAbout.Size = new Size(1154, 1121);
             roundedPanelAbout.TabIndex = 4;
             // 
             // roundedPanelAboutIcon
@@ -969,7 +934,7 @@
             roundedPanelPhotos.Controls.Add(panelPhotosLine);
             roundedPanelPhotos.Controls.Add(flowLayoutPanelPhotos);
             roundedPanelPhotos.CornerRadius = 14;
-            roundedPanelPhotos.Location = new Point(72, 1648);
+            roundedPanelPhotos.Location = new Point(72, 1908);
             roundedPanelPhotos.Margin = new Padding(6, 6, 6, 6);
             roundedPanelPhotos.MinimumSize = new Size(2338, 369);
             roundedPanelPhotos.Name = "roundedPanelPhotos";
