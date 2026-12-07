@@ -16,6 +16,8 @@ namespace DateConnect.Controls
         private readonly int userID;
         private bool showSearchBar = true;
 
+        public event EventHandler? BackClicked;
+
         // Results are shown in batches: fewer cards on screen = smooth scrolling
         private const int BatchSize = 20;
 
@@ -50,6 +52,10 @@ namespace DateConnect.Controls
 
             // It isn't always in the list, so it must be freed separately
             Disposed += (sender, e) => buttonShowMore.Dispose();
+
+            CreateFilterBoxes();
+            flpSearchResults.Click += (sender, e) => CloseFilters();
+            panelTop.Click += (sender, e) => CloseFilters();
 
             // Pressing Enter in any box runs the search
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
@@ -100,6 +106,7 @@ namespace DateConnect.Controls
             txtSearch.BackColor = SearchTheme.CardBackground;
             txtSearch.ForeColor = SearchTheme.Text;
 
+            SearchTheme.StyleSecondaryButton(buttonBack);
             SearchTheme.StylePrimaryButton(buttonSearch);
             SearchTheme.StyleSecondaryButton(buttonFilters);
 
@@ -107,6 +114,112 @@ namespace DateConnect.Controls
             {
                 label.ForeColor = SearchTheme.Text;
             }
+
+            StyleFilterPanel();
+        }
+
+        private void StyleFilterPanel()
+        {
+            panelFilters.BackColor = SearchTheme.CardBackground;
+            panelFilters.BorderColor = SearchTheme.CardBorder;
+
+            foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
+            {
+                label.ForeColor = SearchTheme.MutedText;
+                label.BackColor = SearchTheme.CardBackground;
+                label.Font = new Font("Segoe UI", 9F);
+            }
+
+            foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
+            {
+                box.BackColor = SearchTheme.CardBackground;
+                box.ForeColor = SearchTheme.Text;
+                box.Font = new Font("Segoe UI", 10.2F);
+            }
+
+            cmbGender.BackColor = SearchTheme.CardBackground;
+            cmbGender.ForeColor = SearchTheme.Text;
+            cmbGender.Font = new Font("Segoe UI", 10.2F);
+
+            txtLocation.PlaceholderText = "Port Louis";
+            txtInterest.PlaceholderText = "Music";
+
+            SearchTheme.StyleSecondaryButton(buttonClearFilters);
+            SearchTheme.StylePrimaryButton(buttonApplyFilters);
+            buttonClearFilters.CornerRadius = 8;
+            buttonApplyFilters.CornerRadius = 8;
+
+            buttonFilters.IconText = "\uE71C";
+            UpdateFiltersButton();
+        }
+
+        private void CreateFilterBoxes()
+        {
+            foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
+            {
+                RoundedPanel fieldBox = new RoundedPanel();
+                fieldBox.CornerRadius = 8;
+                fieldBox.BackColor = SearchTheme.CardBackground;
+                fieldBox.BorderColor = SearchTheme.InputBorder;
+                fieldBox.Bounds = new Rectangle(box.Left - 10, box.Top - 7, box.Width + 20, box.Height + 14);
+                fieldBox.Cursor = Cursors.IBeam;
+                fieldBox.Click += (sender, e) => box.Focus();
+                panelFilters.Controls.Add(fieldBox);
+                fieldBox.SendToBack();
+            }
+        }
+
+        private void UpdateFiltersButton()
+        {
+            if (panelFilters.Visible)
+            {
+                buttonFilters.BackColor = SearchTheme.PaleHover;
+                buttonFilters.ForeColor = SearchTheme.Burgundy;
+                buttonFilters.BorderColor = SearchTheme.Burgundy;
+                buttonFilters.HoverBackColor = SearchTheme.PaleHover;
+            }
+            else
+            {
+                SearchTheme.StyleSecondaryButton(buttonFilters);
+            }
+        }
+
+        private void OpenFilters()
+        {
+            int left = Math.Max(12, buttonFilters.Right - panelFilters.Width);
+            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + 6);
+            panelFilters.Visible = true;
+            panelFilters.BringToFront();
+            UpdateFiltersButton();
+        }
+
+        private void CloseFilters()
+        {
+            if (!panelFilters.Visible)
+            {
+                return;
+            }
+
+            panelFilters.Visible = false;
+            UpdateFiltersButton();
+        }
+
+        private void buttonBack_Click(object? sender, EventArgs e)
+        {
+            BackClicked?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void buttonClearFilters_Click(object? sender, EventArgs e)
+        {
+            txtAge.Text = "";
+            txtLocation.Text = "";
+            txtInterest.Text = "";
+            cmbGender.SelectedItem = "Any";
+        }
+
+        private async void buttonApplyFilters_Click(object? sender, EventArgs e)
+        {
+            await SearchUsersAsync();
         }
 
         // Temporary way to open the page until MainForm has a content area.
@@ -125,6 +238,7 @@ namespace DateConnect.Controls
                 window.MinimumSize = SearchTheme.ScaleWindow(750, 450);   // can't be squeezed until text overlaps
                 window.StartPosition = FormStartPosition.CenterParent;
                 window.Controls.Add(page);
+                page.BackClicked += (sender, e) => window.Close();
 
                 if (savedSearch != null)
                 {
@@ -161,19 +275,20 @@ namespace DateConnect.Controls
 
             cmbGender.SelectedItem = genderToSelect;
 
-            // Show the filter panel if the saved search used any filters
-            if (CountActiveFilters() > 0)
-            {
-                panelFilters.Visible = true;
-            }
-
             await SearchUsersAsync();
         }
 
         // Shows or hides the age / gender / location / interest boxes
         private void buttonFilters_Click(object? sender, EventArgs e)
         {
-            panelFilters.Visible = !panelFilters.Visible;
+            if (panelFilters.Visible)
+            {
+                CloseFilters();
+            }
+            else
+            {
+                OpenFilters();
+            }
         }
 
         // Runs whenever a filter box changes, so the button always shows
@@ -248,6 +363,8 @@ namespace DateConnect.Controls
                 MessageBox.Show("Please enter what you want to search for.");
                 return;
             }
+
+            CloseFilters();
 
             SearchCriteria criteria = new SearchCriteria(searchText, age, gender, location, interest);
             int number = ++searchNumber;
@@ -463,7 +580,13 @@ namespace DateConnect.Controls
                 MessageBox.Show(owner, "Could not save this view: " + ex.Message);
             }
 
-            MessageBox.Show(owner, "View " + profile.Name + "'s profile - coming soon.", "View profile");
+            // The page may have been closed while the view was being saved
+            if (owner is Control control && control.IsDisposed)
+            {
+                return;
+            }
+
+            ViewProfileForm.ShowForUser(owner, userID, profile.ProfileID);
         }
 
         private void Card_LikeClicked(object? sender, DatingProfile profile)
