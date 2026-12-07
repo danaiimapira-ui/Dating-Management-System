@@ -116,7 +116,7 @@ namespace DateConnect.Controls
             Label heading = new Label
             {
                 Text = text,
-                Font = new Font("Segoe UI", 8.4F, FontStyle.Bold),
+                Font = SearchTheme.DropdownHeadingFont,
                 ForeColor = SearchTheme.MutedText,
                 BackColor = SearchTheme.CardBackground,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right

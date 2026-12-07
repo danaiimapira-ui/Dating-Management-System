@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace DateConnect
 {
@@ -12,7 +13,7 @@ namespace DateConnect
     {
         // Saves that userID clicked View on a profile. Returns false when
         // nothing was saved: it's the user's own profile, or saving is off.
-        public bool RecordView(int userID, DatingProfile profile)
+        public async Task<bool> RecordViewAsync(int userID, DatingProfile profile)
         {
             if (profile.UserID == userID)
             {
@@ -21,7 +22,7 @@ namespace DateConnect
 
             SearchHistoryInfo historyInfo = new SearchHistoryInfo();
 
-            if (!historyInfo.GetSettings(userID).SaveHistory)
+            if (!(await historyInfo.GetSettingsAsync(userID)).SaveHistory)
             {
                 return false;
             }
@@ -35,16 +36,16 @@ namespace DateConnect
                     ViewedProfileID = profile.ProfileID
                 });
 
-                context.SaveChanges();
+                await context.SaveChangesAsync();
             }
 
-            historyInfo.ApplyAutoClear(userID);
+            await historyInfo.ApplyAutoClearAsync(userID);
             return true;
         }
 
         // Each viewed profile once, with its latest view, newest first.
         // max = null returns all of them.
-        public List<ViewedProfile> GetRecentlyViewed(int userID, int? max = null)
+        public async Task<List<ViewedProfile>> GetRecentlyViewedAsync(int userID, int? max = null)
         {
             using (DateConnectDbContext context = new DateConnectDbContext())
             {
@@ -64,14 +65,15 @@ namespace DateConnect
                     latestViews = latestViews.Take(max.Value);
                 }
 
-                List<ProfileViewSummary> summaries = latestViews.ToList();
+                List<ProfileViewSummary> summaries = await latestViews.ToListAsync();
 
                 // 2. Load only those profiles (SQL: WHERE ProfileID IN (...))
                 List<int> profileIDs = summaries.Select(summary => summary.ProfileID).ToList();
 
-                Dictionary<int, DatingProfile> profiles = context.Profiles
+                Dictionary<int, DatingProfile> profiles = await context.Profiles
+                    .AsNoTracking()
                     .Where(profile => profileIDs.Contains(profile.ProfileID))
-                    .ToDictionary(profile => profile.ProfileID);
+                    .ToDictionaryAsync(profile => profile.ProfileID);
 
                 // 3. Put them together, keeping the newest-first order
                 List<ViewedProfile> result = new List<ViewedProfile>();
@@ -93,25 +95,25 @@ namespace DateConnect
         }
 
         // Removes one profile from the user's viewed list (all its view rows)
-        public int DeleteViews(int userID, int profileID)
+        public async Task<int> DeleteViewsAsync(int userID, int profileID)
         {
             using (DateConnectDbContext context = new DateConnectDbContext())
             {
-                return context.ProfileViews
+                return await context.ProfileViews
                     .Where(view => view.ViewerUserID == userID &&
                                    view.ViewedProfileID == profileID)
-                    .ExecuteDelete();
+                    .ExecuteDeleteAsync();
             }
         }
 
         // Removes the user's whole viewed list
-        public int ClearViews(int userID)
+        public async Task<int> ClearViewsAsync(int userID)
         {
             using (DateConnectDbContext context = new DateConnectDbContext())
             {
-                return context.ProfileViews
+                return await context.ProfileViews
                     .Where(view => view.ViewerUserID == userID)
-                    .ExecuteDelete();
+                    .ExecuteDeleteAsync();
             }
         }
 

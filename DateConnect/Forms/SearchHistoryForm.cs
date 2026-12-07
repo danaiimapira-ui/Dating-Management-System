@@ -37,25 +37,25 @@ namespace DateConnect.Forms
 
         // A saved search was clicked: re-run it with all its saved criteria,
         // then refresh the list (the re-run was saved to history again)
-        private void HistoryControl_SearchSelected(object? sender, SearchHistory savedSearch)
+        private async void HistoryControl_SearchSelected(object? sender, SearchHistory savedSearch)
         {
             SearchUsersControl.ShowInWindow(this, userID, savedSearch);
 
             if (sender is SearchHistoryControl historyControl)
             {
-                historyControl.LoadHistory();
+                await historyControl.LoadHistoryAsync();
             }
         }
 
         // A recently viewed profile was clicked: view it again (this saves a
         // new view), then refresh the list so it moves to the top
-        private void HistoryControl_ProfileSelected(object? sender, DatingProfile profile)
+        private async void HistoryControl_ProfileSelected(object? sender, DatingProfile profile)
         {
-            SearchUsersControl.ViewProfile(this, userID, profile);
+            await SearchUsersControl.ViewProfileAsync(this, userID, profile);
 
             if (sender is SearchHistoryControl historyControl)
             {
-                historyControl.LoadHistory();
+                await historyControl.LoadHistoryAsync();
             }
         }
 

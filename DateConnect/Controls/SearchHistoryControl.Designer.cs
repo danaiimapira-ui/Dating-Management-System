@@ -44,7 +44,7 @@ namespace DateConnect.Controls
             panelSettings = new FlowLayoutPanel();
             checkSaveHistory = new CheckBox();
             checkAutoClear = new CheckBox();
-            flpHistory = new FlowLayoutPanel();
+            flpHistory = new BufferedFlowPanel();
             panelTop.SuspendLayout();
             flpTabs.SuspendLayout();
             panelSettings.SuspendLayout();
@@ -251,6 +251,6 @@ namespace DateConnect.Controls
         private FlowLayoutPanel panelSettings;
         private CheckBox checkSaveHistory;
         private CheckBox checkAutoClear;
-        private FlowLayoutPanel flpHistory;
+        private BufferedFlowPanel flpHistory;
     }
 }

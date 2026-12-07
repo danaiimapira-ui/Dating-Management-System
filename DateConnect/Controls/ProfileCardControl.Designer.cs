@@ -23,7 +23,7 @@ namespace DateConnect.Controls
         #region Component Designer generated code
 
         // Layout only. Colours are set in ApplyTheme() (ProfileCardControl.cs)
-        // from SearchTheme, so the designer preview shows default colours.
+        // from SearchTheme (fonts too), so the designer preview shows defaults.
 
         /// <summary>
         /// Required method for Designer support - do not modify
@@ -35,7 +35,7 @@ namespace DateConnect.Controls
             picPhoto = new PictureBox();
             labelNameAge = new Label();
             labelLocation = new Label();
-            flpTags = new FlowLayoutPanel();
+            interestTags = new InterestTagsControl();
             buttonView = new RoundedButton();
             buttonLike = new RoundedButton();
             buttonMessage = new RoundedButton();
@@ -48,7 +48,7 @@ namespace DateConnect.Controls
             panelCard.Controls.Add(picPhoto);
             panelCard.Controls.Add(labelNameAge);
             panelCard.Controls.Add(labelLocation);
-            panelCard.Controls.Add(flpTags);
+            panelCard.Controls.Add(interestTags);
             panelCard.Controls.Add(buttonView);
             panelCard.Controls.Add(buttonLike);
             panelCard.Controls.Add(buttonMessage);
@@ -71,7 +71,6 @@ namespace DateConnect.Controls
             // labelNameAge
             //
             labelNameAge.AutoEllipsis = true;
-            labelNameAge.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelNameAge.Location = new Point(88, 18);
             labelNameAge.Name = "labelNameAge";
             labelNameAge.Size = new Size(180, 26);
@@ -81,24 +80,22 @@ namespace DateConnect.Controls
             // labelLocation
             //
             labelLocation.AutoEllipsis = true;
-            labelLocation.Font = new Font("Segoe UI", 9.6F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelLocation.Location = new Point(88, 46);
             labelLocation.Name = "labelLocation";
             labelLocation.Size = new Size(180, 22);
             labelLocation.TabIndex = 2;
             labelLocation.Text = "Location";
             //
-            // flpTags
+            // interestTags
             //
-            flpTags.Location = new Point(14, 90);
-            flpTags.Name = "flpTags";
-            flpTags.Size = new Size(252, 104);
-            flpTags.TabIndex = 3;
+            interestTags.Location = new Point(14, 90);
+            interestTags.Name = "interestTags";
+            interestTags.Size = new Size(252, 104);
+            interestTags.TabIndex = 3;
             //
             // buttonView
             //
             buttonView.CornerRadius = 10;
-            buttonView.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonView.Location = new Point(14, 206);
             buttonView.Name = "buttonView";
             buttonView.Size = new Size(78, 36);
@@ -109,7 +106,6 @@ namespace DateConnect.Controls
             // buttonLike
             //
             buttonLike.CornerRadius = 10;
-            buttonLike.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonLike.Location = new Point(101, 206);
             buttonLike.Name = "buttonLike";
             buttonLike.Size = new Size(78, 36);
@@ -120,7 +116,6 @@ namespace DateConnect.Controls
             // buttonMessage
             //
             buttonMessage.CornerRadius = 10;
-            buttonMessage.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonMessage.Location = new Point(188, 206);
             buttonMessage.Name = "buttonMessage";
             buttonMessage.Size = new Size(78, 36);
@@ -147,7 +142,7 @@ namespace DateConnect.Controls
         private PictureBox picPhoto;
         private Label labelNameAge;
         private Label labelLocation;
-        private FlowLayoutPanel flpTags;
+        private InterestTagsControl interestTags;
         private RoundedButton buttonView;
         private RoundedButton buttonLike;
         private RoundedButton buttonMessage;

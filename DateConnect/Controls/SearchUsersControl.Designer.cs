@@ -49,7 +49,7 @@ namespace DateConnect.Controls
             txtLocation = new TextBox();
             labelInterest = new Label();
             txtInterest = new TextBox();
-            flpSearchResults = new FlowLayoutPanel();
+            flpSearchResults = new BufferedFlowPanel();
             panelTop.SuspendLayout();
             roundedPanelSearchBox.SuspendLayout();
             panelFilters.SuspendLayout();
@@ -227,7 +227,7 @@ namespace DateConnect.Controls
             flpSearchResults.AutoScroll = true;
             flpSearchResults.Dock = DockStyle.Fill;
             flpSearchResults.Name = "flpSearchResults";
-            flpSearchResults.Padding = new Padding(16, 8, 16, 16);
+            flpSearchResults.Padding = new Padding(16, 8, 0, 16);
             flpSearchResults.TabIndex = 9;
             //
             // SearchUsersControl
@@ -268,6 +268,6 @@ namespace DateConnect.Controls
         private TextBox txtLocation;
         private Label labelInterest;
         private TextBox txtInterest;
-        private FlowLayoutPanel flpSearchResults;
+        private BufferedFlowPanel flpSearchResults;
     }
 }

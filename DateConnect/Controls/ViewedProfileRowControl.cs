@@ -31,9 +31,6 @@ namespace DateConnect.Controls
             labelNameAge.Click += Row_Click;
             labelLocation.Click += Row_Click;
             labelTime.Click += Row_Click;
-
-            // Free the avatar bitmap when the row is removed
-            Disposed += (sender, e) => picAvatar.Image?.Dispose();
         }
 
         private void ApplyTheme()
@@ -66,8 +63,7 @@ namespace DateConnect.Controls
                 : viewed.Profile.Location;
             labelTime.Text = "Viewed " + timeText;
 
-            picAvatar.Image?.Dispose();
-            picAvatar.Image = AvatarHelper.CreateAvatar(viewed.Profile, Math.Min(picAvatar.Width, picAvatar.Height));
+            picAvatar.Image = AvatarHelper.GetAvatar(viewed.Profile, Math.Min(picAvatar.Width, picAvatar.Height));
         }
 
         private void Row_Click(object? sender, EventArgs e)
