@@ -33,6 +33,12 @@ namespace DateConnect
         private string joinedText = "";
         private readonly List<RoundedPanel> fieldBoxes = new List<RoundedPanel>();
         private readonly List<Control[]> fieldRows = new List<Control[]>();
+        private bool isEditingProfile = false;
+        private bool identityReady = false;
+        private int personalOffset;
+        private int aboutOffset;
+        private int errorOffset;
+        private int photosOffset;
 
         public bool AccountDeleted { get; private set; } = false;
 
@@ -40,6 +46,22 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
+
+            personalOffset = roundedPanelPersonal.Top - panelIdentity.Bottom;
+            aboutOffset = roundedPanelAbout.Top - panelIdentity.Bottom;
+            errorOffset = labelProfileError.Top - panelIdentity.Bottom;
+            photosOffset = roundedPanelPhotos.Top - panelIdentity.Bottom;
+            identityReady = true;
+
+            Rectangle workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+            int sideSpace = (int)Math.Round(40 * DeviceDpi / 96f);
+            int windowWidth = Math.Min(workArea.Width, roundedPanelPhotos.Width + sideSpace * 2
+                + SystemInformation.VerticalScrollBarWidth + (Width - ClientSize.Width));
+            int windowHeight = workArea.Height * 85 / 100;
+            MinimumSize = new Size(Math.Min(MinimumSize.Width, windowWidth), Math.Min(MinimumSize.Height, windowHeight));
+            Size = new Size(windowWidth, windowHeight);
+            Shown += ProfileForm_Shown;
+
             ShowLocationIcon();
             Control locationParent = textLocation.Parent ?? this;
             comboLocation.Location = textLocation.Location;
@@ -825,6 +847,7 @@ namespace DateConnect
 
         private void SetEditing(bool isEditing)
         {
+            isEditingProfile = isEditing;
             textName.ReadOnly = !isEditing;
             textAge.ReadOnly = !isEditing;
             textInterests.ReadOnly = !isEditing;
@@ -852,14 +875,81 @@ namespace DateConnect
             if (isEditing)
             {
                 buttonUploadProfilePicture.Text = pictureBoxProfile.Image == null ? "Upload picture" : "Change picture";
+            }
+            else
+            {
+                textGender.Text = comboGender.Text;
+                textLocation.Text = comboLocation.Text;
+                labelDisplayName.Text = textName.Text + ", " + textAge.Text;
+                labelDisplayLocation.Text = comboLocation.Text + joinedText;
+                ShowInterestTags();
+            }
+
+            LayoutIdentity();
+        }
+
+        private void LayoutIdentity()
+        {
+            if (!identityReady)
+            {
                 return;
             }
 
-            textGender.Text = comboGender.Text;
-            textLocation.Text = comboLocation.Text;
-            labelDisplayName.Text = textName.Text + ", " + textAge.Text;
-            labelDisplayLocation.Text = comboLocation.Text + joinedText;
-            ShowInterestTags();
+            int gap = (int)Math.Round(10 * DeviceDpi / 96f);
+            int centre = panelIdentity.Width / 2;
+
+            pictureBoxProfile.Location = new Point(panelIdentity.Left + centre - pictureBoxProfile.Width / 2,
+                panelBanner.Bottom - pictureBoxProfile.Height / 2);
+
+            int top = pictureBoxProfile.Height / 2 + gap;
+            labelDisplayName.Location = new Point(centre - labelDisplayName.Width / 2, top);
+            top = labelDisplayName.Bottom;
+
+            int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
+            int locationWidth = labelDisplayLocationIcon.Width + 2 + labelDisplayLocation.Width;
+            int locationLeft = centre - locationWidth / 2;
+            labelDisplayLocationIcon.Location = new Point(locationLeft, top + (textHeight - labelDisplayLocationIcon.Height) / 2);
+            labelDisplayLocation.Location = new Point(labelDisplayLocationIcon.Right + 2, top);
+            top = labelDisplayLocation.Bottom + gap * 2;
+
+            if (isEditingProfile)
+            {
+                top = PlaceButtonRow(buttonUploadProfilePicture, buttonRemoveProfilePicture, centre, top, gap) + gap;
+                top = PlaceButtonRow(buttonCancel, buttonSaveChanges, centre, top, gap);
+            }
+            else
+            {
+                buttonEditProfile.Location = new Point(centre - buttonEditProfile.Width / 2, top);
+                top = buttonEditProfile.Bottom;
+            }
+
+            panelIdentity.Height = top + gap * 2;
+
+            int cardsLeft = Math.Max(gap, (panelIdentity.Width - roundedPanelPhotos.Width) / 2);
+            int aboutLeft = cardsLeft + roundedPanelPhotos.Width - roundedPanelAbout.Width;
+
+            roundedPanelPersonal.Location = new Point(cardsLeft, panelIdentity.Bottom + personalOffset);
+            roundedPanelAbout.Location = new Point(aboutLeft, panelIdentity.Bottom + aboutOffset);
+            labelProfileError.Location = new Point(cardsLeft, panelIdentity.Bottom + errorOffset);
+            roundedPanelPhotos.Location = new Point(cardsLeft, panelIdentity.Bottom + photosOffset);
+        }
+
+        private int PlaceButtonRow(Control leftButton, Control rightButton, int centre, int top, int gap)
+        {
+            int rowWidth = leftButton.Width + gap + rightButton.Width;
+            leftButton.Location = new Point(centre - rowWidth / 2, top);
+            rightButton.Location = new Point(leftButton.Right + gap, top);
+            return Math.Max(leftButton.Bottom, rightButton.Bottom);
+        }
+
+        private void ProfileForm_Shown(object? sender, EventArgs e)
+        {
+            AutoScrollPosition = new Point(0, 0);
+        }
+
+        private void PanelIdentity_Resize(object? sender, EventArgs e)
+        {
+            LayoutIdentity();
         }
 
         private void CreateFieldBoxes()
@@ -1021,8 +1111,6 @@ namespace DateConnect
             labelDisplayLocationIcon.AutoSize = false;
             labelDisplayLocationIcon.Text = "";
             labelDisplayLocationIcon.Size = new Size(iconWidth, iconHeight);
-            labelDisplayLocationIcon.Location = new Point(labelDisplayLocation.Left - iconWidth - 2,
-                labelDisplayLocation.Top + (textHeight - iconHeight) / 2);
             labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
         }
 

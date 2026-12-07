@@ -292,7 +292,7 @@
             // 
             // buttonEditProfile
             // 
-            buttonEditProfile.Anchor = AnchorStyles.Top;
+            buttonEditProfile.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             buttonEditProfile.BackColor = Color.FromArgb(128, 0, 32);
             buttonEditProfile.BorderColor = Color.FromArgb(128, 0, 32);
             buttonEditProfile.CornerRadius = 10;
@@ -313,7 +313,7 @@
             // 
             // buttonSaveChanges
             // 
-            buttonSaveChanges.Anchor = AnchorStyles.Top;
+            buttonSaveChanges.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             buttonSaveChanges.BackColor = Color.FromArgb(128, 0, 32);
             buttonSaveChanges.BorderColor = Color.FromArgb(128, 0, 32);
             buttonSaveChanges.CornerRadius = 10;
@@ -334,7 +334,7 @@
             // 
             // buttonCancel
             // 
-            buttonCancel.Anchor = AnchorStyles.Top;
+            buttonCancel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             buttonCancel.BackColor = Color.FromArgb(255, 255, 255);
             buttonCancel.BorderColor = Color.FromArgb(128, 0, 32);
             buttonCancel.CornerRadius = 10;
@@ -355,7 +355,7 @@
             // 
             // pictureBoxProfile
             // 
-            pictureBoxProfile.Anchor = AnchorStyles.Top;
+            pictureBoxProfile.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             pictureBoxProfile.BackColor = Color.White;
             pictureBoxProfile.Location = new Point(119, 238);
             pictureBoxProfile.Margin = new Padding(6, 6, 6, 6);
@@ -368,7 +368,7 @@
             // 
             // buttonUploadProfilePicture
             // 
-            buttonUploadProfilePicture.Anchor = AnchorStyles.Top;
+            buttonUploadProfilePicture.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             buttonUploadProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
             buttonUploadProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
             buttonUploadProfilePicture.CornerRadius = 10;
@@ -389,7 +389,7 @@
             // 
             // buttonRemoveProfilePicture
             // 
-            buttonRemoveProfilePicture.Anchor = AnchorStyles.Top;
+            buttonRemoveProfilePicture.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             buttonRemoveProfilePicture.BackColor = Color.FromArgb(255, 255, 255);
             buttonRemoveProfilePicture.BorderColor = Color.FromArgb(128, 0, 32);
             buttonRemoveProfilePicture.CornerRadius = 10;
@@ -410,7 +410,7 @@
             // 
             // labelProfileError
             // 
-            labelProfileError.Anchor = AnchorStyles.Top;
+            labelProfileError.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             labelProfileError.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelProfileError.ForeColor = Color.Firebrick;
             labelProfileError.Location = new Point(72, 1587);
@@ -438,7 +438,7 @@
             // 
             // roundedPanelPersonal
             // 
-            roundedPanelPersonal.Anchor = AnchorStyles.Top;
+            roundedPanelPersonal.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             roundedPanelPersonal.BackColor = Color.White;
             roundedPanelPersonal.BorderColor = Color.FromArgb(229, 231, 235);
             roundedPanelPersonal.Controls.Add(roundedPanelPersonalIcon);
@@ -604,7 +604,7 @@
             // 
             // roundedPanelAbout
             // 
-            roundedPanelAbout.Anchor = AnchorStyles.Top;
+            roundedPanelAbout.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             roundedPanelAbout.BackColor = Color.White;
             roundedPanelAbout.BorderColor = Color.FromArgb(229, 231, 235);
             roundedPanelAbout.Controls.Add(roundedPanelAboutIcon);
@@ -850,10 +850,11 @@
             panelIdentity.Name = "panelIdentity";
             panelIdentity.Size = new Size(2482, 271);
             panelIdentity.TabIndex = 6;
+            panelIdentity.Resize += PanelIdentity_Resize;
             // 
             // labelDisplayName
             // 
-            labelDisplayName.Anchor = AnchorStyles.Top;
+            labelDisplayName.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             labelDisplayName.AutoSize = true;
             labelDisplayName.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelDisplayName.ForeColor = Color.FromArgb(51, 51, 51);
@@ -865,7 +866,7 @@
             // 
             // labelDisplayLocationIcon
             // 
-            labelDisplayLocationIcon.Anchor = AnchorStyles.Top;
+            labelDisplayLocationIcon.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             labelDisplayLocationIcon.AutoSize = true;
             labelDisplayLocationIcon.Font = new Font("Segoe MDL2 Assets", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelDisplayLocationIcon.ForeColor = Color.FromArgb(107, 107, 107);
@@ -878,7 +879,7 @@
             // 
             // labelDisplayLocation
             // 
-            labelDisplayLocation.Anchor = AnchorStyles.Top;
+            labelDisplayLocation.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             labelDisplayLocation.AutoSize = true;
             labelDisplayLocation.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelDisplayLocation.ForeColor = Color.FromArgb(107, 107, 107);
@@ -890,7 +891,7 @@
             // 
             // roundedPanelPhotos
             // 
-            roundedPanelPhotos.Anchor = AnchorStyles.Top;
+            roundedPanelPhotos.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             roundedPanelPhotos.AutoSize = true;
             roundedPanelPhotos.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             roundedPanelPhotos.BackColor = Color.White;
