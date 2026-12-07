@@ -16,7 +16,8 @@ namespace DateConnect
         // Store the logged-in user's ID
         private int userID;
 
-        // Indicates whether the account was permanently deleted
+        private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
+        private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
         public bool AccountDeleted { get; private set; } = false;
 
         public DeleteAccountForm(int userID)
@@ -25,16 +26,6 @@ namespace DateConnect
 
             // Save the logged-in user's ID
             this.userID = userID;
-        }
-
-        private void DeleteAccountForm_Load(object sender, EventArgs e)
-        {
-
-        }
-
-        private void labelDeleteWarning_Click(object sender, EventArgs e)
-        {
-
         }
 
         private void buttonConfirmDelete_Click(object sender, EventArgs e)
@@ -54,11 +45,9 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    // Retrieve the user's stored password hash
                     UserAccount? userAccount = databaseContext.UserAccounts
                         .FirstOrDefault(account => account.UserID == userID);
 
-                    // Check whether the account exists
                     if (userAccount == null)
                     {
                         MessageBox.Show("Account not found.");
@@ -67,7 +56,6 @@ namespace DateConnect
 
                     string storedPassword = userAccount.Password;
 
-                    // Verify whether the entered password is correct
                     if (!PasswordHelper.VerifyPassword(currentPassword, storedPassword))
                     {
                         labelDeleteError.Text = "Incorrect password. Please try again.";
@@ -77,7 +65,6 @@ namespace DateConnect
                         return;
                     }
 
-                    // Ask the user for final confirmation
                     DialogResult confirmation = MessageBox.Show(
                         "Are you sure you want to permanently delete your account?\n\n" +
                         "All your data including your profile and photo will be deleted.\n" +
@@ -88,12 +75,8 @@ namespace DateConnect
                         MessageBoxDefaultButton.Button2
                     );
 
-                    // Cancel deletion if the user selects No
                     if (confirmation != DialogResult.Yes)
                     {
-                        // Close Delete Account form
-                        // Return to Account Settings without deleting anything
-                        this.Close();
                         return;
                     }
 
@@ -101,7 +84,6 @@ namespace DateConnect
                     {
                         try
                         {
-                            // Check whether the account password has changed
                             databaseContext.ChangeTracker.Clear();
 
                             UserAccount? currentUserAccount = databaseContext.UserAccounts
@@ -150,7 +132,6 @@ namespace DateConnect
 
                                 databaseContext.Matches.RemoveRange(matchesToDelete);
 
-                                // Delete the user's matching decisions
                                 List<LikeDislikeDecision> decisionsToDelete =
                                     databaseContext.MatchActions
                                         .Where(action =>
@@ -162,6 +143,11 @@ namespace DateConnect
 
                                 databaseContext.Profiles.Remove(profileToDelete);
                             }
+
+                            ActivityLog logEntry = new ActivityLog();
+                            logEntry.Username = currentUserAccount.Username;
+                            logEntry.Action = "Deleted";
+                            databaseContext.ActivityLogs.Add(logEntry);
 
                             // Delete the user's account
                             databaseContext.UserAccounts.Remove(currentUserAccount);
@@ -210,15 +196,42 @@ namespace DateConnect
             this.Close();
         }
 
-        private void checkBoxDeletePassword_CheckedChanged(object sender, EventArgs e)
+        private void textDeletePassword_TextChanged(object sender, EventArgs e)
         {
-            if (checkBoxDeletePassword.Checked)
+            labelDeleteError.Text = "";
+        }
+
+        private void textDeletePassword_Enter(object sender, EventArgs e)
+        {
+            roundedPanelPassword.BorderColor = focusBorderColor;
+        }
+
+        private void textDeletePassword_Leave(object sender, EventArgs e)
+        {
+            roundedPanelPassword.BorderColor = normalBorderColor;
+        }
+
+        private void roundedPanelPassword_Click(object sender, EventArgs e)
+        {
+            textDeletePassword.Focus();
+        }
+
+        private void labelShowPassword_Click(object sender, EventArgs e)
+        {
+            textDeletePassword.UseSystemPasswordChar = !textDeletePassword.UseSystemPasswordChar;
+            labelShowPassword.Invalidate();
+        }
+
+        private void labelShowPassword_Paint(object sender, PaintEventArgs e)
+        {
+            if (textDeletePassword.UseSystemPasswordChar)
             {
-                textDeletePassword.UseSystemPasswordChar = false;
-            }
-            else
-            {
-                textDeletePassword.UseSystemPasswordChar = true;
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+                using (Pen linePen = new Pen(labelShowPassword.ForeColor, 2))
+                {
+                    e.Graphics.DrawLine(linePen, 7, 6, labelShowPassword.Width - 7, labelShowPassword.Height - 6);
+                }
             }
         }
     }

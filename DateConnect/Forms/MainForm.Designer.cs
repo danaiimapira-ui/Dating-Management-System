@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             labelWelcome = new Label();
             buttonLogout = new Button();
             buttonMyProfile = new Button();
@@ -41,6 +42,8 @@
             txtLocation = new TextBox();
             txtInterest = new TextBox();
             cmbGender = new ComboBox();
+            labelUnreadMessages = new Label();
+            timerUnreadMessages = new System.Windows.Forms.Timer(components);
             SuspendLayout();
             // 
             // labelWelcome
@@ -90,7 +93,7 @@
             // 
             // buttonMessaging
             // 
-            buttonMessaging.Location = new Point(982, 208);
+            buttonMessaging.Location = new Point(1007, 217);
             buttonMessaging.Name = "buttonMessaging";
             buttonMessaging.Size = new Size(230, 58);
             buttonMessaging.TabIndex = 4;
@@ -128,11 +131,28 @@
             buttonSearch.UseVisualStyleBackColor = true;
             buttonSearch.Click += buttonSearch_Click;
             // 
+            // labelUnreadMessages
+            // 
+            labelUnreadMessages.BackColor = Color.FromArgb(139, 30, 63);
+            labelUnreadMessages.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelUnreadMessages.ForeColor = Color.White;
+            labelUnreadMessages.Location = new Point(1204, 204);
+            labelUnreadMessages.Margin = new Padding(0);
+            labelUnreadMessages.Name = "labelUnreadMessages";
+            labelUnreadMessages.Size = new Size(30, 30);
+            labelUnreadMessages.TabIndex = 9;
+            labelUnreadMessages.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // timerUnreadMessages
+            // 
+            timerUnreadMessages.Interval = 5000;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(17F, 41F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(2584, 1617);
+            Controls.Add(labelUnreadMessages);
             Controls.Add(buttonSearch);
             Controls.Add(buttonSearchHistory);
             Controls.Add(buttonAskCupid);
@@ -164,5 +184,7 @@
         private TextBox txtLocation;
         private TextBox txtInterest;
         private ComboBox cmbGender;
+        private Label labelUnreadMessages;
+        private System.Windows.Forms.Timer timerUnreadMessages;
     }
 }

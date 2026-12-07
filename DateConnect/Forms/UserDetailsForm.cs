@@ -101,32 +101,44 @@ namespace DateConnect
 
         private void AddDetail(string icon, string title, string value)
         {
+            Font iconFont = new Font("Segoe MDL2 Assets", 12F);
+            Font titleFont = new Font("Segoe UI", 9.6F, FontStyle.Bold);
+            Font valueFont = new Font("Segoe UI", 9.6F);
+
+            Size iconSize = TextRenderer.MeasureText(icon, iconFont);
+            int textHeight = TextRenderer.MeasureText("Ag", valueFont).Height;
+            int titleColumnWidth = TextRenderer.MeasureText("Looking for ages", titleFont).Width;
+            int rowHeight = Math.Max(textHeight, iconSize.Height) + 20;
+            int textTop = (rowHeight - textHeight) / 2;
+            int titleLeft = iconSize.Width + 8;
+            int valueLeft = titleLeft + titleColumnWidth + 16;
+
             Panel rowPanel = new Panel();
-            rowPanel.Size = new Size(flowLayoutPanelDetails.ClientSize.Width, 42);
+            rowPanel.Size = new Size(flowLayoutPanelDetails.ClientSize.Width, rowHeight);
             rowPanel.Margin = new Padding(0);
             rowPanel.BackColor = Color.White;
 
             Label iconLabel = new Label();
             iconLabel.Text = icon;
-            iconLabel.Font = new Font("Segoe MDL2 Assets", 12F);
+            iconLabel.Font = iconFont;
             iconLabel.ForeColor = Color.FromArgb(139, 30, 63);
-            iconLabel.Location = new Point(2, 10);
-            iconLabel.Size = new Size(26, 22);
+            iconLabel.AutoSize = true;
+            iconLabel.Location = new Point(2, (rowHeight - iconSize.Height) / 2);
 
             Label titleLabel = new Label();
             titleLabel.Text = title;
-            titleLabel.Font = new Font("Segoe UI", 9.6F, FontStyle.Bold);
+            titleLabel.Font = titleFont;
             titleLabel.ForeColor = Color.FromArgb(40, 30, 35);
             titleLabel.AutoSize = true;
-            titleLabel.Location = new Point(34, 11);
+            titleLabel.Location = new Point(titleLeft, textTop);
 
             Label valueLabel = new Label();
             valueLabel.Text = value;
-            valueLabel.Font = new Font("Segoe UI", 9.6F);
+            valueLabel.Font = valueFont;
             valueLabel.ForeColor = Color.FromArgb(70, 55, 62);
             valueLabel.AutoEllipsis = true;
-            valueLabel.Location = new Point(176, 11);
-            valueLabel.Size = new Size(Math.Max(40, rowPanel.Width - 176), 22);
+            valueLabel.Location = new Point(valueLeft, textTop);
+            valueLabel.Size = new Size(Math.Max(40, rowPanel.Width - valueLeft), textHeight + 4);
             valueLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             Panel linePanel = new Panel();
@@ -336,8 +348,18 @@ namespace DateConnect
 
             int left = 20;
             int right = panelActivityChart.Width - 20;
-            int top = 55;
-            int bottom = panelActivityChart.Height - 30;
+            int numberHeight;
+            int nameHeight;
+
+            using (Font measureNumberFont = new Font("Segoe UI", 9F, FontStyle.Bold))
+            using (Font measureNameFont = new Font("Segoe UI", 9F))
+            {
+                numberHeight = TextRenderer.MeasureText("0", measureNumberFont).Height;
+                nameHeight = TextRenderer.MeasureText("Mon", measureNameFont).Height;
+            }
+
+            int top = labelActivityTitle.Bottom + numberHeight + 10;
+            int bottom = panelActivityChart.Height - nameHeight - 12;
 
             int chartWidth = right - left;
             int chartHeight = bottom - top;
@@ -365,7 +387,7 @@ namespace DateConnect
             {
                 if (biggestCount == 0)
                 {
-                    graphics.DrawString("No messages sent in the last 7 days", nameFont, nameBrush, 10, 45);
+                    graphics.DrawString("No messages sent in the last 7 days", nameFont, nameBrush, 10, labelActivityTitle.Bottom + 8);
                     return;
                 }
 

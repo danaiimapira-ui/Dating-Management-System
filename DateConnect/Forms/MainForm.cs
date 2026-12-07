@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using DateConnect.Models;
+using System.Drawing.Drawing2D;
 
 namespace DateConnect
 {
@@ -21,6 +22,8 @@ namespace DateConnect
             InitializeComponent();
             this.userID = userID;
             this.loginForm = loginForm;
+            UpdateUnreadMessageCount();
+            timerUnreadMessages.Start();
 
             labelWelcome.Text = "Welcome!";
 
@@ -76,6 +79,7 @@ namespace DateConnect
 
         private void MainForm_Load(object sender, EventArgs e)
         {
+            MakeUnreadBadgeRound();
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -178,6 +182,9 @@ namespace DateConnect
             {
                 messagingForm.ShowDialog(this);
             }
+
+            // Refresh the unread message count after closing MessagingForm
+            UpdateUnreadMessageCount();
         }
 
         private void buttonAskCupid_Click(object sender, EventArgs e)
@@ -196,75 +203,53 @@ namespace DateConnect
             }
         }
 
-        private void SearchUsers()
+        // Makes the unread message badge circular
+        private void MakeUnreadBadgeRound()
         {
-            // Get search criteria
-            string searchText = txtSearch.Text.Trim();
-            string ageText = txtAge.Text.Trim();
-            string location = txtLocation.Text.Trim();
-            string interest = txtInterest.Text.Trim();
-            string gender = cmbGender.Text;
+            labelUnreadMessages.AutoSize = false;
+            labelUnreadMessages.Size = new Size(38, 38);
+            labelUnreadMessages.Padding = new Padding(0);
+            labelUnreadMessages.Margin = new Padding(0);
+            labelUnreadMessages.BackColor = Color.FromArgb(139, 30, 63);
+            labelUnreadMessages.ForeColor = Color.White;
+            labelUnreadMessages.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            labelUnreadMessages.TextAlign = ContentAlignment.MiddleCenter;
+            labelUnreadMessages.UseCompatibleTextRendering = true;
 
-            // Validate age
-            int? age = null;
+            using GraphicsPath path = new GraphicsPath();
 
-            if (!string.IsNullOrWhiteSpace(ageText))
-            {
-                if (!int.TryParse(ageText, out int enteredAge) || enteredAge <= 0)
-                {
-                    MessageBox.Show("Please enter a valid age.");
-                    return;
-                }
+            path.AddEllipse(0, 0,
+                labelUnreadMessages.Width,
+                labelUnreadMessages.Height);
 
-                age = enteredAge;
-            }
+            labelUnreadMessages.Region = new Region(path);
+            labelUnreadMessages.BringToFront();
+        }
 
-            // Check whether any search criteria were entered
-            bool hasSearchCriteria =
-                !string.IsNullOrWhiteSpace(searchText) ||
-                age.HasValue ||
-                (gender != "Any" && !string.IsNullOrWhiteSpace(gender)) ||
-                !string.IsNullOrWhiteSpace(location) ||
-                !string.IsNullOrWhiteSpace(interest);
+        // Retrieves the total number of unread messages
+        private void UpdateUnreadMessageCount()
+        {
+            using DateConnectDbContext databaseContext = new DateConnectDbContext();
 
-            if (!hasSearchCriteria)
-            {
-                MessageBox.Show("Please enter what you want to search for.");
-                return;
-            }
+            int unreadCount = databaseContext.Messages
+                .Count(message => message.ReceiverID == userID
+                               && !message.IsRead);
 
-            // Save search history
-            SearchHistoryInfo historyInfo = new SearchHistoryInfo();
+            // Display the number of unread messages
+            labelUnreadMessages.Text = unreadCount > 99
+                ? "99+"
+                : unreadCount.ToString();
 
-            historyInfo.SaveSearchHistory(userID, searchText, age, gender, location, interest
-            );
+            // Hide the badge when there are no unread messages
+            labelUnreadMessages.Visible = unreadCount > 0;
 
-            // Retrieve profiles
-            using (DateConnectDbContext context = new DateConnectDbContext())
-            {
-                var profiles = context.Profiles.ToList();
+            labelUnreadMessages.BringToFront();
+        }
 
-                string search = searchText.ToLower();
-                string searchLocation = location.ToLower();
-                string searchInterest = interest.ToLower();
-
-                var filteredProfiles = profiles.Where(profile =>
-                    (string.IsNullOrEmpty(search) ||
-                     profile.Name.ToLower().Contains(search)) &&
-
-                    (!age.HasValue || profile.Age == age.Value) &&
-
-                    (gender == "Any" || profile.Gender == gender) &&
-
-                    (string.IsNullOrEmpty(searchLocation) ||
-                     profile.Location.ToLower().Contains(searchLocation)) &&
-
-                    (string.IsNullOrEmpty(searchInterest) ||
-                     (profile.Interests ?? "").ToLower().Contains(searchInterest))
-                ).ToList();
-
-                MessageBox.Show("Profiles found: " + filteredProfiles.Count);
-            }
+        // Refreshes the unread message count every five seconds
+        private void timerUnreadMessages_Tick(object sender, EventArgs e)
+        {
+            UpdateUnreadMessageCount();
         }
 
         private void LoadUnreadNotificationCount()
@@ -300,9 +285,10 @@ namespace DateConnect
             }
         }
 
+        // Search Users lives in Controls/SearchUsersControl
         private void buttonSearch_Click(object sender, EventArgs e)
         {
-            SearchUsers();
+            DateConnect.Controls.SearchUsersControl.ShowInWindow(this, userID);
         }
     }
 }
