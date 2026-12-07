@@ -27,6 +27,10 @@ namespace DateConnect.Controls
         private ClickOutsideFilter? clickFilter;
         private Form? hookedForm;
 
+        // Goes up with every lookup, key press and close. If it changed during
+        // an await, the suggestions are for old text, so they are ignored.
+        private int lookupNumber;
+
         // Enter or "See all results": the text that was typed
         public event EventHandler<string>? SearchSubmitted;
         public event EventHandler<DatingProfile>? ProfileChosen;
@@ -92,6 +96,7 @@ namespace DateConnect.Controls
             // user has stopped typing for 250 ms, so we don't query the
             // database after every single letter
             typingTimer.Stop();
+            lookupNumber++;   // suggestions still loading are for the old text
 
             if (string.IsNullOrWhiteSpace(txtSearch.Text))
             {
@@ -108,7 +113,7 @@ namespace DateConnect.Controls
             OpenDropdown();
         }
 
-        private void OpenDropdown()
+        private async void OpenDropdown()
         {
             string text = txtSearch.Text.Trim();
             Form? form = FindForm();
@@ -118,18 +123,25 @@ namespace DateConnect.Controls
                 return;
             }
 
+            int number = ++lookupNumber;
             List<DatingProfile> people = new List<DatingProfile>();
             List<SearchHistory> recents = new List<SearchHistory>();
 
             try
             {
-                people = searchInfo.SuggestProfiles(text, MaxPeople, UserID);
-                recents = historyInfo.GetMatchingSearches(UserID, text, MaxRecentSearches);
+                people = await searchInfo.SuggestProfilesAsync(text, MaxPeople, UserID);
+                recents = await historyInfo.GetMatchingSearchesAsync(UserID, text, MaxRecentSearches);
             }
             catch (Exception)
             {
                 // Suggestions are optional: if the database fails, still show
                 // "See all results" (the full search reports the error)
+            }
+
+            // Typed more, pressed Enter/Esc, clicked away or closed the window
+            if (number != lookupNumber || IsDisposed || form.IsDisposed)
+            {
+                return;
             }
 
             if (dropdown == null)
@@ -204,6 +216,7 @@ namespace DateConnect.Controls
         public void CloseDropdown()
         {
             typingTimer.Stop();
+            lookupNumber++;   // don't reopen when a lookup finishes
 
             if (dropdown != null)
             {

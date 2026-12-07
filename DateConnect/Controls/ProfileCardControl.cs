@@ -1,7 +1,5 @@
 using DateConnect.Models;
 using System;
-using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -11,8 +9,6 @@ namespace DateConnect.Controls
     // decided by whoever listens to the events below (teammates' features).
     public partial class ProfileCardControl : UserControl
     {
-        private const int MaxTags = 6;
-
         // An event is a "notification" other code can subscribe to with +=.
         // EventHandler<DatingProfile> means listeners receive (sender, profile).
         public event EventHandler<DatingProfile>? ViewClicked;
@@ -26,12 +22,10 @@ namespace DateConnect.Controls
         {
             InitializeComponent();
             ApplyTheme();
-
-            // Free the photo bitmap when the card is removed
-            Disposed += (sender, e) => picPhoto.Image?.Dispose();
+            DoubleBuffered = true;   // no flicker while scrolling
         }
 
-        // All colours come from SearchTheme (the designer file has layout only)
+        // All colours and fonts come from SearchTheme (the designer file has layout only)
         private void ApplyTheme()
         {
             BackColor = SearchTheme.PageBackground;   // shows around the rounded corners
@@ -46,9 +40,13 @@ namespace DateConnect.Controls
             labelLocation.BackColor = SearchTheme.CardBackground;
             labelLocation.ForeColor = SearchTheme.MutedText;
 
-            // RoundedLabel paints its corners in its parent's colour, so the
-            // tag area must have the card's real colour (not Transparent)
-            flpTags.BackColor = SearchTheme.CardBackground;
+            interestTags.BackColor = SearchTheme.CardBackground;
+
+            labelNameAge.Font = SearchTheme.CardNameFont;
+            labelLocation.Font = SearchTheme.CardTextFont;
+            buttonView.Font = SearchTheme.CardButtonFont;
+            buttonLike.Font = SearchTheme.CardButtonFont;
+            buttonMessage.Font = SearchTheme.CardButtonFont;
 
             SearchTheme.StyleSecondaryButton(buttonView);
             SearchTheme.StylePrimaryButton(buttonLike);
@@ -65,58 +63,9 @@ namespace DateConnect.Controls
                 ? "Location not set"
                 : profile.Location;
 
-            picPhoto.Image?.Dispose();
-            picPhoto.Image = AvatarHelper.CreateAvatar(profile, picPhoto.Width);
+            picPhoto.Image = AvatarHelper.GetAvatar(profile, Math.Min(picPhoto.Width, picPhoto.Height));
 
-            ShowInterestTags(profile.Interests);
-        }
-
-        // Interests are stored as "History, Art, Architecture" -> one tag each
-        private void ShowInterestTags(string? interests)
-        {
-            flpTags.SuspendLayout();
-            flpTags.Controls.Clear();
-
-            string[] tags = (interests ?? "")
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-            foreach (string tag in tags.Take(MaxTags))
-            {
-                flpTags.Controls.Add(CreateTag(tag));
-            }
-
-            if (tags.Length > MaxTags)
-            {
-                flpTags.Controls.Add(CreateTag("+" + (tags.Length - MaxTags) + " more"));
-            }
-
-            if (tags.Length == 0)
-            {
-                flpTags.Controls.Add(new Label
-                {
-                    Text = "No interests listed",
-                    AutoSize = true,
-                    ForeColor = SearchTheme.MutedText,
-                    BackColor = SearchTheme.CardBackground
-                });
-            }
-
-            flpTags.ResumeLayout();
-        }
-
-        private static RoundedLabel CreateTag(string text)
-        {
-            return new RoundedLabel
-            {
-                Text = text,
-                AutoSize = true,
-                CornerRadius = 12,
-                BackColor = SearchTheme.ChipBackground,
-                ForeColor = SearchTheme.Burgundy,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
-                Padding = new Padding(8, 3, 8, 3),
-                Margin = new Padding(0, 0, 6, 6)
-            };
+            interestTags.SetInterests(profile.Interests);
         }
 
         // ?.Invoke only raises the event if someone is listening

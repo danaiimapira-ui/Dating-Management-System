@@ -35,7 +35,6 @@ namespace DateConnect.Controls
                 part.MouseEnter += (sender, e) => ItemHovered?.Invoke(this, EventArgs.Empty);
             }
 
-            Disposed += (sender, e) => picAvatar.Image?.Dispose();
             ApplyTheme();
         }
 
@@ -71,8 +70,7 @@ namespace DateConnect.Controls
 
             picAvatar.Visible = true;
             labelIcon.Visible = false;
-            picAvatar.Image?.Dispose();
-            picAvatar.Image = AvatarHelper.CreateAvatar(profile, Math.Min(picAvatar.Width, picAvatar.Height));
+            picAvatar.Image = AvatarHelper.GetAvatar(profile, Math.Min(picAvatar.Width, picAvatar.Height));
 
             SetText(profile.Name + ", " + profile.Age,
                     string.IsNullOrWhiteSpace(profile.Location) ? "Location not set" : profile.Location);
@@ -100,7 +98,7 @@ namespace DateConnect.Controls
             labelIcon.Visible = true;
             labelIcon.Text = "";   // Segoe MDL2 "Search" (magnifying glass)
 
-            labelTitle.Font = new Font(labelTitle.Font, FontStyle.Bold);
+            labelTitle.Font = SearchTheme.SeeAllFont;
             SetText("See all results for \"" + text + "\"", null);
             ApplyTheme();
         }

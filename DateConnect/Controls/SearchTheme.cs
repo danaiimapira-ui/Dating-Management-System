@@ -44,6 +44,19 @@ namespace DateConnect.Controls
         public const int ButtonCornerRadius = 10;
         public const int PillCornerRadius = 18;   // tab buttons (36 px high = fully round ends)
 
+        // Shared fonts: one of each for the whole app, instead of a new one for
+        // every card and heading. Never Dispose these.
+        public static readonly Font CardNameFont = new Font("Segoe UI", 11F, FontStyle.Bold);
+        public static readonly Font CardTextFont = new Font("Segoe UI", 9.6F);
+        public static readonly Font CardButtonFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
+        public static readonly Font TagFont = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+        public static readonly Font BodyFont = new Font("Segoe UI", 10.2F);
+        public static readonly Font ButtonFont = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+        public static readonly Font SectionFont = new Font("Segoe UI", 13.2F, FontStyle.Bold);
+        public static readonly Font GroupFont = new Font("Segoe UI", 11F, FontStyle.Bold);
+        public static readonly Font DropdownHeadingFont = new Font("Segoe UI", 8.4F, FontStyle.Bold);
+        public static readonly Font SeeAllFont = new Font("Segoe UI", 10.2F, FontStyle.Bold);
+
         // The search screens were designed at 125% display scaling, where the
         // default font is 20 pixels high. Windows enlarges fonts and designer
         // layouts by itself, but NOT pixel sizes written in code, so those must

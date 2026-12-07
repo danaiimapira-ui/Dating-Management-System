@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -15,6 +16,20 @@ namespace DateConnect.Controls
         private readonly int userID;
         private bool showSearchBar = true;
 
+        // Results are shown in batches: fewer cards on screen = smooth scrolling
+        private const int BatchSize = 20;
+
+        private readonly UserSearchInfo searchInfo = new UserSearchInfo();
+        private readonly RoundedButton buttonShowMore = new RoundedButton();
+
+        // Every search gets the next number. After an await, a different number
+        // means a newer search has started, so the old results are ignored.
+        private int searchNumber;
+
+        private SearchCriteria? shownCriteria;   // the search "Show more" continues
+        private int shownCount;
+        private bool loadingMore;
+
         public SearchUsersControl(int userID)
         {
             InitializeComponent();
@@ -26,6 +41,15 @@ namespace DateConnect.Controls
             labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
 
             cmbGender.SelectedIndex = 0; // "Any"
+
+            buttonShowMore.Font = SearchTheme.ButtonFont;
+            buttonShowMore.Size = new Size(SearchTheme.Scale(220), SearchTheme.Scale(42));
+            buttonShowMore.Margin = new Padding(SearchTheme.Scale(8), SearchTheme.Scale(12), 0, SearchTheme.Scale(12));
+            buttonShowMore.Click += buttonShowMore_Click;
+            SearchTheme.StyleSecondaryButton(buttonShowMore);
+
+            // It isn't always in the list, so it must be freed separately
+            Disposed += (sender, e) => buttonShowMore.Dispose();
 
             // Pressing Enter in any box runs the search
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
@@ -105,7 +129,7 @@ namespace DateConnect.Controls
                 if (savedSearch != null)
                 {
                     // Run it once the window is on screen
-                    window.Shown += (sender, e) => page.RunSearch(
+                    window.Shown += async (sender, e) => await page.RunSearchAsync(
                         savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
                         savedSearch.Location, savedSearch.Interests);
                 }
@@ -117,7 +141,7 @@ namespace DateConnect.Controls
         // Re-runs a saved search (used by Search History).
         // Fills the boxes so the user can see the criteria, then searches as if
         // they clicked Search - so the re-run is saved to history again.
-        public void RunSearch(string? searchText, int? age, string? gender,
+        public async Task RunSearchAsync(string? searchText, int? age, string? gender,
                               string? location, string? interests)
         {
             txtSearch.Text = searchText ?? "";
@@ -143,7 +167,7 @@ namespace DateConnect.Controls
                 panelFilters.Visible = true;
             }
 
-            SearchUsers();
+            await SearchUsersAsync();
         }
 
         // Shows or hides the age / gender / location / interest boxes
@@ -172,22 +196,23 @@ namespace DateConnect.Controls
             return count;
         }
 
-        private void buttonSearch_Click(object? sender, EventArgs e)
+        // "async void" is only for event handlers: nothing waits for them
+        private async void buttonSearch_Click(object? sender, EventArgs e)
         {
-            SearchUsers();
+            await SearchUsersAsync();
         }
 
-        private void SearchBox_KeyDown(object? sender, KeyEventArgs e)
+        private async void SearchBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true; // stop the "ding" sound
-                SearchUsers();
+                await SearchUsersAsync();
             }
         }
 
         // Moved here from MainForm.SearchUsers()
-        private void SearchUsers()
+        private async Task SearchUsersAsync()
         {
             // Get search criteria
             string searchText = txtSearch.Text.Trim();
@@ -224,64 +249,95 @@ namespace DateConnect.Controls
                 return;
             }
 
+            SearchCriteria criteria = new SearchCriteria(searchText, age, gender, location, interest);
+            int number = ++searchNumber;
+
+            labelResultsTitle.Text = "Searching...";
+            labelResultCount.Text = "";
+
             try
             {
                 // Save search history (every search, even with zero results)
                 SearchHistoryInfo historyInfo = new SearchHistoryInfo();
-                historyInfo.SaveSearchHistory(userID, searchText, age, gender, location, interest);
+                await historyInfo.SaveSearchHistoryAsync(userID, searchText, age, gender, location, interest);
 
-                // Retrieve matching profiles (filtered in SQL)
-                UserSearchInfo searchInfo = new UserSearchInfo();
-                List<DatingProfile> profiles =
-                    searchInfo.SearchProfiles(searchText, age, gender, location, interest);
+                // Retrieve the first matching profiles (filtered in SQL)
+                SearchResults results = await searchInfo.SearchProfilesAsync(criteria, 0, BatchSize);
 
-                ShowResults(searchText, profiles);
+                // While we waited, a newer search may have started or the page closed
+                if (IsOutdated(number))
+                {
+                    return;
+                }
+
+                ShowResults(criteria, results);
             }
             catch (Exception ex)
             {
+                if (IsOutdated(number))
+                {
+                    return;
+                }
+
+                labelResultsTitle.Text = "";
                 MessageBox.Show("Search failed: " + ex.Message);
             }
         }
 
-        private void ShowResults(string searchText, List<DatingProfile> profiles)
+        private bool IsOutdated(int number)
         {
+            return number != searchNumber || IsDisposed;
+        }
+
+        private void ShowResults(SearchCriteria criteria, SearchResults results)
+        {
+            shownCriteria = criteria;
+            shownCount = 0;
+
             // Header: Results for "anna"  ·  7 profiles
-            labelResultsTitle.Text = string.IsNullOrWhiteSpace(searchText)
+            labelResultsTitle.Text = string.IsNullOrWhiteSpace(criteria.SearchText)
                 ? "Results for your filters"
-                : "Results for \"" + searchText + "\"";
-
-            labelResultCount.Text = profiles.Count == 1
-                ? "1 profile"
-                : profiles.Count + " profiles";
-
-            // Place the count just after the title, whatever the title's width
-            labelResultCount.Left = labelResultsTitle.Right + 8;
+                : "Results for \"" + criteria.SearchText + "\"";
 
             // SuspendLayout stops the panel re-arranging after every card
             flpSearchResults.SuspendLayout();
 
-            // Dispose old cards so their window handles and photos are freed
+            // Keep the Show more button; dispose the old cards so their
+            // window handles are freed
+            flpSearchResults.Controls.Remove(buttonShowMore);
+
             while (flpSearchResults.Controls.Count > 0)
             {
                 flpSearchResults.Controls[0].Dispose();
             }
 
-            if (profiles.Count == 0)
+            if (results.Profiles.Count == 0)
             {
                 flpSearchResults.Controls.Add(new Label
                 {
                     Text = "No profiles match your search. Try fewer filters.",
                     AutoSize = true,
-                    Font = new Font("Segoe UI", 10.2F, FontStyle.Regular),
+                    Font = SearchTheme.BodyFont,
                     ForeColor = SearchTheme.MutedText,
                     Margin = new Padding(10)
                 });
             }
 
-            foreach (DatingProfile profile in profiles)
+            AddCards(results);
+            flpSearchResults.ResumeLayout();
+            UpdateScrollRange();
+
+            flpSearchResults.AutoScrollPosition = Point.Empty;   // a new search starts at the top
+        }
+
+        // Adds one batch of cards, then "Show more" if there are any left
+        private void AddCards(SearchResults results)
+        {
+            List<Control> cards = new List<Control>();
+
+            foreach (DatingProfile profile in results.Profiles)
             {
-                // 1. create a card, 2. give it the profile, 3. listen to its buttons,
-                // 4. add it - the FlowLayoutPanel positions it automatically
+                // 1. create a card, 2. give it the profile, 3. listen to its buttons
                 ProfileCardControl card = new ProfileCardControl();
                 card.SetProfile(profile);
 
@@ -289,28 +345,117 @@ namespace DateConnect.Controls
                 card.LikeClicked += Card_LikeClicked;
                 card.MessageClicked += Card_MessageClicked;
 
-                flpSearchResults.Controls.Add(card);
+                cards.Add(card);
             }
 
-            flpSearchResults.ResumeLayout();
+            // Adding them together is faster than one by one
+            flpSearchResults.Controls.AddRange(cards.ToArray());
+            shownCount += cards.Count;
+
+            int left = cards.Count == 0 ? 0 : results.TotalCount - shownCount;
+
+            // A "flow break" makes the next control start on a new line. Only
+            // the last card needs one, so Show more gets its own line.
+            foreach (Control control in flpSearchResults.Controls)
+            {
+                flpSearchResults.SetFlowBreak(control, left > 0 && cards.Count > 0 && control == cards[^1]);
+            }
+
+            if (left > 0)
+            {
+                buttonShowMore.Text = "Show more (" + left + " left)";
+
+                if (buttonShowMore.Parent != flpSearchResults)
+                {
+                    flpSearchResults.Controls.Add(buttonShowMore);
+                }
+
+                flpSearchResults.Controls.SetChildIndex(buttonShowMore, flpSearchResults.Controls.Count - 1);
+            }
+            else
+            {
+                flpSearchResults.Controls.Remove(buttonShowMore);
+            }
+
+            string total = results.TotalCount == 1 ? "1 profile" : results.TotalCount + " profiles";
+            labelResultCount.Text = left > 0 ? "Showing " + shownCount + " of " + total : total;
+
+            // Place the count just after the title, whatever the title's width
+            labelResultCount.Left = labelResultsTitle.Right + 8;
+        }
+
+        // When the scrollbar appears it narrows the list, so fewer cards may fit
+        // on a line and the list gets longer. Laying it out once more makes the
+        // scrollbar reach the new bottom (and the Show more button).
+        private void UpdateScrollRange()
+        {
+            flpSearchResults.PerformLayout();
+        }
+
+        private async void buttonShowMore_Click(object? sender, EventArgs e)
+        {
+            SearchCriteria? criteria = shownCriteria;
+
+            // A double click must not load twice. (A flag, not Enabled = false:
+            // disabling the clicked button moves the focus, and the list jumps.)
+            if (criteria == null || loadingMore)
+            {
+                return;
+            }
+
+            loadingMore = true;
+
+            try
+            {
+                SearchResults results =
+                    await searchInfo.SearchProfilesAsync(criteria, shownCount, BatchSize);
+
+                // Another search's results are showing now: don't mix them
+                if (!ReferenceEquals(criteria, shownCriteria) || IsDisposed)
+                {
+                    return;
+                }
+
+                // Stay where the user was. (AutoScrollPosition is read as a
+                // negative number but has to be set as a positive one.)
+                Point scroll = flpSearchResults.AutoScrollPosition;
+
+                flpSearchResults.SuspendLayout();
+                AddCards(results);
+                flpSearchResults.ResumeLayout();
+                UpdateScrollRange();
+
+                flpSearchResults.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
+            }
+            catch (Exception ex)
+            {
+                if (ReferenceEquals(criteria, shownCriteria) && !IsDisposed)
+                {
+                    MessageBox.Show("Could not load more profiles: " + ex.Message);
+                }
+            }
+            finally
+            {
+                loadingMore = false;
+            }
         }
 
         // Placeholders: viewing, liking and messaging belong to teammates.
-        // When their features are ready, only ViewProfile and the two Card_
+        // When their features are ready, only ViewProfileAsync and the two Card_
         // methods below change.
-        private void Card_ViewClicked(object? sender, DatingProfile profile)
+        private async void Card_ViewClicked(object? sender, DatingProfile profile)
         {
-            ViewProfile(this, userID, profile);
+            await ViewProfileAsync(this, userID, profile);
         }
 
         // The ONE place a profile is "viewed", used by the result cards and by
         // Recently viewed on the history page. It saves the view (unless it's
         // the user's own profile or saving is off), then opens the profile.
-        public static void ViewProfile(IWin32Window owner, int userID, DatingProfile profile)
+        public static async Task ViewProfileAsync(IWin32Window owner, int userID, DatingProfile profile)
         {
             try
             {
-                new ProfileViewInfo().RecordView(userID, profile);
+                await new ProfileViewInfo().RecordViewAsync(userID, profile);
             }
             catch (Exception ex)
             {
