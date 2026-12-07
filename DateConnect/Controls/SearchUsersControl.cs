@@ -23,6 +23,7 @@ namespace DateConnect.Controls
         private const int BatchSize = 20;
 
         private readonly UserSearchInfo searchInfo = new UserSearchInfo();
+        private readonly MatchStateInfo matchInfo = new MatchStateInfo();
         private readonly RoundedButton buttonShowMore = new RoundedButton();
 
         // Every search gets the next number. After an await, a different number
@@ -32,6 +33,7 @@ namespace DateConnect.Controls
         private SearchCriteria? shownCriteria;   // the search "Show more" continues
         private int shownCount;
         private bool loadingMore;
+        private bool openingMessages;
 
         private const string AnyGender = "Any";
         private string selectedGender = AnyGender;
@@ -473,6 +475,7 @@ namespace DateConnect.Controls
 
                 // Retrieve the first matching profiles (filtered in SQL)
                 SearchResults results = await searchInfo.SearchProfilesAsync(criteria, 0, BatchSize);
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
 
                 // While we waited, a newer search may have started or the page closed
                 if (IsOutdated(number))
@@ -480,7 +483,7 @@ namespace DateConnect.Controls
                     return;
                 }
 
-                ShowResults(criteria, results);
+                ShowResults(criteria, results, states);
             }
             catch (Exception ex)
             {
@@ -499,7 +502,7 @@ namespace DateConnect.Controls
             return number != searchNumber || IsDisposed;
         }
 
-        private void ShowResults(SearchCriteria criteria, SearchResults results)
+        private void ShowResults(SearchCriteria criteria, SearchResults results, MatchStates states)
         {
             shownCriteria = criteria;
             shownCount = 0;
@@ -526,7 +529,7 @@ namespace DateConnect.Controls
                 });
             }
 
-            AddCards(results);
+            AddCards(results, states);
             flpSearchResults.ResumeLayout();
             UpdateScrollRange();
 
@@ -546,7 +549,7 @@ namespace DateConnect.Controls
         }
 
         // Adds one batch of cards, then "Show more" if there are any left
-        private void AddCards(SearchResults results)
+        private void AddCards(SearchResults results, MatchStates states)
         {
             List<Control> cards = new List<Control>();
 
@@ -555,6 +558,7 @@ namespace DateConnect.Controls
                 // 1. create a card, 2. give it the profile, 3. listen to its buttons
                 ProfileCardControl card = new ProfileCardControl();
                 card.SetProfile(profile);
+                card.SetMatchState(states.GetState(profile));
 
                 card.ViewClicked += Card_ViewClicked;
                 card.LikeClicked += Card_LikeClicked;
@@ -624,6 +628,7 @@ namespace DateConnect.Controls
             {
                 SearchResults results =
                     await searchInfo.SearchProfilesAsync(criteria, shownCount, BatchSize);
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
 
                 // Another search's results are showing now: don't mix them
                 if (!ReferenceEquals(criteria, shownCriteria) || IsDisposed)
@@ -636,7 +641,7 @@ namespace DateConnect.Controls
                 Point scroll = flpSearchResults.AutoScrollPosition;
 
                 flpSearchResults.SuspendLayout();
-                AddCards(results);
+                AddCards(results, states);
                 flpSearchResults.ResumeLayout();
                 UpdateScrollRange();
 
@@ -655,12 +660,12 @@ namespace DateConnect.Controls
             }
         }
 
-        // Placeholders: viewing, liking and messaging belong to teammates.
-        // When their features are ready, only ViewProfileAsync and the two Card_
-        // methods below change.
+        // ---- View, Like and Message: these use my teammates' features ----
+
         private async void Card_ViewClicked(object? sender, DatingProfile profile)
         {
             await ViewProfileAsync(this, userID, profile);
+            await RefreshMatchStatesAsync();   // the profile page can like or unmatch too
         }
 
         // The ONE place a profile is "viewed", used by the result cards and by
@@ -687,14 +692,151 @@ namespace DateConnect.Controls
             ViewProfileForm.ShowForUser(owner, userID, profile.ProfileID);
         }
 
-        private void Card_LikeClicked(object? sender, DatingProfile profile)
+        // People whose like is being saved now, so a double click can't like twice
+        private readonly HashSet<int> likesInProgress = new HashSet<int>();
+
+        private async void Card_LikeClicked(object? sender, DatingProfile profile)
         {
-            MessageBox.Show("You liked " + profile.Name + " - coming soon.", "Like");
+            // Add returns false if it was already in the set
+            if (!likesInProgress.Add(profile.UserID))
+            {
+                return;
+            }
+
+            try
+            {
+                (bool sent, string message) = await matchInfo.LikeAsync(userID, profile.UserID);
+
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                ShowMatchStates(states);
+
+                // A normal like needs no message: the button now says "Liked"
+                if (!sent || states.GetState(profile) == CardMatchState.Matched)
+                {
+                    MessageBox.Show(this, message, "Like", MessageBoxButtons.OK,
+                        sent ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, "Could not save your like: " + ex.Message);
+
+                    // The like itself may have been saved before the error
+                    await RefreshMatchStatesAsync();
+                }
+            }
+            finally
+            {
+                likesInProgress.Remove(profile.UserID);
+            }
         }
 
-        private void Card_MessageClicked(object? sender, DatingProfile profile)
+        // Only matches can message. MessagingForm doesn't check this itself, so
+        // it's checked here, with fresh data: they may have unmatched meanwhile.
+        private async void Card_MessageClicked(object? sender, DatingProfile profile)
         {
-            MessageBox.Show("Message " + profile.Name + " - coming soon.", "Message");
+            if (openingMessages)
+            {
+                return;   // a double click must not open two windows
+            }
+
+            openingMessages = true;
+
+            try
+            {
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                ShowMatchStates(states);
+
+                switch (states.GetState(profile))
+                {
+                    case CardMatchState.Matched:
+                        using (MessagingForm messagingForm = new MessagingForm(userID, profile.UserID, profile.Name))
+                        {
+                            messagingForm.ShowDialog(this);
+                        }
+
+                        await RefreshMatchStatesAsync();   // they can be unmatched from there
+                        break;
+
+                    case CardMatchState.Liked:
+                        ShowMatchFirst("You can message " + profile.Name + " once they like you back.");
+                        break;
+
+                    case CardMatchState.LikedYou:
+                        ShowMatchFirst(profile.Name + " likes you! Like them back to start messaging.");
+                        break;
+
+                    default:
+                        ShowMatchFirst("Like " + profile.Name + ", and you can message once they like you back.");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, "Could not open the conversation: " + ex.Message);
+                }
+            }
+            finally
+            {
+                openingMessages = false;
+            }
+        }
+
+        private void ShowMatchFirst(string explanation)
+        {
+            MessageBox.Show(this, explanation, "Match first to message",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        // Updates the buttons of every card on the page
+        private void ShowMatchStates(MatchStates states)
+        {
+            foreach (ProfileCardControl card in flpSearchResults.Controls.OfType<ProfileCardControl>())
+            {
+                if (card.Profile != null)
+                {
+                    card.SetMatchState(states.GetState(card.Profile));
+                }
+            }
+        }
+
+        private async Task RefreshMatchStatesAsync()
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            try
+            {
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (!IsDisposed)
+                {
+                    ShowMatchStates(states);
+                }
+            }
+            catch (Exception)
+            {
+                // The buttons just stay as they were. Like and Message check
+                // the database again anyway.
+            }
         }
     }
 }
