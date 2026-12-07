@@ -18,6 +18,8 @@ namespace DateConnect.Controls
 
         public DatingProfile? Profile { get; private set; }
 
+        private CardMatchState matchState = CardMatchState.None;
+
         // Parameterless constructor so the Visual Studio designer can open it
         public ProfileCardControl()
         {
@@ -80,6 +82,38 @@ namespace DateConnect.Controls
             labelBio.Height = TextRenderer.MeasureText("A\nA", labelBio.Font).Height + SearchTheme.Scale(2);
         }
 
+        // Shows on the buttons how the user and this person stand
+        public void SetMatchState(CardMatchState state)
+        {
+            matchState = state;
+
+            // You can't like or message yourself
+            buttonLike.Visible = state != CardMatchState.OwnProfile;
+            buttonMessage.Visible = state != CardMatchState.OwnProfile;
+
+            if (CanLike())
+            {
+                buttonLike.Text = state == CardMatchState.LikedYou ? "Like back" : "Like";
+                SearchTheme.StylePrimaryButton(buttonLike);
+                buttonLike.Cursor = Cursors.Hand;
+            }
+            else
+            {
+                // Pale, and no hover effect: it shows something, but does nothing
+                buttonLike.Text = state == CardMatchState.Matched ? "Matched" : "Liked \u2713";
+                SearchTheme.StyleSecondaryButton(buttonLike);
+                buttonLike.BackColor = SearchTheme.ChipBackground;
+                buttonLike.HoverBackColor = SearchTheme.ChipBackground;
+                buttonLike.ForeColor = SearchTheme.Burgundy;
+                buttonLike.Cursor = Cursors.Default;
+            }
+        }
+
+        private bool CanLike()
+        {
+            return matchState == CardMatchState.None || matchState == CardMatchState.LikedYou;
+        }
+
         // "Elijah Mikaelson, 32", or "Elijah Mikae..., 32" if that is too wide:
         // only the name is shortened, so the age always shows
         private string FitName(string name, int age)
@@ -110,7 +144,7 @@ namespace DateConnect.Controls
 
         private void buttonLike_Click(object? sender, EventArgs e)
         {
-            if (Profile != null) LikeClicked?.Invoke(this, Profile);
+            if (Profile != null && CanLike()) LikeClicked?.Invoke(this, Profile);
         }
 
         private void buttonMessage_Click(object? sender, EventArgs e)
