@@ -384,14 +384,14 @@
             // 
             // LoginForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(255, 248, 245);
             ClientSize = new Size(1142, 853);
             Controls.Add(tableLayoutMain);
             DoubleBuffered = true;
             Margin = new Padding(1);
-            MinimumSize = new Size(1000, 740);
+            MinimumSize = new Size(877, 548);
             Name = "LoginForm";
             Padding = new Padding(24, 16, 24, 24);
             StartPosition = FormStartPosition.CenterScreen;
@@ -435,5 +435,6 @@
         private Label labelRegisterPrompt;
         private RoundedButton buttonRegister;
         private PictureBox pictureBox1;
+        private LinkLabel linkLabel1;
     }
 }

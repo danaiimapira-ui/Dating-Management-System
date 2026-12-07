@@ -250,5 +250,13 @@ namespace DateConnect
         {
 
         }
+
+        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            using (var resetForm = new DateConnect.Forms.ForgotPasswordForm())
+            {
+                resetForm.ShowDialog(this);
+            }
+        }
     }
 }
