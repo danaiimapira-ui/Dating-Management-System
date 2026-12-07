@@ -965,6 +965,16 @@ namespace DateConnect
 
                     profile.ProfilePictureData = pictureBytes;
 
+                    databaseContext.Notifications.Add(new Notification
+                    {
+                        UserID = userID,
+                        Title = "Profile updated",
+                        Message = "Your profile information was saved.",
+                        NotificationType = "ACCOUNT",
+                        IsRead = false,
+                        CreatedAt = DateTime.Now
+                    });
+
                     databaseContext.SaveChanges();
                 }
 

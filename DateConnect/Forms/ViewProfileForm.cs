@@ -1,0 +1,751 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using DateConnect.Data;
+using DateConnect.Models;
+
+namespace DateConnect
+{
+    public partial class ViewProfileForm : Form
+    {
+        private readonly int currentProfileID;
+        private readonly int viewedProfileID;
+        private int currentUserID;
+        private int viewedUserID;
+        private int receivedRequestID;
+        private string viewedName = "";
+        private bool profileFound = false;
+        private MatchState matchState = MatchState.None;
+        private bool identityReady = false;
+        private int personalOffset;
+        private int aboutOffset;
+        private int photosOffset;
+
+        private enum MatchState { None, RequestSent, RequestReceived, Matched, OwnProfile }
+
+        public bool MatchChanged { get; private set; } = false;
+
+        public ViewProfileForm(int currentProfileID, int viewedProfileID)
+        {
+            InitializeComponent();
+            this.currentProfileID = currentProfileID;
+            this.viewedProfileID = viewedProfileID;
+
+            personalOffset = roundedPanelPersonal.Top - panelIdentity.Bottom;
+            aboutOffset = roundedPanelAbout.Top - panelIdentity.Bottom;
+            photosOffset = roundedPanelPhotos.Top - panelIdentity.Bottom;
+            identityReady = true;
+
+            Rectangle workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+            int sideSpace = (int)Math.Round(40 * DeviceDpi / 96f);
+            int windowWidth = Math.Min(workArea.Width, roundedPanelPhotos.Width + sideSpace * 2
+                + SystemInformation.VerticalScrollBarWidth + (Width - ClientSize.Width));
+            int windowHeight = workArea.Height * 85 / 100;
+            MinimumSize = new Size(Math.Min(MinimumSize.Width, windowWidth), Math.Min(MinimumSize.Height, windowHeight));
+            Size = new Size(windowWidth, windowHeight);
+            Shown += ViewProfileForm_Shown;
+
+            using (GraphicsPath circle = new GraphicsPath())
+            {
+                circle.AddEllipse(0, 0, pictureBoxProfile.Width, pictureBoxProfile.Height);
+                pictureBoxProfile.Region = new Region(circle);
+            }
+
+            labelMatchBadge.Size = labelMatchBadge.PreferredSize;
+            using (GraphicsPath badgePath = RoundedPanel.CreateRoundedPath(
+                new Rectangle(0, 0, labelMatchBadge.Width, labelMatchBadge.Height), labelMatchBadge.Height / 2))
+            {
+                labelMatchBadge.Region = new Region(badgePath);
+            }
+
+            buttonMatch.MouseEnter += ButtonMatch_MouseEnter;
+            buttonMatch.MouseLeave += ButtonMatch_MouseLeave;
+
+            ShowLocationIcon();
+            LoadProfile();
+            LoadPhotos();
+            UpdateMatchButtons();
+        }
+
+        private void LoadProfile()
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    DatingProfile? currentProfile = databaseContext.Profiles
+                        .FirstOrDefault(profile => profile.ProfileID == currentProfileID);
+
+                    DatingProfile? viewedProfile = databaseContext.Profiles
+                        .FirstOrDefault(profile => profile.ProfileID == viewedProfileID);
+
+                    if (currentProfile == null || viewedProfile == null)
+                    {
+                        MessageBox.Show("This profile could not be found.", "Profile Not Found",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+
+                    profileFound = true;
+                    viewedName = viewedProfile.Name;
+                    currentUserID = currentProfile.UserID;
+                    viewedUserID = viewedProfile.UserID;
+
+                    UserAccount? account = databaseContext.UserAccounts
+                        .FirstOrDefault(existingAccount => existingAccount.UserID == viewedProfile.UserID);
+
+                    string joinedText = account == null ? "" : "  ·  Joined " + account.RegisteredAt.ToString("MMM yyyy");
+                    string locationText = string.IsNullOrWhiteSpace(viewedProfile.Location) ? "Location not set" : viewedProfile.Location;
+
+                    labelDisplayName.Text = viewedProfile.Name + ", " + viewedProfile.Age;
+                    labelDisplayLocation.Text = locationText + joinedText;
+                    labelNameValue.Text = viewedProfile.Name;
+                    labelAgeValue.Text = viewedProfile.Age.ToString();
+                    labelGenderValue.Text = viewedProfile.Gender;
+                    labelLocationValue.Text = locationText;
+                    labelBiographyValue.Text = string.IsNullOrWhiteSpace(viewedProfile.Bio) ? "No biography added yet" : viewedProfile.Bio;
+                    ShowInterestTags(viewedProfile.Interests ?? "");
+
+                    if (viewedProfile.ProfilePictureData != null)
+                    {
+                        using (MemoryStream memoryStream = new MemoryStream(viewedProfile.ProfilePictureData))
+                        using (Image savedImage = Image.FromStream(memoryStream))
+                        {
+                            pictureBoxProfile.Image = new Bitmap(savedImage);
+                        }
+                    }
+
+                }
+
+                LoadMatchState();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to load this profile: " + exception.Message, "Profile Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadMatchState()
+        {
+            if (currentProfileID == viewedProfileID)
+            {
+                matchState = MatchState.OwnProfile;
+                return;
+            }
+
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                int firstProfileID = Math.Min(currentProfileID, viewedProfileID);
+                int secondProfileID = Math.Max(currentProfileID, viewedProfileID);
+
+                bool isMatched = databaseContext.Matches.Any(match =>
+                    match.Profile1ID == firstProfileID && match.Profile2ID == secondProfileID);
+
+                if (isMatched)
+                {
+                    matchState = MatchState.Matched;
+                    return;
+                }
+
+                bool requestSent = databaseContext.MatchRequests.Any(request =>
+                    request.SenderUserID == currentUserID &&
+                    request.ReceiverUserID == viewedUserID &&
+                    request.Status == "PENDING");
+
+                if (requestSent)
+                {
+                    matchState = MatchState.RequestSent;
+                    return;
+                }
+
+                MatchRequest? receivedRequest = databaseContext.MatchRequests.FirstOrDefault(request =>
+                    request.SenderUserID == viewedUserID &&
+                    request.ReceiverUserID == currentUserID &&
+                    request.Status == "PENDING");
+
+                if (receivedRequest != null)
+                {
+                    receivedRequestID = receivedRequest.RequestID;
+                    matchState = MatchState.RequestReceived;
+                    return;
+                }
+
+                matchState = MatchState.None;
+            }
+        }
+
+        public static bool ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID)
+        {
+            int currentProfileID;
+
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                DatingProfile? currentProfile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.UserID == currentUserID);
+
+                if (currentProfile == null)
+                {
+                    MessageBox.Show(owner, "Please create your profile first.", "View profile",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return false;
+                }
+
+                currentProfileID = currentProfile.ProfileID;
+            }
+
+            using (ViewProfileForm viewProfileForm = new ViewProfileForm(currentProfileID, viewedProfileID))
+            {
+                viewProfileForm.ShowDialog(owner);
+                return viewProfileForm.MatchChanged;
+            }
+        }
+
+        private void LoadPhotos()
+        {
+            flowLayoutPanelPhotos.SuspendLayout();
+
+            try
+            {
+                flowLayoutPanelPhotos.Controls.Clear();
+
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    DatingProfile? viewedProfile = databaseContext.Profiles
+                        .FirstOrDefault(profile => profile.ProfileID == viewedProfileID);
+
+                    if (viewedProfile == null)
+                    {
+                        return;
+                    }
+
+                    List<ProfilePhoto> savedPhotos = databaseContext.ProfilePhotos
+                        .Where(photo => photo.UserID == viewedProfile.UserID)
+                        .OrderByDescending(photo => photo.IsFavourite)
+                        .ThenByDescending(photo => photo.UploadedAt)
+                        .ToList();
+
+                    int tileSize = (flowLayoutPanelPhotos.MaximumSize.Width - 64) / 4;
+
+                    foreach (ProfilePhoto savedPhoto in savedPhotos)
+                    {
+                        PictureBox photoBox = new PictureBox();
+                        photoBox.Size = new Size(tileSize, tileSize);
+                        photoBox.Margin = new Padding(8);
+                        photoBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        photoBox.BackColor = Color.FromArgb(240, 241, 243);
+
+                        using (GraphicsPath tilePath = RoundedPanel.CreateRoundedPath(new Rectangle(0, 0, tileSize, tileSize), 12))
+                        {
+                            photoBox.Region = new Region(tilePath);
+                        }
+
+                        using (MemoryStream stream = new MemoryStream(savedPhoto.Photo))
+                        using (Image savedImage = Image.FromStream(stream))
+                        {
+                            photoBox.Image = new Bitmap(savedImage);
+                        }
+
+                        flowLayoutPanelPhotos.Controls.Add(photoBox);
+                    }
+
+                    labelPhotosTitle.Text = "Photos (" + savedPhotos.Count + ")";
+
+                    if (savedPhotos.Count == 0)
+                    {
+                        Label emptyLabel = new Label();
+                        emptyLabel.AutoSize = true;
+                        emptyLabel.Font = new Font("Segoe UI", 10.2F);
+                        emptyLabel.ForeColor = Color.FromArgb(107, 107, 107);
+                        emptyLabel.Margin = new Padding(8);
+                        emptyLabel.Text = "No photos added yet";
+                        flowLayoutPanelPhotos.Controls.Add(emptyLabel);
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to load the photos: " + exception.Message, "Photos Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                flowLayoutPanelPhotos.ResumeLayout();
+            }
+        }
+
+        private void ShowInterestTags(string interests)
+        {
+            flowLayoutPanelInterests.SuspendLayout();
+            flowLayoutPanelInterests.Controls.Clear();
+
+            foreach (string interest in interests.Split(','))
+            {
+                string trimmedInterest = interest.Trim();
+
+                if (trimmedInterest == "")
+                {
+                    continue;
+                }
+
+                Label tagLabel = new Label();
+                tagLabel.AutoSize = true;
+                tagLabel.Font = new Font("Segoe UI", 9.6F);
+                tagLabel.ForeColor = Color.FromArgb(128, 0, 32);
+                tagLabel.BackColor = flowLayoutPanelInterests.Controls.Count % 2 == 0
+                    ? Color.FromArgb(248, 214, 224)
+                    : Color.FromArgb(253, 240, 244);
+                tagLabel.Padding = new Padding(10, 5, 10, 5);
+                tagLabel.Margin = new Padding(0, 0, 8, 8);
+                tagLabel.Text = trimmedInterest;
+                tagLabel.Size = tagLabel.PreferredSize;
+
+                using (GraphicsPath tagPath = RoundedPanel.CreateRoundedPath(new Rectangle(0, 0, tagLabel.Width, tagLabel.Height), tagLabel.Height / 2))
+                {
+                    tagLabel.Region = new Region(tagPath);
+                }
+
+                flowLayoutPanelInterests.Controls.Add(tagLabel);
+            }
+
+            if (flowLayoutPanelInterests.Controls.Count == 0)
+            {
+                Label emptyLabel = new Label();
+                emptyLabel.AutoSize = true;
+                emptyLabel.Font = new Font("Segoe UI", 10.2F);
+                emptyLabel.ForeColor = Color.FromArgb(107, 107, 107);
+                emptyLabel.Text = "No interests added yet";
+                flowLayoutPanelInterests.Controls.Add(emptyLabel);
+            }
+
+            flowLayoutPanelInterests.ResumeLayout();
+        }
+
+        private void UpdateMatchButtons()
+        {
+            labelMatchBadge.Visible = matchState == MatchState.Matched;
+            buttonUnmatch.Visible = matchState == MatchState.Matched;
+            buttonSendMessage.Visible = matchState == MatchState.Matched;
+            buttonDecline.Visible = matchState == MatchState.RequestReceived;
+            buttonMatch.Visible = matchState == MatchState.None ||
+                                  matchState == MatchState.RequestSent ||
+                                  matchState == MatchState.RequestReceived;
+
+            if (matchState == MatchState.RequestSent)
+            {
+                buttonMatch.Text = "Liked";
+                buttonMatch.IconText = "\uE73E";
+                buttonMatch.BackColor = Color.White;
+                buttonMatch.ForeColor = Color.FromArgb(128, 0, 32);
+                buttonMatch.HoverBackColor = Color.FromArgb(250, 228, 234);
+            }
+            else
+            {
+                buttonMatch.Text = matchState == MatchState.RequestReceived ? "Like back" : "Like";
+                buttonMatch.IconText = "\uEB51";
+                buttonMatch.BackColor = Color.FromArgb(128, 0, 32);
+                buttonMatch.ForeColor = Color.White;
+                buttonMatch.HoverBackColor = Color.FromArgb(96, 0, 24);
+            }
+
+            LayoutIdentity();
+        }
+
+        private void LayoutIdentity()
+        {
+            if (!identityReady)
+            {
+                return;
+            }
+
+            int gap = (int)Math.Round(10 * DeviceDpi / 96f);
+            int centre = panelIdentity.Width / 2;
+
+            pictureBoxProfile.Location = new Point(panelIdentity.Left + centre - pictureBoxProfile.Width / 2,
+                panelBanner.Bottom - pictureBoxProfile.Height / 2);
+
+            int top = pictureBoxProfile.Height / 2 + gap;
+            labelDisplayName.Location = new Point(centre - labelDisplayName.Width / 2, top);
+            top = labelDisplayName.Bottom;
+
+            int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
+            int locationWidth = labelDisplayLocationIcon.Width + 2 + labelDisplayLocation.Width;
+            int locationLeft = centre - locationWidth / 2;
+            labelDisplayLocationIcon.Location = new Point(locationLeft, top + (textHeight - labelDisplayLocationIcon.Height) / 2);
+            labelDisplayLocation.Location = new Point(labelDisplayLocationIcon.Right + 2, top);
+            top = labelDisplayLocation.Bottom + gap;
+
+            if (matchState == MatchState.Matched)
+            {
+                labelMatchBadge.Location = new Point(centre - labelMatchBadge.Width / 2, top);
+                top = labelMatchBadge.Bottom + gap;
+                top = PlaceButtonRow(buttonUnmatch, buttonSendMessage, centre, top, gap);
+            }
+            else if (matchState == MatchState.RequestReceived)
+            {
+                top += gap;
+                top = PlaceButtonRow(buttonDecline, buttonMatch, centre, top, gap);
+            }
+            else if (matchState != MatchState.OwnProfile)
+            {
+                top += gap;
+                buttonMatch.Location = new Point(centre - buttonMatch.Width / 2, top);
+                top = buttonMatch.Bottom;
+            }
+
+            panelIdentity.Height = top + gap * 2;
+
+            int cardsLeft = Math.Max(gap, (panelIdentity.Width - roundedPanelPhotos.Width) / 2);
+            int aboutLeft = cardsLeft + roundedPanelPhotos.Width - roundedPanelAbout.Width;
+
+            roundedPanelPersonal.Location = new Point(cardsLeft, panelIdentity.Bottom + personalOffset);
+            roundedPanelAbout.Location = new Point(aboutLeft, panelIdentity.Bottom + aboutOffset);
+            roundedPanelPhotos.Location = new Point(cardsLeft, panelIdentity.Bottom + photosOffset);
+        }
+
+        private int PlaceButtonRow(Control leftButton, Control rightButton, int centre, int top, int gap)
+        {
+            int rowWidth = leftButton.Width + gap + rightButton.Width;
+            leftButton.Location = new Point(centre - rowWidth / 2, top);
+            rightButton.Location = new Point(leftButton.Right + gap, top);
+            return Math.Max(leftButton.Bottom, rightButton.Bottom);
+        }
+
+        private void ButtonMatch_MouseEnter(object? sender, EventArgs e)
+        {
+            if (matchState == MatchState.RequestSent)
+            {
+                buttonMatch.Text = "Remove like";
+                buttonMatch.IconText = "\uE711";
+            }
+        }
+
+        private void ButtonMatch_MouseLeave(object? sender, EventArgs e)
+        {
+            if (matchState == MatchState.RequestSent)
+            {
+                buttonMatch.Text = "Liked";
+                buttonMatch.IconText = "\uE73E";
+            }
+        }
+
+        private void SaveAction(string actionName)
+        {
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                LikeDislikeDecision? existingAction = databaseContext.MatchActions
+                    .FirstOrDefault(action =>
+                        action.UserID == currentUserID &&
+                        action.TargetUserID == viewedUserID);
+
+                if (existingAction != null)
+                {
+                    existingAction.Action = actionName;
+                    existingAction.ActionAt = DateTime.Now;
+                }
+                else
+                {
+                    databaseContext.MatchActions.Add(new LikeDislikeDecision
+                    {
+                        UserID = currentUserID,
+                        TargetUserID = viewedUserID,
+                        Action = actionName,
+                        ActionAt = DateTime.Now
+                    });
+                }
+
+                databaseContext.SaveChanges();
+            }
+        }
+
+        private void RemoveLike()
+        {
+            DialogResult answer = MessageBox.Show(
+                "Remove your like for " + viewedName + "?",
+                "Remove Like",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    List<MatchRequest> pendingRequests = databaseContext.MatchRequests
+                        .Where(request =>
+                            request.SenderUserID == currentUserID &&
+                            request.ReceiverUserID == viewedUserID &&
+                            request.Status == "PENDING")
+                        .ToList();
+
+                    List<Notification> likeNotifications = databaseContext.Notifications
+                        .Where(notification =>
+                            notification.UserID == viewedUserID &&
+                            notification.RelatedUserID == currentUserID &&
+                            notification.NotificationType == "LIKE")
+                        .ToList();
+
+                    List<LikeDislikeDecision> likeActions = databaseContext.MatchActions
+                        .Where(action =>
+                            action.UserID == currentUserID &&
+                            action.TargetUserID == viewedUserID)
+                        .ToList();
+
+                    databaseContext.MatchRequests.RemoveRange(pendingRequests);
+                    databaseContext.Notifications.RemoveRange(likeNotifications);
+                    databaseContext.MatchActions.RemoveRange(likeActions);
+                    databaseContext.SaveChanges();
+                }
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to remove your like: " + exception.Message, "Like Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonMatch_Click(object? sender, EventArgs e)
+        {
+            if (matchState == MatchState.RequestSent)
+            {
+                RemoveLike();
+                return;
+            }
+
+            try
+            {
+                MatchRequestManager requestManager = new MatchRequestManager();
+                string message;
+                bool success;
+
+                if (matchState == MatchState.RequestReceived)
+                {
+                    success = requestManager.AcceptRequest(receivedRequestID, currentUserID, out message);
+                }
+                else
+                {
+                    success = requestManager.SendRequest(currentUserID, viewedUserID, out message);
+                }
+
+                if (success)
+                {
+                    SaveAction("LIKE");
+                }
+
+                MessageBox.Show(message, "Like", MessageBoxButtons.OK,
+                    success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to save your like: " + exception.Message, "Like Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonDecline_Click(object? sender, EventArgs e)
+        {
+            DialogResult answer = MessageBox.Show(
+                "Decline " + viewedName + "'s match request?",
+                "Decline Request",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                MatchRequestManager requestManager = new MatchRequestManager();
+                bool success = requestManager.RejectRequest(receivedRequestID, currentUserID, out string message);
+
+                if (success)
+                {
+                    SaveAction("DISLIKE");
+                }
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to decline the request: " + exception.Message, "Match Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonUnmatch_Click(object? sender, EventArgs e)
+        {
+            DialogResult answer = MessageBox.Show(
+                "Are you sure you want to unmatch with " + viewedName + "?",
+                "Confirm Unmatch",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                MutualMatchManager mutualMatchManager = new MutualMatchManager();
+                mutualMatchManager.Unmatch(currentProfileID, viewedProfileID);
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to unmatch: " + exception.Message, "Unmatch Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonSendMessage_Click(object? sender, EventArgs e)
+        {
+            using (MessagingForm messagingForm = new MessagingForm(currentUserID, viewedUserID, viewedName))
+            {
+                messagingForm.ShowDialog(this);
+            }
+        }
+
+        private void buttonGoBack_Click(object? sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void ViewProfileForm_Shown(object? sender, EventArgs e)
+        {
+            if (!profileFound)
+            {
+                Close();
+                return;
+            }
+
+            AutoScrollPosition = new Point(0, 0);
+        }
+
+        private void PanelIdentity_Resize(object? sender, EventArgs e)
+        {
+            LayoutIdentity();
+        }
+
+        private void PanelBanner_Resize(object? sender, EventArgs e)
+        {
+            panelBanner.Invalidate();
+        }
+
+        private void PanelBanner_Paint(object? sender, PaintEventArgs e)
+        {
+            if (panelBanner.Width <= 0 || panelBanner.Height <= 0)
+            {
+                return;
+            }
+
+            using (LinearGradientBrush bannerBrush = new LinearGradientBrush(panelBanner.ClientRectangle,
+                Color.FromArgb(96, 0, 24), Color.FromArgb(128, 0, 32), LinearGradientMode.Horizontal))
+            {
+                e.Graphics.FillRectangle(bannerBrush, panelBanner.ClientRectangle);
+            }
+        }
+
+        private void PictureBoxProfile_Paint(object? sender, PaintEventArgs e)
+        {
+            if (pictureBoxProfile.Image != null)
+            {
+                return;
+            }
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int size = pictureBoxProfile.Width;
+            Rectangle circle = new Rectangle(0, 0, size, size);
+
+            using (GraphicsPath circlePath = new GraphicsPath())
+            using (SolidBrush backBrush = new SolidBrush(Color.FromArgb(229, 231, 235)))
+            using (SolidBrush personBrush = new SolidBrush(Color.FromArgb(156, 163, 175)))
+            {
+                circlePath.AddEllipse(circle);
+                e.Graphics.FillPath(backBrush, circlePath);
+                e.Graphics.SetClip(circlePath);
+
+                int headSize = size * 34 / 100;
+                e.Graphics.FillEllipse(personBrush, (size - headSize) / 2, size * 20 / 100, headSize, headSize);
+
+                int bodyWidth = size * 64 / 100;
+                e.Graphics.FillEllipse(personBrush, (size - bodyWidth) / 2, size * 60 / 100, bodyWidth, size * 56 / 100);
+
+                e.Graphics.ResetClip();
+            }
+        }
+
+        private void ShowLocationIcon()
+        {
+            int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
+            int iconHeight = textHeight + 2;
+            int iconWidth = iconHeight * 78 / 96;
+
+            labelDisplayLocationIcon.AutoSize = false;
+            labelDisplayLocationIcon.Text = "";
+            labelDisplayLocationIcon.Size = new Size(iconWidth, iconHeight);
+            labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
+        }
+
+        private void LabelPhotosIcon_Paint(object? sender, PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int size = Math.Min(labelPhotosIcon.Width, labelPhotosIcon.Height);
+            float unit = size / 36f;
+            float left = (labelPhotosIcon.Width - size) / 2f + 9 * unit;
+            float top = (labelPhotosIcon.Height - size) / 2f + 10 * unit;
+            float width = 18 * unit;
+            float height = 15 * unit;
+
+            using (Pen iconPen = new Pen(Color.FromArgb(128, 0, 32), Math.Max(1.5f, 1.6f * unit)))
+            using (SolidBrush iconBrush = new SolidBrush(Color.FromArgb(128, 0, 32)))
+            {
+                iconPen.LineJoin = LineJoin.Round;
+
+                using (GraphicsPath framePath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle((int)left, (int)top, (int)width, (int)height), (int)Math.Max(2, 3 * unit)))
+                {
+                    e.Graphics.DrawPath(iconPen, framePath);
+                }
+
+                e.Graphics.FillEllipse(iconBrush, left + 11.5f * unit, top + 3 * unit, 3 * unit, 3 * unit);
+
+                PointF[] mountain =
+                {
+                    new PointF(left + 2 * unit, top + height - 2.5f * unit),
+                    new PointF(left + 7 * unit, top + 6.5f * unit),
+                    new PointF(left + 11 * unit, top + 10.5f * unit),
+                    new PointF(left + 13 * unit, top + 8.5f * unit),
+                    new PointF(left + width - 2 * unit, top + height - 2.5f * unit)
+                };
+
+                e.Graphics.DrawLines(iconPen, mountain);
+            }
+        }
+    }
+}
