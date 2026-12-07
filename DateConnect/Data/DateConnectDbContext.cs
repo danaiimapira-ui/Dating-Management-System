@@ -68,20 +68,19 @@ namespace DateConnect.Data
                 entity.Property(preference => preference.PreferenceID)
                     .ValueGeneratedOnAdd();
 
-                entity.Property(preference =>
-                    preference.PreferredGender)
-                    .HasMaxLength(30)
+                entity.Property(preference => preference.PreferredGender)
+                    .HasMaxLength(20)
                     .IsRequired();
 
                 entity.HasIndex(preference => new
                 {
-                    preference.ProfileID,
+                    preference.UserID,
                     preference.PreferredGender
                 }).IsUnique();
 
-                entity.HasOne<DatingProfile>()
+                entity.HasOne<UserAccount>()
                     .WithMany()
-                    .HasForeignKey(preference => preference.ProfileID)
+                    .HasForeignKey(preference => preference.UserID)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
