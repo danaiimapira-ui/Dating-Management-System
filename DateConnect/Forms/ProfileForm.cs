@@ -366,7 +366,6 @@ namespace DateConnect
                 toggleFavouriteMenuItem.Text = isFav ? " ★ Remove from favourites" : " ☆ Add to favourites";
             }
 
-            contextMenuStripPhoto.Show(menuButton, new Point(0, menuButton.Height));
             int menuWidth = (int)Math.Round(170 * DeviceDpi / 96f);
             contextMenuStripPhoto.MinimumSize = new Size(menuWidth, 0);
             contextMenuStripPhoto.Show(menuButton, new Point(menuButton.Width - menuWidth, menuButton.Height + 6));
@@ -1390,7 +1389,7 @@ namespace DateConnect
 
             Rectangle itemArea = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
             Color fillColour = e.Item.Selected ? Color.FromArgb(246, 210, 222) : Color.FromArgb(250, 228, 234);
-            string binIcon = "\uE74D";
+            string binIcon = e.Item.Text.Contains("Delete") ? "\uE74D" : "";
 
             using (SolidBrush fillBrush = new SolidBrush(fillColour))
             using (Font iconFont = new Font("Segoe MDL2 Assets", e.Item.Font.Size + 0.5f))
@@ -1402,9 +1401,9 @@ namespace DateConnect
 
                 tightFormat.LineAlignment = StringAlignment.Center;
 
-                SizeF iconSize = e.Graphics.MeasureString(binIcon, iconFont, PointF.Empty, tightFormat);
+                SizeF iconSize = binIcon == "" ? SizeF.Empty : e.Graphics.MeasureString(binIcon, iconFont, PointF.Empty, tightFormat);
                 SizeF textSize = e.Graphics.MeasureString(e.Item.Text, textFont, PointF.Empty, tightFormat);
-                float gap = textSize.Height * 0.4f;
+                float gap = binIcon == "" ? 0 : textSize.Height * 0.4f;
                 float left = (e.Item.Width - iconSize.Width - gap - textSize.Width) / 2f;
 
                 RectangleF iconArea = new RectangleF(left, 1, iconSize.Width + 2, e.Item.Height);
