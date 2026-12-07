@@ -27,6 +27,10 @@ namespace DateConnect.Controls
         private ClickOutsideFilter? clickFilter;
         private Form? hookedForm;
 
+        // Goes up with every lookup, key press and close. If it changed during
+        // an await, the suggestions are for old text, so they are ignored.
+        private int lookupNumber;
+
         // Enter or "See all results": the text that was typed
         public event EventHandler<string>? SearchSubmitted;
         public event EventHandler<DatingProfile>? ProfileChosen;
@@ -92,6 +96,7 @@ namespace DateConnect.Controls
             // user has stopped typing for 250 ms, so we don't query the
             // database after every single letter
             typingTimer.Stop();
+            lookupNumber++;   // suggestions still loading are for the old text
 
             if (string.IsNullOrWhiteSpace(txtSearch.Text))
             {
@@ -108,7 +113,7 @@ namespace DateConnect.Controls
             OpenDropdown();
         }
 
-        private void OpenDropdown()
+        private async void OpenDropdown()
         {
             string text = txtSearch.Text.Trim();
             Form? form = FindForm();
@@ -118,18 +123,25 @@ namespace DateConnect.Controls
                 return;
             }
 
+            int number = ++lookupNumber;
             List<DatingProfile> people = new List<DatingProfile>();
             List<SearchHistory> recents = new List<SearchHistory>();
 
             try
             {
-                people = searchInfo.SuggestProfiles(text, MaxPeople, UserID);
-                recents = historyInfo.GetMatchingSearches(UserID, text, MaxRecentSearches);
+                people = await searchInfo.SuggestProfilesAsync(text, MaxPeople, UserID);
+                recents = await historyInfo.GetMatchingSearchesAsync(UserID, text, MaxRecentSearches);
             }
             catch (Exception)
             {
                 // Suggestions are optional: if the database fails, still show
                 // "See all results" (the full search reports the error)
+            }
+
+            // Typed more, pressed Enter/Esc, clicked away or closed the window
+            if (number != lookupNumber || IsDisposed || form.IsDisposed)
+            {
+                return;
             }
 
             if (dropdown == null)
@@ -155,7 +167,7 @@ namespace DateConnect.Controls
 
             if (clickFilter == null)
             {
-                clickFilter = new ClickOutsideFilter(this);
+                clickFilter = new ClickOutsideFilter(CloseDropdown, () => new Control?[] { this, dropdown });
                 Application.AddMessageFilter(clickFilter);
             }
         }
@@ -189,7 +201,7 @@ namespace DateConnect.Controls
             Point below = form.PointToClient(PointToScreen(new Point(0, Height + 4)));
 
             int maxWidth = form.ClientSize.Width - 2 * WindowMargin;
-            int width = Math.Min(Math.Max(Width, MinDropdownWidth), maxWidth);
+            int width = Math.Min(Math.Max(Width, SearchTheme.Scale(MinDropdownWidth)), maxWidth);
 
             int left = below.X;
             left = Math.Min(left, form.ClientSize.Width - WindowMargin - width);
@@ -204,6 +216,7 @@ namespace DateConnect.Controls
         public void CloseDropdown()
         {
             typingTimer.Stop();
+            lookupNumber++;   // don't reopen when a lookup finishes
 
             if (dropdown != null)
             {
@@ -300,48 +313,6 @@ namespace DateConnect.Controls
             CloseDropdown();
             UnhookForm();
             dropdown?.Dispose();   // it lives in the form, so remove it too
-        }
-
-        // An IMessageFilter sees every mouse and keyboard message in the app
-        // before any control does. This one only watches for mouse clicks and
-        // closes the dropdown when the click is outside the box and the dropdown.
-        // It never "eats" the click (PreFilterMessage returns false), so the
-        // clicked control still gets it as normal.
-        private class ClickOutsideFilter : IMessageFilter
-        {
-            private const int WM_LBUTTONDOWN = 0x0201;
-            private const int WM_RBUTTONDOWN = 0x0204;
-            private const int WM_MBUTTONDOWN = 0x0207;
-            private const int WM_NCLBUTTONDOWN = 0x00A1;   // title bar / window border
-            private const int WM_NCRBUTTONDOWN = 0x00A4;
-
-            private readonly NavSearchBar owner;
-
-            public ClickOutsideFilter(NavSearchBar owner)
-            {
-                this.owner = owner;
-            }
-
-            // System.Windows.Forms.Message in full: the app also has a Models.Message class
-            public bool PreFilterMessage(ref System.Windows.Forms.Message m)
-            {
-                if (m.Msg == WM_LBUTTONDOWN || m.Msg == WM_RBUTTONDOWN || m.Msg == WM_MBUTTONDOWN ||
-                    m.Msg == WM_NCLBUTTONDOWN || m.Msg == WM_NCRBUTTONDOWN)
-                {
-                    Point click = Cursor.Position;   // screen coordinates
-
-                    bool inBox = owner.RectangleToScreen(owner.ClientRectangle).Contains(click);
-                    bool inDropdown = owner.dropdown != null &&
-                        owner.dropdown.RectangleToScreen(owner.dropdown.ClientRectangle).Contains(click);
-
-                    if (!inBox && !inDropdown)
-                    {
-                        owner.CloseDropdown();
-                    }
-                }
-
-                return false;
-            }
         }
     }
 }

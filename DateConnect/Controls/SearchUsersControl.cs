@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -14,11 +16,28 @@ namespace DateConnect.Controls
     {
         private readonly int userID;
         private bool showSearchBar = true;
-        private const int CardsPerPage = 24;
-        private List<DatingProfile> currentResults = new List<DatingProfile>();
-        private int shownCount = 0;
 
         public event EventHandler? BackClicked;
+
+        // Results are shown in batches: fewer cards on screen = smooth scrolling
+        private const int BatchSize = 20;
+
+        private readonly UserSearchInfo searchInfo = new UserSearchInfo();
+        private readonly MatchStateInfo matchInfo = new MatchStateInfo();
+        private readonly RoundedButton buttonShowMore = new RoundedButton();
+
+        // Every search gets the next number. After an await, a different number
+        // means a newer search has started, so the old results are ignored.
+        private int searchNumber;
+
+        private SearchCriteria? shownCriteria;   // the search "Show more" continues
+        private int shownCount;
+        private bool loadingMore;
+        private bool openingMessages;
+
+        private const string AnyGender = "Any";
+        private string selectedGender = AnyGender;
+        private ClickOutsideFilter? clickFilter;   // while the filter card is open
 
         public SearchUsersControl(int userID)
         {
@@ -30,11 +49,27 @@ namespace DateConnect.Controls
             roundedPanelSearchBox.Click += (sender, e) => txtSearch.Focus();
             labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
 
-            cmbGender.SelectedIndex = 0; // "Any"
+            foreach (string gender in new[] { AnyGender, "Male", "Female", "Other", "Prefer not to say" })
+            {
+                AddGenderChip(gender);
+            }
 
-            CreateFilterBoxes();
-            flpSearchResults.Click += (sender, e) => CloseFilters();
-            panelTop.Click += (sender, e) => CloseFilters();
+            SelectGender(AnyGender);
+
+            // Clicking anywhere in a rounded filter box puts the cursor in it
+            boxAge.Click += (sender, e) => txtAge.Focus();
+            boxLocation.Click += (sender, e) => txtLocation.Focus();
+            boxInterest.Click += (sender, e) => txtInterest.Focus();
+
+            buttonShowMore.Font = SearchTheme.ButtonFont;
+            buttonShowMore.Size = new Size(SearchTheme.Scale(220), SearchTheme.Scale(42));
+            buttonShowMore.Margin = new Padding(SearchTheme.Scale(8), SearchTheme.Scale(12), 0, SearchTheme.Scale(12));
+            buttonShowMore.Click += buttonShowMore_Click;
+            SearchTheme.StyleSecondaryButton(buttonShowMore);
+
+            // It isn't always in the list, so it must be freed separately
+            Disposed += (sender, e) => buttonShowMore.Dispose();
+            Disposed += (sender, e) => RemoveClickFilter();
 
             // Pressing Enter in any box runs the search
             foreach (TextBox box in new[] { txtSearch, txtAge, txtLocation, txtInterest })
@@ -44,8 +79,8 @@ namespace DateConnect.Controls
         }
 
         // false when the main page's top-bar search box (NavSearchBar) is used
-        // instead: the page's own name box is hidden, and Search and Filters
-        // move left into its place. Search stays, to re-run after changing filters.
+        // instead: the page's own name box and Search button are hidden (Apply
+        // in the filter card searches), and Filters moves left into their place.
         // [DefaultValue(true)] tells the designer what "not changed" means.
         [Category("Behavior")]
         [Description("Show the page's own name search box.")]
@@ -58,10 +93,11 @@ namespace DateConnect.Controls
                 showSearchBar = value;
                 roundedPanelSearchBox.Visible = value;
 
-                buttonSearch.Left = value
-                    ? roundedPanelSearchBox.Right + 12
+                buttonSearch.Visible = value;
+
+                buttonFilters.Left = value
+                    ? buttonSearch.Right + 10
                     : roundedPanelSearchBox.Left;
-                buttonFilters.Left = buttonSearch.Right + 10;
             }
         }
 
@@ -70,7 +106,6 @@ namespace DateConnect.Controls
         {
             BackColor = SearchTheme.PageBackground;
             panelTop.BackColor = SearchTheme.PageBackground;
-            panelFilters.BackColor = SearchTheme.PageBackground;
             flpSearchResults.BackColor = SearchTheme.PageBackground;
 
             labelTitle.ForeColor = SearchTheme.Burgundy;
@@ -89,11 +124,6 @@ namespace DateConnect.Controls
             SearchTheme.StylePrimaryButton(buttonSearch);
             SearchTheme.StyleSecondaryButton(buttonFilters);
 
-            foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
-            {
-                label.ForeColor = SearchTheme.Text;
-            }
-
             StyleFilterPanel();
         }
 
@@ -102,50 +132,80 @@ namespace DateConnect.Controls
             panelFilters.BackColor = SearchTheme.CardBackground;
             panelFilters.BorderColor = SearchTheme.CardBorder;
 
+            // RoundedButtons paint their corners in their parent's colour, so
+            // the panels inside the card need the card's colour too
+            foreach (Panel panel in new Panel[] { tableFilters, flpGender, flpFilterButtons })
+            {
+                panel.BackColor = SearchTheme.CardBackground;
+            }
+
             foreach (Label label in new[] { labelAge, labelGender, labelLocation, labelInterest })
             {
                 label.ForeColor = SearchTheme.MutedText;
                 label.BackColor = SearchTheme.CardBackground;
-                label.Font = new Font("Segoe UI", 9F);
+                label.Font = SearchTheme.CardTextFont;
+            }
+
+            foreach (RoundedPanel box in new[] { boxAge, boxLocation, boxInterest })
+            {
+                box.BackColor = SearchTheme.CardBackground;
+                box.BorderColor = SearchTheme.InputBorder;
             }
 
             foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
             {
                 box.BackColor = SearchTheme.CardBackground;
                 box.ForeColor = SearchTheme.Text;
-                box.Font = new Font("Segoe UI", 10.2F);
             }
 
-            cmbGender.BackColor = SearchTheme.CardBackground;
-            cmbGender.ForeColor = SearchTheme.Text;
-            cmbGender.Font = new Font("Segoe UI", 10.2F);
-
-            txtLocation.PlaceholderText = "Port Louis";
-            txtInterest.PlaceholderText = "Music";
-
+            buttonClearFilters.Font = SearchTheme.CardButtonFont;
+            buttonApplyFilters.Font = SearchTheme.CardButtonFont;
             SearchTheme.StyleSecondaryButton(buttonClearFilters);
             SearchTheme.StylePrimaryButton(buttonApplyFilters);
-            buttonClearFilters.CornerRadius = 8;
-            buttonApplyFilters.CornerRadius = 8;
 
             buttonFilters.IconText = "\uE71C";
             UpdateFiltersButton();
         }
 
-        private void CreateFilterBoxes()
+        // ---- Gender chips: like radio buttons, exactly one is selected ----
+
+        private void AddGenderChip(string gender)
         {
-            foreach (TextBox box in new[] { txtAge, txtLocation, txtInterest })
+            RoundedButton chip = new RoundedButton
             {
-                RoundedPanel fieldBox = new RoundedPanel();
-                fieldBox.CornerRadius = 8;
-                fieldBox.BackColor = SearchTheme.CardBackground;
-                fieldBox.BorderColor = SearchTheme.InputBorder;
-                fieldBox.Bounds = new Rectangle(box.Left - 10, box.Top - 7, box.Width + 20, box.Height + 14);
-                fieldBox.Cursor = Cursors.IBeam;
-                fieldBox.Click += (sender, e) => box.Focus();
-                panelFilters.Controls.Add(fieldBox);
-                fieldBox.SendToBack();
+                Text = gender,
+                Font = SearchTheme.CardButtonFont,
+                Margin = new Padding(0, 0, SearchTheme.Scale(6), SearchTheme.Scale(6))
+            };
+
+            // As wide as its text, with round ends
+            chip.Size = new Size(
+                TextRenderer.MeasureText(gender, chip.Font).Width + SearchTheme.Scale(20),
+                SearchTheme.Scale(34));
+
+            chip.Click += (sender, e) => SelectGender(gender);
+            flpGender.Controls.Add(chip);
+        }
+
+        private void SelectGender(string gender)
+        {
+            selectedGender = gender;
+
+            foreach (RoundedButton chip in flpGender.Controls.OfType<RoundedButton>())
+            {
+                if (chip.Text == gender)
+                {
+                    SearchTheme.StylePrimaryButton(chip);
+                }
+                else
+                {
+                    SearchTheme.StyleSecondaryButton(chip);
+                }
+
+                chip.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
             }
+
+            Filter_Changed(this, EventArgs.Empty);
         }
 
         private void UpdateFiltersButton()
@@ -165,15 +225,31 @@ namespace DateConnect.Controls
 
         private void OpenFilters()
         {
-            int left = Math.Max(12, buttonFilters.Right - panelFilters.Width);
-            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + 6);
+            // As high as its contents (the chips may need two lines)
+            panelFilters.Height = tableFilters.PreferredSize.Height + panelFilters.Padding.Vertical;
+
+            // Its right edge lines up with the button's, but it stays on the page
+            int left = Math.Max(roundedPanelSearchBox.Left, buttonFilters.Right - panelFilters.Width);
+            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + SearchTheme.Scale(6));
             panelFilters.Visible = true;
             panelFilters.BringToFront();
             UpdateFiltersButton();
+            txtAge.Focus();
+
+            if (clickFilter == null)
+            {
+                // A click on the Filters button itself isn't "outside": its own
+                // Click handler closes the card
+                clickFilter = new ClickOutsideFilter(CloseFilters,
+                    () => new Control?[] { panelFilters, buttonFilters });
+                Application.AddMessageFilter(clickFilter);
+            }
         }
 
         private void CloseFilters()
         {
+            RemoveClickFilter();
+
             if (!panelFilters.Visible)
             {
                 return;
@@ -183,22 +259,62 @@ namespace DateConnect.Controls
             UpdateFiltersButton();
         }
 
+        private void RemoveClickFilter()
+        {
+            if (clickFilter != null)
+            {
+                Application.RemoveMessageFilter(clickFilter);
+                clickFilter = null;
+            }
+        }
+
+        // Called for every key pressed on this page, whichever control has the
+        // focus. Returning true means "handled".
+        protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && panelFilters.Visible)
+            {
+                CloseFilters();
+                buttonFilters.Focus();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void buttonBack_Click(object? sender, EventArgs e)
         {
             BackClicked?.Invoke(this, EventArgs.Empty);
         }
 
-        private void buttonClearFilters_Click(object? sender, EventArgs e)
+        // With a name: search again without filters. Without one there is nothing
+        // left to search for, so the results are emptied too.
+        private async void buttonClearFilters_Click(object? sender, EventArgs e)
         {
             txtAge.Text = "";
             txtLocation.Text = "";
             txtInterest.Text = "";
-            cmbGender.SelectedItem = "Any";
+            SelectGender(AnyGender);
+
+            if (!string.IsNullOrWhiteSpace(txtSearch.Text))
+            {
+                await SearchUsersAsync();
+                return;
+            }
+
+            searchNumber++;   // ignore a search that is still loading
+            shownCriteria = null;
+            labelResultsTitle.Text = "";
+            labelResultCount.Text = "";
+
+            flpSearchResults.SuspendLayout();
+            RemoveCards();
+            flpSearchResults.ResumeLayout();
         }
 
-        private void buttonApplyFilters_Click(object? sender, EventArgs e)
+        private async void buttonApplyFilters_Click(object? sender, EventArgs e)
         {
-            SearchUsers();
+            await SearchUsersAsync();
         }
 
         // Temporary way to open the page until MainForm has a content area.
@@ -213,7 +329,8 @@ namespace DateConnect.Controls
                 SearchUsersControl page = new SearchUsersControl(userID) { Dock = DockStyle.Fill };
 
                 window.Text = "Search Users";
-                window.Size = new Size(950, 650);
+                window.Size = SearchTheme.ScaleWindow(950, 650);
+                window.MinimumSize = SearchTheme.ScaleWindow(750, 450);   // can't be squeezed until text overlaps
                 window.StartPosition = FormStartPosition.CenterParent;
                 window.Controls.Add(page);
                 page.BackClicked += (sender, e) => window.Close();
@@ -221,7 +338,7 @@ namespace DateConnect.Controls
                 if (savedSearch != null)
                 {
                     // Run it once the window is on screen
-                    window.Shown += (sender, e) => page.RunSearch(
+                    window.Shown += async (sender, e) => await page.RunSearchAsync(
                         savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
                         savedSearch.Location, savedSearch.Interests);
                 }
@@ -233,7 +350,7 @@ namespace DateConnect.Controls
         // Re-runs a saved search (used by Search History).
         // Fills the boxes so the user can see the criteria, then searches as if
         // they clicked Search - so the re-run is saved to history again.
-        public void RunSearch(string? searchText, int? age, string? gender,
+        public async Task RunSearchAsync(string? searchText, int? age, string? gender,
                               string? location, string? interests)
         {
             txtSearch.Text = searchText ?? "";
@@ -242,18 +359,18 @@ namespace DateConnect.Controls
             txtInterest.Text = interests ?? "";
 
             // History stores "no gender filter" as null
-            string genderToSelect = string.IsNullOrWhiteSpace(gender) ? "Any" : gender;
+            string genderToSelect = string.IsNullOrWhiteSpace(gender) ? AnyGender : gender;
 
-            // A DropDownList can only show items in its list, so add an
-            // unexpected saved value instead of silently dropping the filter
-            if (!cmbGender.Items.Contains(genderToSelect))
+            // Add a chip for an unexpected saved value, instead of silently
+            // dropping the filter
+            if (!flpGender.Controls.OfType<RoundedButton>().Any(chip => chip.Text == genderToSelect))
             {
-                cmbGender.Items.Add(genderToSelect);
+                AddGenderChip(genderToSelect);
             }
 
-            cmbGender.SelectedItem = genderToSelect;
+            SelectGender(genderToSelect);
 
-            SearchUsers();
+            await SearchUsersAsync();
         }
 
         // Shows or hides the age / gender / location / interest boxes
@@ -282,36 +399,37 @@ namespace DateConnect.Controls
             int count = 0;
 
             if (!string.IsNullOrWhiteSpace(txtAge.Text)) count++;
-            if (cmbGender.Text != "Any" && !string.IsNullOrWhiteSpace(cmbGender.Text)) count++;
+            if (selectedGender != AnyGender) count++;
             if (!string.IsNullOrWhiteSpace(txtLocation.Text)) count++;
             if (!string.IsNullOrWhiteSpace(txtInterest.Text)) count++;
 
             return count;
         }
 
-        private void buttonSearch_Click(object? sender, EventArgs e)
+        // "async void" is only for event handlers: nothing waits for them
+        private async void buttonSearch_Click(object? sender, EventArgs e)
         {
-            SearchUsers();
+            await SearchUsersAsync();
         }
 
-        private void SearchBox_KeyDown(object? sender, KeyEventArgs e)
+        private async void SearchBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true; // stop the "ding" sound
-                SearchUsers();
+                await SearchUsersAsync();
             }
         }
 
         // Moved here from MainForm.SearchUsers()
-        private void SearchUsers()
+        private async Task SearchUsersAsync()
         {
             // Get search criteria
             string searchText = txtSearch.Text.Trim();
             string ageText = txtAge.Text.Trim();
             string location = txtLocation.Text.Trim();
             string interest = txtInterest.Text.Trim();
-            string gender = cmbGender.Text;
+            string gender = selectedGender;
 
             // Validate age
             int? age = null;
@@ -331,7 +449,7 @@ namespace DateConnect.Controls
             bool hasSearchCriteria =
                 !string.IsNullOrWhiteSpace(searchText) ||
                 age.HasValue ||
-                (gender != "Any" && !string.IsNullOrWhiteSpace(gender)) ||
+                gender != AnyGender ||
                 !string.IsNullOrWhiteSpace(location) ||
                 !string.IsNullOrWhiteSpace(interest);
 
@@ -343,134 +461,221 @@ namespace DateConnect.Controls
 
             CloseFilters();
 
+            SearchCriteria criteria = new SearchCriteria(searchText, age, gender, location, interest);
+            int number = ++searchNumber;
+
+            labelResultsTitle.Text = "Searching...";
+            labelResultCount.Text = "";
+
             try
             {
                 // Save search history (every search, even with zero results)
                 SearchHistoryInfo historyInfo = new SearchHistoryInfo();
-                historyInfo.SaveSearchHistory(userID, searchText, age, gender, location, interest);
+                await historyInfo.SaveSearchHistoryAsync(userID, searchText, age, gender, location, interest);
 
-                // Retrieve matching profiles (filtered in SQL)
-                UserSearchInfo searchInfo = new UserSearchInfo();
-                List<DatingProfile> profiles =
-                    searchInfo.SearchProfiles(searchText, age, gender, location, interest);
+                // Retrieve the first matching profiles (filtered in SQL)
+                SearchResults results = await searchInfo.SearchProfilesAsync(criteria, 0, BatchSize);
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
 
-                ShowResults(searchText, profiles);
+                // While we waited, a newer search may have started or the page closed
+                if (IsOutdated(number))
+                {
+                    return;
+                }
+
+                ShowResults(criteria, results, states);
             }
             catch (Exception ex)
             {
+                if (IsOutdated(number))
+                {
+                    return;
+                }
+
+                labelResultsTitle.Text = "";
                 MessageBox.Show("Search failed: " + ex.Message);
             }
         }
 
-        private void ShowResults(string searchText, List<DatingProfile> profiles)
+        private bool IsOutdated(int number)
         {
+            return number != searchNumber || IsDisposed;
+        }
+
+        private void ShowResults(SearchCriteria criteria, SearchResults results, MatchStates states)
+        {
+            shownCriteria = criteria;
+            shownCount = 0;
+
             // Header: Results for "anna"  ·  7 profiles
-            labelResultsTitle.Text = string.IsNullOrWhiteSpace(searchText)
+            labelResultsTitle.Text = string.IsNullOrWhiteSpace(criteria.SearchText)
                 ? "Results for your filters"
-                : "Results for \"" + searchText + "\"";
-
-            labelResultCount.Text = profiles.Count == 1
-                ? "1 profile"
-                : profiles.Count + " profiles";
-
-            // Place the count just after the title, whatever the title's width
-            labelResultCount.Left = labelResultsTitle.Right + 8;
+                : "Results for \"" + criteria.SearchText + "\"";
 
             // SuspendLayout stops the panel re-arranging after every card
             flpSearchResults.SuspendLayout();
 
-            // Dispose old cards so their window handles and photos are freed
-            while (flpSearchResults.Controls.Count > 0)
-            {
-                flpSearchResults.Controls[0].Dispose();
-            }
+            RemoveCards();
 
-            if (profiles.Count == 0)
+            if (results.Profiles.Count == 0)
             {
                 flpSearchResults.Controls.Add(new Label
                 {
                     Text = "No profiles match your search. Try fewer filters.",
                     AutoSize = true,
-                    Font = new Font("Segoe UI", 10.2F, FontStyle.Regular),
+                    Font = SearchTheme.BodyFont,
                     ForeColor = SearchTheme.MutedText,
                     Margin = new Padding(10)
                 });
             }
 
-            currentResults = profiles;
-            shownCount = 0;
-            AddNextCards();
-
+            AddCards(results, states);
             flpSearchResults.ResumeLayout();
+            UpdateScrollRange();
+
+            flpSearchResults.AutoScrollPosition = Point.Empty;   // a new search starts at the top
         }
 
-        private void AddNextCards()
+        // Keeps the Show more button for later; disposes the cards so their
+        // window handles are freed
+        private void RemoveCards()
         {
-            int end = Math.Min(shownCount + CardsPerPage, currentResults.Count);
+            flpSearchResults.Controls.Remove(buttonShowMore);
 
-            for (int index = shownCount; index < end; index++)
+            while (flpSearchResults.Controls.Count > 0)
             {
-                // 1. create a card, 2. give it the profile, 3. listen to its buttons,
-                // 4. add it - the FlowLayoutPanel positions it automatically
+                flpSearchResults.Controls[0].Dispose();
+            }
+        }
+
+        // Adds one batch of cards, then "Show more" if there are any left
+        private void AddCards(SearchResults results, MatchStates states)
+        {
+            List<Control> cards = new List<Control>();
+
+            foreach (DatingProfile profile in results.Profiles)
+            {
+                // 1. create a card, 2. give it the profile, 3. listen to its buttons
                 ProfileCardControl card = new ProfileCardControl();
-                card.SetProfile(currentResults[index]);
+                card.SetProfile(profile);
+                card.SetMatchState(states.GetState(profile));
 
                 card.ViewClicked += Card_ViewClicked;
                 card.LikeClicked += Card_LikeClicked;
                 card.MessageClicked += Card_MessageClicked;
 
-                flpSearchResults.Controls.Add(card);
+                cards.Add(card);
             }
 
-            shownCount = end;
+            // Adding them together is faster than one by one
+            flpSearchResults.Controls.AddRange(cards.ToArray());
+            shownCount += cards.Count;
 
-            if (shownCount < currentResults.Count)
+            int left = cards.Count == 0 ? 0 : results.TotalCount - shownCount;
+
+            // A "flow break" makes the next control start on a new line. Only
+            // the last card needs one, so Show more gets its own line.
+            foreach (Control control in flpSearchResults.Controls)
             {
-                RoundedButton showMoreButton = new RoundedButton();
-                showMoreButton.Text = "Show more (" + (currentResults.Count - shownCount) + " left)";
-                showMoreButton.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
-                showMoreButton.Size = new Size(280, 42);
-                showMoreButton.Margin = new Padding(8, 8, 8, 16);
-                SearchTheme.StyleSecondaryButton(showMoreButton);
-                showMoreButton.Click += ShowMoreButton_Click;
-                flpSearchResults.Controls.Add(showMoreButton);
-                flpSearchResults.SetFlowBreak(showMoreButton, true);
+                flpSearchResults.SetFlowBreak(control, left > 0 && cards.Count > 0 && control == cards[^1]);
             }
+
+            if (left > 0)
+            {
+                buttonShowMore.Text = "Show more (" + left + " left)";
+
+                if (buttonShowMore.Parent != flpSearchResults)
+                {
+                    flpSearchResults.Controls.Add(buttonShowMore);
+                }
+
+                flpSearchResults.Controls.SetChildIndex(buttonShowMore, flpSearchResults.Controls.Count - 1);
+            }
+            else
+            {
+                flpSearchResults.Controls.Remove(buttonShowMore);
+            }
+
+            string total = results.TotalCount == 1 ? "1 profile" : results.TotalCount + " profiles";
+            labelResultCount.Text = left > 0 ? "Showing " + shownCount + " of " + total : total;
+
+            // Place the count just after the title, whatever the title's width
+            labelResultCount.Left = labelResultsTitle.Right + 8;
         }
 
-        private void ShowMoreButton_Click(object? sender, EventArgs e)
+        // When the scrollbar appears it narrows the list, so fewer cards may fit
+        // on a line and the list gets longer. Laying it out once more makes the
+        // scrollbar reach the new bottom (and the Show more button).
+        private void UpdateScrollRange()
         {
-            if (sender is not Control showMoreButton)
+            flpSearchResults.PerformLayout();
+        }
+
+        private async void buttonShowMore_Click(object? sender, EventArgs e)
+        {
+            SearchCriteria? criteria = shownCriteria;
+
+            // A double click must not load twice. (A flag, not Enabled = false:
+            // disabling the clicked button moves the focus, and the list jumps.)
+            if (criteria == null || loadingMore)
             {
                 return;
             }
 
-            BeginInvoke(new Action(() =>
+            loadingMore = true;
+
+            try
             {
+                SearchResults results =
+                    await searchInfo.SearchProfilesAsync(criteria, shownCount, BatchSize);
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                // Another search's results are showing now: don't mix them
+                if (!ReferenceEquals(criteria, shownCriteria) || IsDisposed)
+                {
+                    return;
+                }
+
+                // Stay where the user was. (AutoScrollPosition is read as a
+                // negative number but has to be set as a positive one.)
+                Point scroll = flpSearchResults.AutoScrollPosition;
+
                 flpSearchResults.SuspendLayout();
-                flpSearchResults.Controls.Remove(showMoreButton);
-                showMoreButton.Dispose();
-                AddNextCards();
+                AddCards(results, states);
                 flpSearchResults.ResumeLayout();
-            }));
+                UpdateScrollRange();
+
+                flpSearchResults.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
+            }
+            catch (Exception ex)
+            {
+                if (ReferenceEquals(criteria, shownCriteria) && !IsDisposed)
+                {
+                    MessageBox.Show("Could not load more profiles: " + ex.Message);
+                }
+            }
+            finally
+            {
+                loadingMore = false;
+            }
         }
 
-        // Placeholders: viewing, liking and messaging belong to teammates.
-        // When their features are ready, only ViewProfile and the two Card_
-        // methods below change.
-        private void Card_ViewClicked(object? sender, DatingProfile profile)
+        // ---- View, Like and Message: these use my teammates' features ----
+
+        private async void Card_ViewClicked(object? sender, DatingProfile profile)
         {
-            ViewProfile(this, userID, profile);
+            await ViewProfileAsync(this, userID, profile);
+            await RefreshMatchStatesAsync();   // the profile page can like or unmatch too
         }
 
         // The ONE place a profile is "viewed", used by the result cards and by
         // Recently viewed on the history page. It saves the view (unless it's
         // the user's own profile or saving is off), then opens the profile.
-        public static void ViewProfile(IWin32Window owner, int userID, DatingProfile profile)
+        public static async Task ViewProfileAsync(IWin32Window owner, int userID, DatingProfile profile)
         {
             try
             {
-                new ProfileViewInfo().RecordView(userID, profile);
+                await new ProfileViewInfo().RecordViewAsync(userID, profile);
             }
             catch (Exception ex)
             {
@@ -478,17 +683,160 @@ namespace DateConnect.Controls
                 MessageBox.Show(owner, "Could not save this view: " + ex.Message);
             }
 
+            // The page may have been closed while the view was being saved
+            if (owner is Control control && control.IsDisposed)
+            {
+                return;
+            }
+
             ViewProfileForm.ShowForUser(owner, userID, profile.ProfileID);
         }
 
-        private void Card_LikeClicked(object? sender, DatingProfile profile)
+        // People whose like is being saved now, so a double click can't like twice
+        private readonly HashSet<int> likesInProgress = new HashSet<int>();
+
+        private async void Card_LikeClicked(object? sender, DatingProfile profile)
         {
-            MessageBox.Show("You liked " + profile.Name + " - coming soon.", "Like");
+            // Add returns false if it was already in the set
+            if (!likesInProgress.Add(profile.UserID))
+            {
+                return;
+            }
+
+            try
+            {
+                (bool sent, string message) = await matchInfo.LikeAsync(userID, profile.UserID);
+
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                ShowMatchStates(states);
+
+                // A normal like needs no message: the button now says "Liked"
+                if (!sent || states.GetState(profile) == CardMatchState.Matched)
+                {
+                    MessageBox.Show(this, message, "Like", MessageBoxButtons.OK,
+                        sent ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, "Could not save your like: " + ex.Message);
+
+                    // The like itself may have been saved before the error
+                    await RefreshMatchStatesAsync();
+                }
+            }
+            finally
+            {
+                likesInProgress.Remove(profile.UserID);
+            }
         }
 
-        private void Card_MessageClicked(object? sender, DatingProfile profile)
+        // Only matches can message. MessagingForm doesn't check this itself, so
+        // it's checked here, with fresh data: they may have unmatched meanwhile.
+        private async void Card_MessageClicked(object? sender, DatingProfile profile)
         {
-            MessageBox.Show("Message " + profile.Name + " - coming soon.", "Message");
+            if (openingMessages)
+            {
+                return;   // a double click must not open two windows
+            }
+
+            openingMessages = true;
+
+            try
+            {
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                ShowMatchStates(states);
+
+                switch (states.GetState(profile))
+                {
+                    case CardMatchState.Matched:
+                        using (MessagingForm messagingForm = new MessagingForm(userID, profile.UserID, profile.Name))
+                        {
+                            messagingForm.ShowDialog(this);
+                        }
+
+                        await RefreshMatchStatesAsync();   // they can be unmatched from there
+                        break;
+
+                    case CardMatchState.Liked:
+                        ShowMatchFirst("You can message " + profile.Name + " once they like you back.");
+                        break;
+
+                    case CardMatchState.LikedYou:
+                        ShowMatchFirst(profile.Name + " likes you! Like them back to start messaging.");
+                        break;
+
+                    default:
+                        ShowMatchFirst("Like " + profile.Name + ", and you can message once they like you back.");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, "Could not open the conversation: " + ex.Message);
+                }
+            }
+            finally
+            {
+                openingMessages = false;
+            }
+        }
+
+        private void ShowMatchFirst(string explanation)
+        {
+            MessageBox.Show(this, explanation, "Match first to message",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        // Updates the buttons of every card on the page
+        private void ShowMatchStates(MatchStates states)
+        {
+            foreach (ProfileCardControl card in flpSearchResults.Controls.OfType<ProfileCardControl>())
+            {
+                if (card.Profile != null)
+                {
+                    card.SetMatchState(states.GetState(card.Profile));
+                }
+            }
+        }
+
+        private async Task RefreshMatchStatesAsync()
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            try
+            {
+                MatchStates states = await matchInfo.GetStatesAsync(userID);
+
+                if (!IsDisposed)
+                {
+                    ShowMatchStates(states);
+                }
+            }
+            catch (Exception)
+            {
+                // The buttons just stay as they were. Like and Message check
+                // the database again anyway.
+            }
         }
     }
 }
