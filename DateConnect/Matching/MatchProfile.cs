@@ -14,6 +14,9 @@ namespace DateConnect.Matching
         public int UserId { get; set; }
         public string Name { get; set; } = "";
         public int Age { get; set; }
+        public string Gender { get; set; } = "";
+        public DynamicArray<string> PreferredGenders { get; set; }
+            = new DynamicArray<string>();
         public int MinAgePref { get; set; }
         public int MaxAgePref { get; set; }
         public DateTime LastActive { get; set; }

@@ -8,5 +8,6 @@ namespace DateConnect.Models
         public byte[] Photo { get; set; } = Array.Empty<byte>();
         public DateTime UploadedAt { get; set; }
         public int UserID { get; set; }
+        public bool IsFavourite { get; set; }
     }
 }
