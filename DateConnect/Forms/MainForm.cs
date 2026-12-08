@@ -215,15 +215,26 @@ namespace DateConnect
             labelUnreadMessages.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             labelUnreadMessages.TextAlign = ContentAlignment.MiddleCenter;
             labelUnreadMessages.UseCompatibleTextRendering = true;
-
-            using GraphicsPath path = new GraphicsPath();
-
-            path.AddEllipse(0, 0,
-                labelUnreadMessages.Width,
-                labelUnreadMessages.Height);
-
-            labelUnreadMessages.Region = new Region(path);
+            labelUnreadMessages.Paint -= LabelUnreadMessages_Paint;
+            labelUnreadMessages.Paint += LabelUnreadMessages_Paint;
             labelUnreadMessages.BringToFront();
+        }
+
+        private void LabelUnreadMessages_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.Clear(labelUnreadMessages.Parent?.BackColor ?? BackColor);
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (SolidBrush circleBrush = new SolidBrush(labelUnreadMessages.BackColor))
+            {
+                graphics.FillEllipse(circleBrush, 0, 0, labelUnreadMessages.Width - 1, labelUnreadMessages.Height - 1);
+            }
+
+            TextRenderer.DrawText(graphics, labelUnreadMessages.Text, labelUnreadMessages.Font,
+                labelUnreadMessages.ClientRectangle, labelUnreadMessages.ForeColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 
         // Retrieves the total number of unread messages
@@ -259,10 +270,18 @@ namespace DateConnect
                 using (DateConnectDbContext context =
                     new DateConnectDbContext())
                 {
-                    int unreadCount = context.Notifications.Count(
+                    int unreadNotifications = context.Notifications.Count(
                         notification =>
                             notification.UserID == userID &&
-                            !notification.IsRead);
+                                !notification.IsRead);
+
+                    int unreadMessageSenders = context.Messages
+                        .Where(message => message.ReceiverID == userID && !message.IsRead)
+                        .Select(message => message.SenderID)
+                        .Distinct()
+                        .Count();
+
+                    int unreadCount = unreadNotifications + unreadMessageSenders;
 
                     if (unreadCount > 0)
                     {

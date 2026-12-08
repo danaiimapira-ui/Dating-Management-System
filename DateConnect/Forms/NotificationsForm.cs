@@ -46,6 +46,9 @@ namespace DateConnect.Forms
             InitializeComponent();
             this.userID = userID;
 
+            panelHeader.Resize += (sender, e) => PlaceBell();
+            PlaceBell();
+
             UpdateTabStyles();
 
             notificationTimer = new System.Windows.Forms.Timer();
@@ -73,6 +76,17 @@ namespace DateConnect.Forms
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
+        }
+
+        private void PlaceBell()
+        {
+            int gap = 4;
+            int titleWidth = TextRenderer.MeasureText(labelHeaderTitle.Text, labelHeaderTitle.Font).Width;
+            int groupWidth = labelBell.Width + gap + titleWidth;
+
+            labelHeaderTitle.Padding = new Padding(labelBell.Width + gap, 0, 0, 0);
+            labelBell.Location = new Point((panelHeader.Width - groupWidth) / 2,
+                (panelHeader.Height - labelBell.Height) / 2);
         }
 
         private void buttonTab_Click(object? sender, EventArgs e)
@@ -584,6 +598,11 @@ namespace DateConnect.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        private void labelBell_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

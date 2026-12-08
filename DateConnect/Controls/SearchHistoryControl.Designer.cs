@@ -94,13 +94,14 @@ namespace DateConnect.Controls
             // buttonBack
             //
             buttonBack.CornerRadius = 10;
-            buttonBack.Font = new Font("Segoe MDL2 Assets", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonBack.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBack.IconText = "\uE72B";
             buttonBack.Name = "buttonBack";
-            buttonBack.Size = new Size(42, 42);
+            buttonBack.Size = new Size(124, 42);
             buttonBack.TabIndex = 0;
-            buttonBack.Text = "";
+            buttonBack.Text = "Go back";
             buttonBack.Click += buttonBack_Click;
-            buttonBack.Margin = new Padding(0, 4, 8, 0);
+            buttonBack.Margin = new Padding(0, 4, 12, 0);
             //
             // labelTitle
             //

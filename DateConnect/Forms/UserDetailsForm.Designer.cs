@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             panelHeader = new Panel();
+            buttonBlockedUsers = new RoundedButton();
             buttonClose = new RoundedButton();
             labelUserTitle = new Label();
             tableLayoutPanelDetails = new TableLayoutPanel();
@@ -71,6 +72,7 @@
             panelHeader.BackColor = Color.FromArgb(255, 248, 245);
             panelHeader.Controls.Add(labelUserTitle);
             panelHeader.Controls.Add(buttonClose);
+            panelHeader.Controls.Add(buttonBlockedUsers);
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Location = new Point(0, 0);
             panelHeader.Name = "panelHeader";
@@ -92,6 +94,26 @@
             buttonClose.TabIndex = 0;
             buttonClose.UseVisualStyleBackColor = false;
             buttonClose.Click += buttonClose_Click;
+            // 
+            // buttonBlockedUsers
+            // 
+            buttonBlockedUsers.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonBlockedUsers.BackColor = Color.White;
+            buttonBlockedUsers.BorderColor = Color.FromArgb(223, 197, 204);
+            buttonBlockedUsers.CornerRadius = 10;
+            buttonBlockedUsers.Cursor = Cursors.Hand;
+            buttonBlockedUsers.FlatStyle = FlatStyle.Flat;
+            buttonBlockedUsers.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBlockedUsers.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonBlockedUsers.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonBlockedUsers.IconText = "\uE8F8";
+            buttonBlockedUsers.Location = new Point(954, 28);
+            buttonBlockedUsers.Name = "buttonBlockedUsers";
+            buttonBlockedUsers.Size = new Size(200, 44);
+            buttonBlockedUsers.TabIndex = 2;
+            buttonBlockedUsers.Text = "Blocked users";
+            buttonBlockedUsers.UseVisualStyleBackColor = false;
+            buttonBlockedUsers.Click += buttonBlockedUsers_Click;
             // 
             // labelUserTitle
             // 
@@ -424,6 +446,7 @@
 
         private Panel panelHeader;
         private RoundedButton buttonClose;
+        private RoundedButton buttonBlockedUsers;
         private Label labelUserTitle;
         private TableLayoutPanel tableLayoutPanelDetails;
         private TableLayoutPanel tableLayoutPanelLeft;

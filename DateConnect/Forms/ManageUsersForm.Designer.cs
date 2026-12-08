@@ -48,6 +48,7 @@
             labelSearchResult = new Label();
             buttonViewProfile = new RoundedButton();
             buttonDeleteUser = new RoundedButton();
+            buttonBanUser = new RoundedButton();
             panelUsers = new Panel();
             roundedPanelUsersCard = new RoundedPanel();
             labelRegisteredUsers = new Label();
@@ -243,6 +244,7 @@
             // panelBottomBar
             // 
             panelBottomBar.BackColor = Color.FromArgb(255, 248, 245);
+            panelBottomBar.Controls.Add(buttonBanUser);
             panelBottomBar.Controls.Add(buttonViewProfile);
             panelBottomBar.Controls.Add(buttonDeleteUser);
             panelBottomBar.Controls.Add(labelSearchResult);
@@ -295,6 +297,24 @@
             buttonDeleteUser.Text = "Delete selected user";
             buttonDeleteUser.UseVisualStyleBackColor = false;
             buttonDeleteUser.Click += buttonDeleteUser_Click;
+            // 
+            // buttonBanUser
+            // 
+            buttonBanUser.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonBanUser.BackColor = Color.White;
+            buttonBanUser.BorderColor = Color.FromArgb(139, 30, 63);
+            buttonBanUser.CornerRadius = 10;
+            buttonBanUser.FlatStyle = FlatStyle.Flat;
+            buttonBanUser.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBanUser.ForeColor = Color.FromArgb(139, 30, 63);
+            buttonBanUser.HoverBackColor = Color.FromArgb(250, 228, 234);
+            buttonBanUser.Location = new Point(556, 14);
+            buttonBanUser.Name = "buttonBanUser";
+            buttonBanUser.Size = new Size(136, 44);
+            buttonBanUser.TabIndex = 3;
+            buttonBanUser.Text = "Ban user";
+            buttonBanUser.UseVisualStyleBackColor = false;
+            buttonBanUser.Click += buttonBanUser_Click;
             // 
             // panelUsers
             // 
@@ -430,6 +450,7 @@
         private Label labelSearchResult;
         private RoundedButton buttonViewProfile;
         private RoundedButton buttonDeleteUser;
+        private RoundedButton buttonBanUser;
         private Panel panelUsers;
         private RoundedPanel roundedPanelUsersCard;
         private Label labelRegisteredUsers;

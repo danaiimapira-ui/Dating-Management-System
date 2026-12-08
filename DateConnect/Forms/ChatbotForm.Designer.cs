@@ -101,7 +101,7 @@
             buttonGoBack.ForeColor = Color.White;
             buttonGoBack.HoverBackColor = Color.FromArgb(112, 22, 50);
             buttonGoBack.IconText = "";
-            buttonGoBack.Location = new Point(15, 22);
+            buttonGoBack.Location = new Point(15, 30);
             buttonGoBack.Margin = new Padding(3, 30, 6, 0);
             buttonGoBack.Name = "buttonGoBack";
             buttonGoBack.Size = new Size(40, 40);
@@ -113,7 +113,7 @@
             // 
             pictureBoxCupid.BackColor = Color.Transparent;
             pictureBoxCupid.Image = Properties.Resources.Chatbot_Heart;
-            pictureBoxCupid.Location = new Point(64, 12);
+            pictureBoxCupid.Location = new Point(64, 10);
             pictureBoxCupid.Margin = new Padding(3, 10, 10, 0);
             pictureBoxCupid.Name = "pictureBoxCupid";
             pictureBoxCupid.Size = new Size(80, 80);
@@ -126,7 +126,7 @@
             labelChatbotTitle.AutoSize = true;
             labelChatbotTitle.Font = new Font("Georgia", 24F, FontStyle.Bold | FontStyle.Italic, GraphicsUnit.Point, 0);
             labelChatbotTitle.ForeColor = Color.White;
-            labelChatbotTitle.Location = new Point(147, 15);
+            labelChatbotTitle.Location = new Point(157, 23);
             labelChatbotTitle.Margin = new Padding(3, 23, 14, 0);
             labelChatbotTitle.Name = "labelChatbotTitle";
             labelChatbotTitle.Size = new Size(145, 46);
@@ -136,7 +136,7 @@
             // panelTitleDivider
             // 
             panelTitleDivider.BackColor = Color.FromArgb(214, 150, 170);
-            panelTitleDivider.Location = new Point(309, 24);
+            panelTitleDivider.Location = new Point(319, 32);
             panelTitleDivider.Margin = new Padding(3, 32, 16, 0);
             panelTitleDivider.Name = "panelTitleDivider";
             panelTitleDivider.Size = new Size(2, 36);
@@ -147,7 +147,7 @@
             labelChatbotSubtitle.AutoSize = true;
             labelChatbotSubtitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelChatbotSubtitle.ForeColor = Color.White;
-            labelChatbotSubtitle.Location = new Point(330, 26);
+            labelChatbotSubtitle.Location = new Point(340, 34);
             labelChatbotSubtitle.Margin = new Padding(3, 34, 3, 0);
             labelChatbotSubtitle.Name = "labelChatbotSubtitle";
             labelChatbotSubtitle.Size = new Size(232, 31);
@@ -197,7 +197,7 @@
             flowLayoutPanelQuickButtons.Controls.Add(buttonAppHelp);
             flowLayoutPanelQuickButtons.Controls.Add(buttonDateIdeas);
             flowLayoutPanelQuickButtons.Dock = DockStyle.Top;
-            flowLayoutPanelQuickButtons.Location = new Point(0, 84);
+            flowLayoutPanelQuickButtons.Location = new Point(0, 100);
             flowLayoutPanelQuickButtons.Name = "flowLayoutPanelQuickButtons";
             flowLayoutPanelQuickButtons.Padding = new Padding(18, 14, 18, 6);
             flowLayoutPanelQuickButtons.Size = new Size(1100, 124);
@@ -325,6 +325,7 @@
             // panelMessageBar
             // 
             panelMessageBar.BackColor = Color.FromArgb(255, 248, 245);
+            panelMessageBar.Controls.Add(buttonSend);
             panelMessageBar.Controls.Add(roundedPanelMessage);
             panelMessageBar.Dock = DockStyle.Bottom;
             panelMessageBar.Location = new Point(0, 762);
@@ -338,13 +339,12 @@
             roundedPanelMessage.BackColor = Color.White;
             roundedPanelMessage.BorderColor = Color.FromArgb(223, 197, 204);
             roundedPanelMessage.BorderThickness = 2;
-            roundedPanelMessage.Controls.Add(buttonSend);
             roundedPanelMessage.Controls.Add(textBoxMessage);
             roundedPanelMessage.CornerRadius = 29;
             roundedPanelMessage.Cursor = Cursors.IBeam;
-            roundedPanelMessage.Location = new Point(20, 12);
+            roundedPanelMessage.Location = new Point(20, 15);
             roundedPanelMessage.Name = "roundedPanelMessage";
-            roundedPanelMessage.Size = new Size(1060, 58);
+            roundedPanelMessage.Size = new Size(988, 58);
             roundedPanelMessage.TabIndex = 0;
             roundedPanelMessage.Click += roundedPanelMessage_Click;
             // 
@@ -352,16 +352,16 @@
             // 
             buttonSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             buttonSend.BackColor = Color.FromArgb(139, 30, 63);
-            buttonSend.CornerRadius = 20;
+            buttonSend.CornerRadius = 14;
             buttonSend.Cursor = Cursors.Hand;
             buttonSend.FlatStyle = FlatStyle.Flat;
             buttonSend.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             buttonSend.ForeColor = Color.White;
             buttonSend.HoverBackColor = Color.FromArgb(112, 22, 50);
             buttonSend.IconText = "";
-            buttonSend.Location = new Point(1004, 9);
+            buttonSend.Location = new Point(1022, 15);
             buttonSend.Name = "buttonSend";
-            buttonSend.Size = new Size(40, 40);
+            buttonSend.Size = new Size(58, 58);
             buttonSend.TabIndex = 1;
             buttonSend.UseVisualStyleBackColor = false;
             buttonSend.Click += buttonSend_Click;
@@ -375,7 +375,7 @@
             textBoxMessage.Location = new Point(26, 16);
             textBoxMessage.Name = "textBoxMessage";
             textBoxMessage.PlaceholderText = "Type a message to Cupid...";
-            textBoxMessage.Size = new Size(966, 25);
+            textBoxMessage.Size = new Size(894, 25);
             textBoxMessage.TabIndex = 0;
             textBoxMessage.Enter += textBoxMessage_Enter;
             textBoxMessage.Leave += textBoxMessage_Leave;
@@ -386,10 +386,10 @@
             panelChat.Controls.Add(panelChatClip);
             panelChat.Controls.Add(chatScrollBar);
             panelChat.Dock = DockStyle.Fill;
-            panelChat.Location = new Point(0, 208);
+            panelChat.Location = new Point(0, 224);
             panelChat.Name = "panelChat";
             panelChat.Padding = new Padding(20, 6, 6, 14);
-            panelChat.Size = new Size(1100, 554);
+            panelChat.Size = new Size(1100, 538);
             panelChat.TabIndex = 3;
             // 
             // panelChatClip
@@ -399,18 +399,9 @@
             panelChatClip.Dock = DockStyle.Fill;
             panelChatClip.Location = new Point(20, 6);
             panelChatClip.Name = "panelChatClip";
-            panelChatClip.Size = new Size(1062, 534);
+            panelChatClip.Size = new Size(1062, 518);
             panelChatClip.TabIndex = 0;
             panelChatClip.Resize += panelChatClip_Resize;
-            // 
-            // chatScrollBar
-            // 
-            chatScrollBar.BackColor = Color.FromArgb(255, 248, 245);
-            chatScrollBar.Dock = DockStyle.Right;
-            chatScrollBar.Location = new Point(1082, 6);
-            chatScrollBar.Name = "chatScrollBar";
-            chatScrollBar.Size = new Size(12, 534);
-            chatScrollBar.TabIndex = 1;
             // 
             // flowLayoutPanelChat
             // 
@@ -424,6 +415,15 @@
             flowLayoutPanelChat.TabIndex = 0;
             flowLayoutPanelChat.WrapContents = false;
             flowLayoutPanelChat.ClientSizeChanged += flowLayoutPanelChat_Resize;
+            // 
+            // chatScrollBar
+            // 
+            chatScrollBar.BackColor = Color.FromArgb(255, 248, 245);
+            chatScrollBar.Dock = DockStyle.Right;
+            chatScrollBar.Location = new Point(1082, 6);
+            chatScrollBar.Name = "chatScrollBar";
+            chatScrollBar.Size = new Size(12, 518);
+            chatScrollBar.TabIndex = 1;
             // 
             // ChatbotForm
             // 

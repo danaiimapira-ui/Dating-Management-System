@@ -10,6 +10,12 @@ IF OBJECT_ID('tempdb..#Likes') IS NOT NULL DROP TABLE #Likes;
 IF OBJECT_ID('tempdb..#ChatMessages') IS NOT NULL DROP TABLE #ChatMessages;
 IF OBJECT_ID('tempdb..#DeletedAccounts') IS NOT NULL DROP TABLE #DeletedAccounts;
 IF OBJECT_ID('tempdb..#QuietPeriods') IS NOT NULL DROP TABLE #QuietPeriods;
+IF OBJECT_ID('tempdb..#NewUsers') IS NOT NULL DROP TABLE #NewUsers;
+IF OBJECT_ID('tempdb..#NewUserLikes') IS NOT NULL DROP TABLE #NewUserLikes;
+IF OBJECT_ID('tempdb..#NewUserMessages') IS NOT NULL DROP TABLE #NewUserMessages;
+IF OBJECT_ID('tempdb..#NewUserReports') IS NOT NULL DROP TABLE #NewUserReports;
+IF OBJECT_ID('tempdb..#NewUserBlocks') IS NOT NULL DROP TABLE #NewUserBlocks;
+IF OBJECT_ID('tempdb..#NewUserBans') IS NOT NULL DROP TABLE #NewUserBans;
 GO
 
 SET NOCOUNT ON;
@@ -89,7 +95,8 @@ CREATE TABLE #TestLoginUsers
     Interests VARCHAR(500),
     Bio VARCHAR(500),
     MinPreferredAge INT,
-    MaxPreferredAge INT
+    MaxPreferredAge INT,
+    PreferredGenders VARCHAR(100)
 );
 
 INSERT INTO #TestLoginUsers
@@ -103,169 +110,170 @@ INSERT INTO #TestLoginUsers
     Interests,
     Bio,
     MinPreferredAge,
-    MaxPreferredAge
+    MaxPreferredAge,
+    PreferredGenders
 )
 VALUES
-('priya.r', 'priya.r@dateconnect.test', 'Priya Ramsamy', 24, 'Female', 'Quatre Bornes', 'Reading, Cooking, Travelling', 'Bookworm who loves trying new street food.', 22, 30),
-('kevin.l', 'kevin.l@dateconnect.test', 'Kevin Leung', 27, 'Male', 'Port Louis', 'Football, Gaming, Music', 'Weekend football and late night gaming sessions.', 23, 31),
-('clara.v', 'clara.v@dateconnect.test', 'Clara Vallet', 23, 'Female', 'Rose Hill', 'Photography, Fashion, Coffee', 'Always carrying a camera and a coffee.', 21, 29),
-('ravi.d', 'ravi.d@dateconnect.test', 'Ravi Doobur', 30, 'Male', 'Curepipe', 'Fitness, Hiking, Cooking', 'Early hikes, good food and honest conversations.', 25, 35),
-('emma.l', 'emma.l@dateconnect.test', 'Emma Laval', 26, 'Female', 'Vacoas', 'Dancing, Music, Travelling', 'Happiest on a dance floor or planning a trip.', 24, 32),
-('jordan.a', 'jordan.a@dateconnect.test', 'Jordan Ah-Kee', 29, 'Male', 'Grand Baie', 'Technology, Movies, Basketball', 'Software developer and weekend movie critic.', 24, 34),
-('nadia.p', 'nadia.p@dateconnect.test', 'Nadia Peerbux', 28, 'Female', 'Phoenix', 'Yoga, Reading, Gardening', 'Calm mornings, green plants and a good novel.', 25, 35),
-('leo.r', 'leo.r@dateconnect.test', 'Leo Ramjee', 25, 'Male', 'Mahebourg', 'Swimming, Music, Travelling', 'Beach days and road trip playlists.', 22, 30),
-('sam.b', 'sam.b@dateconnect.test', 'Sam Bhujun', 31, 'Other', 'Beau Bassin', 'Art, Writing, Coffee', 'Writer and painter looking for good company.', 26, 38),
-('chloe.m', 'chloe.m@dateconnect.test', 'Chloe Moutou', 22, 'Female', 'Flic en Flac', 'Swimming, Photography, Dancing', 'Sunsets, the ocean and spontaneous plans.', 20, 28),
-('arjun.g', 'arjun.g@dateconnect.test', 'Arjun Gopal', 33, 'Male', 'Moka', 'Business, Travel, Football', 'Ambitious, curious and a big football fan.', 27, 38),
-('mira.c', 'mira.c@dateconnect.test', 'Mira Chung', 27, 'Prefer not to say', 'Tamarin', 'Hiking, Nature, Photography', 'Trails, waterfalls and quiet weekends.', 24, 33),
-('yash.s', 'yash.s@dateconnect.test', 'Yash Seeburn', 24, 'Male', 'Port Louis', 'Gaming, Technology, Anime', 'Gamer by night, student by day.', 21, 29),
-('julie.l', 'julie.l@dateconnect.test', 'Julie Lagesse', 35, 'Female', 'Grand Baie', 'Wine, Cooking, Travel', 'Love long dinners and planning the next holiday.', 30, 42),
-('dev.r', 'dev.r@dateconnect.test', 'Dev Ramlugun', 28, 'Male', 'Triolet', 'Cricket, Music, Cooking', 'Cricket fan who makes a mean curry.', 24, 33),
-('sofia.a', 'sofia.a@dateconnect.test', 'Sofia Ah-Chuen', 25, 'Female', 'Quatre Bornes', 'Art, Fashion, Coffee', 'Sketchbook in my bag at all times.', 23, 31),
-('marc.d', 'marc.d@dateconnect.test', 'Marc Desvaux', 42, 'Male', 'Tamarin', 'Sailing, Golf, Reading', 'Weekends on the water, evenings with a good book.', 35, 48),
-('anya.b', 'anya.b@dateconnect.test', 'Anya Beeharry', 21, 'Female', 'Rose Hill', 'Dancing, Music, Fitness', 'Zumba every week and always singing.', 20, 26),
-('riley.c', 'riley.c@dateconnect.test', 'Riley Cheong', 29, 'Other', 'Curepipe', 'Gaming, Writing, Movies', 'Storyteller who loves a good plot twist.', 24, 35),
-('kiran.j', 'kiran.j@dateconnect.test', 'Kiran Jhurry', 32, 'Male', 'Vacoas', 'Running, Fitness, Travelling', 'Marathon runner looking for a training partner.', 27, 38),
-('lea.f', 'lea.f@dateconnect.test', 'Lea Fontaine', 30, 'Female', 'Souillac', 'Yoga, Nature, Reading', 'Sunrise yoga and quiet beaches.', 26, 36),
-('omar.t', 'omar.t@dateconnect.test', 'Omar Toorabally', 26, 'Male', 'Pamplemousses', 'Football, Photography, Food', 'Football Sundays and food photography.', 22, 31),
-('tara.m', 'tara.m@dateconnect.test', 'Tara Mungur', 38, 'Female', 'Rose Belle', 'Gardening, Cooking, History', 'Growing my own vegetables and cooking with them.', 32, 45),
-('noel.i', 'noel.i@dateconnect.test', 'Noel Ip', 23, 'Male', 'Goodlands', 'Basketball, Music, Movies', 'Basketball court in the morning, cinema at night.', 20, 28),
-('isha.d', 'isha.d@dateconnect.test', 'Isha Dookhun', 27, 'Female', 'Centre de Flacq', 'Travel, Photography, Swimming', 'Collecting sunsets from every beach on the island.', 24, 33),
-('alex.m', 'alex.m@dateconnect.test', 'Alex Morel', 34, 'Prefer not to say', 'New Grove', 'Technology, Chess, Coffee', 'Chess player and coffee snob.', 28, 40),
-('zara.h', 'zara.h@dateconnect.test', 'Zara Hossenbux', 22, 'Female', 'Beau Bassin', 'Fashion, Dancing, Photography', 'Always ready for a night out or a photo shoot.', 20, 28),
-('paul.r', 'paul.r@dateconnect.test', 'Paul Rivet', 45, 'Male', 'Bel Air Riviere Seche', 'Hiking, History, Travel', 'Exploring old places and new trails.', 38, 52),
-('meena.r', 'meena.r@dateconnect.test', 'Meena Ramdass', 31, 'Female', 'Phoenix', 'Cooking, Music, Reading', 'Home cook with a playlist for every recipe.', 27, 37),
-('evan.w', 'evan.w@dateconnect.test', 'Evan Wong', 28, 'Male', 'Moka', 'Cycling, Technology, Travelling', 'Cycling around the island one road at a time.', 24, 34),
-('hugo.b', 'hugo.b@dateconnect.test', 'Hugo Bernard', 29, 'Male', 'Curepipe', 'Cycling, Coffee, Photography', 'Coffee first, then a long ride.', 24, 34),
-('neha.k', 'neha.k@dateconnect.test', 'Neha Kowlessur', 26, 'Female', 'Quatre Bornes', 'Dancing, Cooking, Movies', 'Bollywood dance classes and homemade biryani.', 23, 32),
-('ryan.l', 'ryan.l@dateconnect.test', 'Ryan Lam', 31, 'Male', 'Port Louis', 'Basketball, Technology, Gaming', 'Developer by day, point guard by night.', 26, 36),
-('sara.j', 'sara.j@dateconnect.test', 'Sara Jugoo', 24, 'Female', 'Moka', 'Reading, Yoga, Nature', 'Quiet mornings with a book and a cup of tea.', 22, 30),
-('vikash.r', 'vikash.r@dateconnect.test', 'Vikash Ramgoolam', 35, 'Male', 'Mahebourg', 'Fishing, Cooking, Music', 'Fresh fish, slow cooking and old sega songs.', 29, 40),
-('lina.p', 'lina.p@dateconnect.test', 'Lina Pillay', 28, 'Female', 'Rose Hill', 'Art, Photography, Travel', 'Painting the places I travel to.', 25, 34),
-('kevin.s', 'kevin.s@dateconnect.test', 'Kevin Sookram', 22, 'Male', 'Triolet', 'Football, Gaming, Music', 'Football every evening, FIFA every night.', 20, 27),
-('amelie.d', 'amelie.d@dateconnect.test', 'Amelie Dupont', 33, 'Female', 'Tamarin', 'Surfing, Yoga, Travelling', 'Chasing waves on the west coast.', 28, 39),
-('raj.p', 'raj.p@dateconnect.test', 'Raj Purmessur', 40, 'Male', 'Vacoas', 'Running, History, Reading', 'Half marathons and history podcasts.', 33, 46),
-('maya.f', 'maya.f@dateconnect.test', 'Maya Fok', 25, 'Female', 'Beau Bassin', 'Fashion, Coffee, Dancing', 'Thrift shopping and finding the best coffee.', 22, 31),
-('tom.n', 'tom.n@dateconnect.test', 'Tom Nairac', 27, 'Other', 'Grand Baie', 'Music, Writing, Movies', 'Songwriter looking for a duet partner.', 23, 33),
-('divya.s', 'divya.s@dateconnect.test', 'Divya Seetohul', 30, 'Female', 'Phoenix', 'Cooking, Gardening, Reading', 'Growing herbs and cooking with them.', 26, 36),
-('marco.t', 'marco.t@dateconnect.test', 'Marco Thomas', 37, 'Male', 'Flic en Flac', 'Diving, Travel, Photography', 'Underwater photographer and beach lover.', 30, 42),
-('ella.r', 'ella.r@dateconnect.test', 'Ella Ramsing', 21, 'Female', 'Centre de Flacq', 'Dancing, Music, Fashion', 'Always on the dance floor.', 20, 26),
-('sanjay.b', 'sanjay.b@dateconnect.test', 'Sanjay Boodhoo', 29, 'Male', 'Rose Belle', 'Cricket, Fitness, Cooking', 'Gym, cricket and a good curry after.', 25, 34),
-('chris.a', 'chris.a@dateconnect.test', 'Chris Appadoo', 32, 'Prefer not to say', 'New Grove', 'Chess, Technology, Hiking', 'Chess puzzles and mountain trails.', 27, 38),
-('julia.m', 'julia.m@dateconnect.test', 'Julia Maurel', 36, 'Female', 'Souillac', 'Wine, Art, Travel', 'Galleries, wine tasting and weekend getaways.', 31, 43),
-('adam.h', 'adam.h@dateconnect.test', 'Adam Hossen', 23, 'Male', 'Goodlands', 'Gaming, Anime, Technology', 'Anime marathons and building PCs.', 20, 28),
-('priscilla.v', 'priscilla.v@dateconnect.test', 'Priscilla Venkatasamy', 27, 'Female', 'Pamplemousses', 'Gardening, Photography, Nature', 'Garden walks and flower photos.', 24, 33),
-('luc.g', 'luc.g@dateconnect.test', 'Luc Gaspard', 44, 'Male', 'Bel Air Riviere Seche', 'Sailing, Cooking, Golf', 'Sailing on weekends, cooking for friends.', 37, 50),
-('oceane.v', 'oceane.v@dateconnect.test', 'Oceane Veerasamy', 24, 'Female', 'Vacoas', 'History, Coffee, Hiking', 'Early riser and sunrise chaser.', 18, 32),
-('helene.r', 'helene.r@dateconnect.test', 'Helene Ramful', 25, 'Female', 'Phoenix', 'Yoga, Football, Anime', 'Always planning the next trip.', 22, 29),
-('manon.c', 'manon.c@dateconnect.test', 'Manon Chan', 20, 'Female', 'Pamplemousses', 'Wine, Cooking, Writing', 'Love the beach, love the mountains even more.', 18, 25),
-('zoe.m', 'zoe.m@dateconnect.test', 'Zoe Maurice', 21, 'Female', 'Triolet', 'Cycling, Nature, Coffee', 'Music on, world off.', 18, 29),
-('cedric.j', 'cedric.j@dateconnect.test', 'Cedric Jeetah', 28, 'Male', 'Beau Bassin', 'Gaming, Fashion, History', 'Big fan of sunsets and good food.', 25, 35),
-('akash.b', 'akash.b@dateconnect.test', 'Akash Bhugaloo', 24, 'Male', 'Triolet', 'Art, Movies, Photography', 'Trying every restaurant on the island.', 18, 29),
-('nitin.e', 'nitin.e@dateconnect.test', 'Nitin Elahee', 21, 'Male', 'Poste de Flacq', 'Swimming, Photography, Reading', 'Always planning the next trip.', 18, 25),
-('tanya.j', 'tanya.j@dateconnect.test', 'Tanya Jeetah', 51, 'Female', 'Goodlands', 'Yoga, Anime, Basketball', 'Dog person, but cats are fine too.', 48, 56),
-('tanya.d', 'tanya.d@dateconnect.test', 'Tanya Dabee', 21, 'Female', 'Black River', 'Coffee, Reading, Cycling', 'Here for good conversations.', 18, 26),
-('kavya.g', 'kavya.g@dateconnect.test', 'Kavya Gopee', 25, 'Female', 'Rose Hill', 'Travelling, Photography, Cricket', 'Dog person, but cats are fine too.', 19, 29),
-('ivan.a', 'ivan.a@dateconnect.test', 'Ivan Appadu', 33, 'Male', 'Le Morne', 'Gaming, Cricket, Writing', 'Books, tea and rainy days.', 28, 39),
-('tanya.e', 'tanya.e@dateconnect.test', 'Tanya Elahee', 50, 'Female', 'Rose Belle', 'Fitness, Wine, Fashion', 'Books, tea and rainy days.', 44, 55),
-('umesh.h', 'umesh.h@dateconnect.test', 'Umesh Hurree', 41, 'Male', 'Triolet', 'Nature, Yoga, Diving', 'Foodie who cannot cook. Yet.', 37, 46),
-('ursula.c', 'ursula.c@dateconnect.test', 'Ursula Chan', 21, 'Female', 'Phoenix', 'Cooking, Movies, Coffee', 'Quiet but fun once you get to know me.', 18, 25),
-('zaid.y', 'zaid.y@dateconnect.test', 'Zaid Yerriah', 20, 'Male', 'Plaine Magnien', 'Fitness, Movies, Music', 'Competitive at everything, even board games.', 18, 27),
-('melissa.c', 'melissa.c@dateconnect.test', 'Melissa Chan', 27, 'Female', 'Rose Hill', 'Coffee, Photography, Wine', 'Competitive at everything, even board games.', 23, 34),
-('gita.z', 'gita.z@dateconnect.test', 'Gita Ziadeh', 20, 'Female', 'Saint Pierre', 'Art, Fashion, Cooking', 'Weekend explorer and coffee lover.', 18, 26),
-('gaurav.j', 'gaurav.j@dateconnect.test', 'Gaurav Jeetah', 30, 'Male', 'Trou aux Biches', 'Gaming, Diving, Art', 'Music on, world off.', 26, 34),
-('warren.z', 'warren.z@dateconnect.test', 'Warren Ziadeh', 39, 'Male', 'Port Louis', 'Wine, Reading, Writing', 'Competitive at everything, even board games.', 35, 47),
-('laura.y', 'laura.y@dateconnect.test', 'Laura Yerriah', 26, 'Female', 'Rose Hill', 'Writing, Travelling, Surfing', 'Always planning the next trip.', 23, 30),
-('loic.e', 'loic.e@dateconnect.test', 'Loic Elahee', 23, 'Male', 'Terre Rouge', 'Dancing, Surfing, Cooking', 'Competitive at everything, even board games.', 20, 30),
-('melissa.z', 'melissa.z@dateconnect.test', 'Melissa Ziadeh', 40, 'Female', 'Pereybere', 'Travelling, Nature, Writing', 'Competitive at everything, even board games.', 36, 46),
-('celine.r', 'celine.r@dateconnect.test', 'Celine Rose', 49, 'Female', 'Plaine Magnien', 'Cricket, Reading, Basketball', 'Dog person, but cats are fine too.', 43, 53),
-('nikhil.m', 'nikhil.m@dateconnect.test', 'Nikhil Maurice', 32, 'Male', 'Rose Hill', 'Travelling, Gardening, Football', 'Always planning the next trip.', 29, 40),
-('olivier.z', 'olivier.z@dateconnect.test', 'Olivier Ziadeh', 28, 'Male', 'Le Morne', 'Art, Chess, Technology', 'Big fan of sunsets and good food.', 22, 37),
-('rohan.l', 'rohan.l@dateconnect.test', 'Rohan Labonte', 27, 'Male', 'Vacoas', 'Writing, Reading, Fashion', 'Trying every restaurant on the island.', 24, 33),
-('roshni.u', 'roshni.u@dateconnect.test', 'Roshni Unuth', 37, 'Other', 'Curepipe', 'Dancing, Fitness, Gaming', 'Dog person, but cats are fine too.', 31, 43),
-('ursula.g', 'ursula.g@dateconnect.test', 'Ursula Gungah', 28, 'Female', 'Black River', 'Writing, Diving, Fashion', 'Music on, world off.', 24, 34),
-('manon.w', 'manon.w@dateconnect.test', 'Manon Wong Kee', 23, 'Female', 'Bambous', 'Running, Cycling, Wine', 'Quiet but fun once you get to know me.', 19, 32),
-('gita.m', 'gita.m@dateconnect.test', 'Gita Maurice', 21, 'Female', 'Mahebourg', 'Gaming, Writing, Dancing', 'Books, tea and rainy days.', 18, 26),
-('bruno.y', 'bruno.y@dateconnect.test', 'Bruno Yerriah', 23, 'Male', 'Beau Bassin', 'Art, Writing, Coffee', 'Competitive at everything, even board games.', 18, 28),
-('hassan.g', 'hassan.g@dateconnect.test', 'Hassan Gopee', 21, 'Male', 'Riviere du Rempart', 'Writing, Nature, Hiking', 'Trying every restaurant on the island.', 18, 30),
-('ursula.o', 'ursula.o@dateconnect.test', 'Ursula Oozeer', 27, 'Female', 'Tamarin', 'Anime, Basketball, Cooking', 'Dog person, but cats are fine too.', 24, 31),
-('zoe.i', 'zoe.i@dateconnect.test', 'Zoe Issur', 31, 'Female', 'New Grove', 'Gardening, Gaming, Yoga', 'Foodie who cannot cook. Yet.', 26, 37),
-('gita.a', 'gita.a@dateconnect.test', 'Gita Appadu', 44, 'Female', 'Rose Belle', 'Running, Cooking, Gardening', 'Big fan of sunsets and good food.', 39, 49),
-('oceane.d', 'oceane.d@dateconnect.test', 'Oceane Dabee', 35, 'Female', 'Triolet', 'Photography, Chess, Writing', 'Always planning the next trip.', 30, 39),
-('gaurav.y', 'gaurav.y@dateconnect.test', 'Gaurav Yerriah', 19, 'Male', 'Port Louis', 'Music, Fashion, Coffee', 'Early riser and sunrise chaser.', 18, 27),
-('laura.s', 'laura.s@dateconnect.test', 'Laura Seegoolam', 39, 'Female', 'Centre de Flacq', 'Travelling, Swimming, Wine', 'Competitive at everything, even board games.', 35, 46),
-('zaid.m', 'zaid.m@dateconnect.test', 'Zaid Maurice', 27, 'Male', 'Triolet', 'Gardening, Diving, Wine', 'Weekend explorer and coffee lover.', 21, 34),
-('nikhil.s', 'nikhil.s@dateconnect.test', 'Nikhil Seegoolam', 31, 'Male', 'Grand Gaube', 'Gardening, Photography, Football', 'Trying every restaurant on the island.', 26, 38),
-('vincent.s', 'vincent.s@dateconnect.test', 'Vincent Sobhee', 40, 'Male', 'Bel Air Riviere Seche', 'Diving, Yoga, Travelling', 'Always planning the next trip.', 37, 45),
-('stephane.r', 'stephane.r@dateconnect.test', 'Stephane Ramdin', 27, 'Male', 'New Grove', 'Dancing, Movies, Travelling', 'Weekend explorer and coffee lover.', 22, 36),
-('oceane.k', 'oceane.k@dateconnect.test', 'Oceane Koonjul', 30, 'Female', 'Plaine Magnien', 'Wine, Reading, Photography', 'Early riser and sunrise chaser.', 24, 36),
-('celine.n', 'celine.n@dateconnect.test', 'Celine Nunkoo', 46, 'Female', 'Terre Rouge', 'Hiking, Nature, Running', 'Competitive at everything, even board games.', 43, 51),
-('fabien.p', 'fabien.p@dateconnect.test', 'Fabien Persand', 28, 'Male', 'Vacoas', 'Cycling, Fashion, Art', 'Gym in the morning, Netflix at night.', 22, 35),
-('stephane.j', 'stephane.j@dateconnect.test', 'Stephane Jeetah', 48, 'Male', 'Blue Bay', 'Chess, Wine, Technology', 'Always planning the next trip.', 44, 56),
-('manon.r', 'manon.r@dateconnect.test', 'Manon Rose', 50, 'Prefer not to say', 'Rose Belle', 'Technology, Movies, Coffee', 'Here for good conversations.', 46, 56),
-('quentin.g', 'quentin.g@dateconnect.test', 'Quentin Gungah', 21, 'Male', 'Curepipe', 'Basketball, Yoga, Reading', 'Gym in the morning, Netflix at night.', 18, 29),
-('bruno.r', 'bruno.r@dateconnect.test', 'Bruno Ramful', 20, 'Male', 'Vacoas', 'History, Music, Travelling', 'Competitive at everything, even board games.', 18, 27),
-('stephane.o', 'stephane.o@dateconnect.test', 'Stephane Oozeer', 21, 'Male', 'Bel Air Riviere Seche', 'Writing, Gaming, Hiking', 'Love the beach, love the mountains even more.', 18, 27),
-('warren.v', 'warren.v@dateconnect.test', 'Warren Veerasamy', 29, 'Male', 'Terre Rouge', 'Hiking, Nature, Chess', 'Gym in the morning, Netflix at night.', 25, 34),
-('gita.t', 'gita.t@dateconnect.test', 'Gita Tse', 26, 'Female', 'Bambous', 'Cooking, Cricket, Coffee', 'Here for good conversations.', 23, 30),
-('jean.g', 'jean.g@dateconnect.test', 'Jean Gopee', 32, 'Male', 'Trou aux Biches', 'Diving, Fitness, Technology', 'Always planning the next trip.', 27, 36),
-('nitin.o', 'nitin.o@dateconnect.test', 'Nitin Oozeer', 30, 'Male', 'Rose Belle', 'Football, Basketball, Running', 'Big fan of sunsets and good food.', 26, 36),
-('zoe.r', 'zoe.r@dateconnect.test', 'Zoe Ramdin', 48, 'Female', 'Cap Malheureux', 'Technology, Gaming, Wine', 'Trying every restaurant on the island.', 42, 53),
-('manon.f', 'manon.f@dateconnect.test', 'Manon Fanchette', 23, 'Female', 'Saint Pierre', 'Yoga, Reading, Music', 'Early riser and sunrise chaser.', 20, 27),
-('ivan.w', 'ivan.w@dateconnect.test', 'Ivan Wong Kee', 19, 'Male', 'Quatre Bornes', 'Technology, Art, Surfing', 'Big fan of sunsets and good food.', 18, 28),
-('manon.p', 'manon.p@dateconnect.test', 'Manon Persand', 19, 'Other', 'Moka', 'Art, Technology, Photography', 'Early riser and sunrise chaser.', 18, 23),
-('pranav.j', 'pranav.j@dateconnect.test', 'Pranav Jeetah', 20, 'Male', 'Riviere du Rempart', 'Gardening, Music, History', 'Gym in the morning, Netflix at night.', 18, 24),
-('shreya.g', 'shreya.g@dateconnect.test', 'Shreya Gopee', 22, 'Female', 'Saint Pierre', 'Music, Diving, Reading', 'Foodie who cannot cook. Yet.', 18, 26),
-('nitin.k', 'nitin.k@dateconnect.test', 'Nitin Koonjul', 37, 'Male', 'Saint Pierre', 'Travelling, History, Chess', 'Competitive at everything, even board games.', 31, 42),
-('vincent.z', 'vincent.z@dateconnect.test', 'Vincent Ziadeh', 22, 'Male', 'Saint Pierre', 'Fitness, Cycling, Anime', 'Gym in the morning, Netflix at night.', 18, 29),
-('ursula.s', 'ursula.s@dateconnect.test', 'Ursula Seegoolam', 22, 'Female', 'New Grove', 'Gardening, Gaming, Hiking', 'Gym in the morning, Netflix at night.', 18, 26),
-('zaid.g', 'zaid.g@dateconnect.test', 'Zaid Gopee', 22, 'Male', 'Vacoas', 'Hiking, Technology, History', 'Gym in the morning, Netflix at night.', 18, 27),
-('dylan.h', 'dylan.h@dateconnect.test', 'Dylan Hurree', 51, 'Male', 'Tamarin', 'Reading, Hiking, Yoga', 'Weekend explorer and coffee lover.', 45, 58),
-('fabien.z', 'fabien.z@dateconnect.test', 'Fabien Ziadeh', 50, 'Male', 'New Grove', 'Music, Gardening, Art', 'Trying every restaurant on the island.', 44, 55),
-('olivier.c', 'olivier.c@dateconnect.test', 'Olivier Chan', 21, 'Male', 'Terre Rouge', 'Surfing, Technology, Music', 'Gym in the morning, Netflix at night.', 18, 28),
-('shreya.j', 'shreya.j@dateconnect.test', 'Shreya Jeetah', 23, 'Female', 'Quatre Bornes', 'Anime, Diving, Writing', 'Love the beach, love the mountains even more.', 20, 28),
-('nitin.a', 'nitin.a@dateconnect.test', 'Nitin Appadu', 38, 'Male', 'Saint Pierre', 'Fitness, Nature, Hiking', 'Love the beach, love the mountains even more.', 32, 46),
-('mehdi.r', 'mehdi.r@dateconnect.test', 'Mehdi Ramdin', 26, 'Male', 'Grand Baie', 'Yoga, Cooking, Swimming', 'Competitive at everything, even board games.', 21, 32),
-('warren.p', 'warren.p@dateconnect.test', 'Warren Persand', 43, 'Male', 'Tamarin', 'History, Travelling, Yoga', 'Quiet but fun once you get to know me.', 38, 51),
-('ines.r', 'ines.r@dateconnect.test', 'Ines Rose', 28, 'Female', 'Le Morne', 'Football, Coffee, Cricket', 'Early riser and sunrise chaser.', 23, 32),
-('pranav.a', 'pranav.a@dateconnect.test', 'Pranav Appadu', 49, 'Male', 'Beau Bassin', 'Fashion, Cycling, Cricket', 'Dog person, but cats are fine too.', 46, 55),
-('pooja.b', 'pooja.b@dateconnect.test', 'Pooja Bhugaloo', 21, 'Female', 'Triolet', 'Dancing, Cricket, Gaming', 'Here for good conversations.', 18, 27),
-('roshni.c', 'roshni.c@dateconnect.test', 'Roshni Chan', 30, 'Female', 'Trou aux Biches', 'Fitness, Travelling, Basketball', 'Competitive at everything, even board games.', 24, 38),
-('zoe.v', 'zoe.v@dateconnect.test', 'Zoe Veerasamy', 33, 'Female', 'Beau Bassin', 'Wine, Surfing, Music', 'Weekend explorer and coffee lover.', 29, 37),
-('fabien.u', 'fabien.u@dateconnect.test', 'Fabien Unuth', 38, 'Male', 'Flic en Flac', 'Writing, Diving, History', 'Always planning the next trip.', 34, 47),
-('tanya.r', 'tanya.r@dateconnect.test', 'Tanya Ramdin', 44, 'Female', 'Phoenix', 'Hiking, Reading, Gaming', 'Music on, world off.', 41, 48),
-('celine.f', 'celine.f@dateconnect.test', 'Celine Fanchette', 49, 'Female', 'Bambous', 'Hiking, Cycling, Basketball', 'Quiet but fun once you get to know me.', 45, 54),
-('stephane.t', 'stephane.t@dateconnect.test', 'Stephane Tse', 49, 'Male', 'Trou aux Biches', 'Technology, Gardening, Fashion', 'Trying every restaurant on the island.', 43, 58),
-('shreya.s', 'shreya.s@dateconnect.test', 'Shreya Sobhee', 42, 'Female', 'Mahebourg', 'Dancing, Yoga, Cycling', 'Always planning the next trip.', 37, 49),
-('bianca.p', 'bianca.p@dateconnect.test', 'Bianca Persand', 20, 'Female', 'Pamplemousses', 'Cycling, Gardening, Technology', 'Looking for someone to share adventures with.', 18, 29),
-('hassan.k', 'hassan.k@dateconnect.test', 'Hassan Koonjul', 21, 'Male', 'Port Louis', 'Hiking, Surfing, Swimming', 'Foodie who cannot cook. Yet.', 18, 25),
-('gaurav.t', 'gaurav.t@dateconnect.test', 'Gaurav Tse', 21, 'Male', 'Grand Gaube', 'Cooking, Nature, Fitness', 'Foodie who cannot cook. Yet.', 18, 26),
-('fatima.m', 'fatima.m@dateconnect.test', 'Fatima Maurice', 47, 'Female', 'Plaine Magnien', 'Reading, Technology, Diving', 'Here for good conversations.', 42, 55),
-('vanessa.n', 'vanessa.n@dateconnect.test', 'Vanessa Nunkoo', 47, 'Female', 'Triolet', 'Nature, Cycling, Swimming', 'Big fan of sunsets and good food.', 43, 54),
-('pranav.g', 'pranav.g@dateconnect.test', 'Pranav Gopee', 19, 'Male', 'Belle Mare', 'Coffee, Cooking, Surfing', 'Weekend explorer and coffee lover.', 18, 28),
-('nisha.m', 'nisha.m@dateconnect.test', 'Nisha Maurice', 29, 'Female', 'Grand Baie', 'Gaming, Basketball, Travelling', 'Early riser and sunrise chaser.', 24, 38),
-('rania.o', 'rania.o@dateconnect.test', 'Rania Oozeer', 29, 'Female', 'Bambous', 'Writing, Nature, Gaming', 'Dog person, but cats are fine too.', 26, 33),
-('jasmine.d', 'jasmine.d@dateconnect.test', 'Jasmine Dabee', 34, 'Female', 'Pamplemousses', 'Technology, Gardening, Photography', 'Books, tea and rainy days.', 31, 42),
-('laura.r', 'laura.r@dateconnect.test', 'Laura Ramdin', 26, 'Female', 'Flic en Flac', 'Swimming, Writing, Wine', 'Gym in the morning, Netflix at night.', 21, 35),
-('loic.z', 'loic.z@dateconnect.test', 'Loic Ziadeh', 20, 'Male', 'Rose Belle', 'Travelling, History, Cycling', 'Looking for someone to share adventures with.', 18, 29),
-('warren.s', 'warren.s@dateconnect.test', 'Warren Sobhee', 26, 'Male', 'Beau Bassin', 'Chess, Cricket, Travelling', 'Books, tea and rainy days.', 21, 32),
-('cedric.r', 'cedric.r@dateconnect.test', 'Cedric Ramdin', 21, 'Male', 'Port Louis', 'Movies, Coffee, Technology', 'Here for good conversations.', 18, 30),
-('nisha.v', 'nisha.v@dateconnect.test', 'Nisha Veerasamy', 36, 'Female', 'Rose Hill', 'Nature, Chess, Gaming', 'Looking for someone to share adventures with.', 33, 41),
-('hassan.p', 'hassan.p@dateconnect.test', 'Hassan Persand', 22, 'Male', 'Curepipe', 'Basketball, Running, Yoga', 'Early riser and sunrise chaser.', 18, 28),
-('bianca.t', 'bianca.t@dateconnect.test', 'Bianca Tse', 43, 'Female', 'New Grove', 'Gaming, Running, Reading', 'Music on, world off.', 37, 47),
-('vanessa.t', 'vanessa.t@dateconnect.test', 'Vanessa Tse', 27, 'Female', 'Plaine Magnien', 'Travelling, Art, Hiking', 'Always planning the next trip.', 21, 31),
-('yasmin.y', 'yasmin.y@dateconnect.test', 'Yasmin Yerriah', 34, 'Female', 'Pamplemousses', 'Fitness, Running, Chess', 'Early riser and sunrise chaser.', 31, 39),
-('fatima.e', 'fatima.e@dateconnect.test', 'Fatima Elahee', 47, 'Prefer not to say', 'Bambous', 'Cycling, Movies, Photography', 'Early riser and sunrise chaser.', 44, 55),
-('nadine.b', 'nadine.b@dateconnect.test', 'Nadine Boolell', 27, 'Female', 'Rose Hill', 'Dancing, Travelling, Coffee', 'Took a break, now back and ready to meet people.', 24, 33),
-('kunal.s', 'kunal.s@dateconnect.test', 'Kunal Sewraj', 31, 'Male', 'Vacoas', 'Football, Technology, Cooking', 'Back after a busy year at work.', 26, 37),
-('lucie.m', 'lucie.m@dateconnect.test', 'Lucie Mamet', 24, 'Female', 'Grand Baie', 'Swimming, Photography, Music', 'Beach days and good playlists.', 21, 30),
-('arnav.d', 'arnav.d@dateconnect.test', 'Arnav Dabeesing', 29, 'Male', 'Port Louis', 'Fitness, Movies, Travel', 'Gym, cinema and weekend road trips.', 25, 34),
-('sabrina.l', 'sabrina.l@dateconnect.test', 'Sabrina Lai', 33, 'Female', 'Curepipe', 'Reading, Art, Gardening', 'Second chapter, same love for books.', 28, 40),
-('yohan.r', 'yohan.r@dateconnect.test', 'Yohan Ravina', 26, 'Male', 'Tamarin', 'Surfing, Music, Hiking', 'West coast waves and mountain trails.', 23, 31),
-('pallavi.c', 'pallavi.c@dateconnect.test', 'Pallavi Chummun', 28, 'Female', 'Quatre Bornes', 'Cooking, Yoga, Movies', 'Home cook and yoga lover.', 25, 34),
-('mathieu.g', 'mathieu.g@dateconnect.test', 'Mathieu Gentil', 35, 'Male', 'Moka', 'Cycling, History, Wine', 'Cycling the island and visiting old places.', 29, 42),
-('aanya.p', 'aanya.p@dateconnect.test', 'Aanya Pothegadoo', 22, 'Female', 'Flic en Flac', 'Fashion, Dancing, Photography', 'Always ready for a sunset photo.', 20, 27),
-('rayan.h', 'rayan.h@dateconnect.test', 'Rayan Hosany', 30, 'Male', 'Beau Bassin', 'Gaming, Basketball, Technology', 'Gamer, coder and weekend baller.', 25, 35);
+('priya.r', 'priya.r@dateconnect.test', 'Priya Ramsamy', 24, 'Female', 'Quatre Bornes', 'Reading, Cooking, Travelling', 'Bookworm who loves trying new street food.', 22, 30, 'Male'),
+('kevin.l', 'kevin.l@dateconnect.test', 'Kevin Leung', 27, 'Male', 'Port Louis', 'Football, Gaming, Music', 'Weekend football and late night gaming sessions.', 23, 31, 'Female'),
+('clara.v', 'clara.v@dateconnect.test', 'Clara Vallet', 23, 'Female', 'Rose Hill', 'Photography, Fashion, Coffee', 'Always carrying a camera and a coffee.', 21, 29, 'Male'),
+('ravi.d', 'ravi.d@dateconnect.test', 'Ravi Doobur', 30, 'Male', 'Curepipe', 'Fitness, Hiking, Cooking', 'Early hikes, good food and honest conversations.', 25, 35, 'Female'),
+('emma.l', 'emma.l@dateconnect.test', 'Emma Laval', 26, 'Female', 'Vacoas', 'Dancing, Music, Travelling', 'Happiest on a dance floor or planning a trip.', 24, 32, 'Male'),
+('jordan.a', 'jordan.a@dateconnect.test', 'Jordan Ah-Kee', 29, 'Male', 'Grand Baie', 'Technology, Movies, Basketball', 'Software developer and weekend movie critic.', 24, 34, 'Female'),
+('nadia.p', 'nadia.p@dateconnect.test', 'Nadia Peerbux', 28, 'Female', 'Phoenix', 'Yoga, Reading, Gardening', 'Calm mornings, green plants and a good novel.', 25, 35, 'Male'),
+('leo.r', 'leo.r@dateconnect.test', 'Leo Ramjee', 25, 'Male', 'Mahebourg', 'Swimming, Music, Travelling', 'Beach days and road trip playlists.', 22, 30, 'Female'),
+('sam.b', 'sam.b@dateconnect.test', 'Sam Bhujun', 31, 'Other', 'Beau Bassin', 'Art, Writing, Coffee', 'Writer and painter looking for good company.', 26, 38, 'Male, Female, Other, Prefer not to say'),
+('chloe.m', 'chloe.m@dateconnect.test', 'Chloe Moutou', 22, 'Female', 'Flic en Flac', 'Swimming, Photography, Dancing', 'Sunsets, the ocean and spontaneous plans.', 20, 28, 'Male, Female, Other, Prefer not to say'),
+('arjun.g', 'arjun.g@dateconnect.test', 'Arjun Gopal', 33, 'Male', 'Moka', 'Business, Travel, Football', 'Ambitious, curious and a big football fan.', 27, 38, 'Female'),
+('mira.c', 'mira.c@dateconnect.test', 'Mira Chung', 27, 'Prefer not to say', 'Tamarin', 'Hiking, Nature, Photography', 'Trails, waterfalls and quiet weekends.', 24, 33, 'Male, Female, Other, Prefer not to say'),
+('yash.s', 'yash.s@dateconnect.test', 'Yash Seeburn', 24, 'Male', 'Port Louis', 'Gaming, Technology, Anime', 'Gamer by night, student by day.', 21, 29, 'Female'),
+('julie.l', 'julie.l@dateconnect.test', 'Julie Lagesse', 35, 'Female', 'Grand Baie', 'Wine, Cooking, Travel', 'Love long dinners and planning the next holiday.', 30, 42, 'Male'),
+('dev.r', 'dev.r@dateconnect.test', 'Dev Ramlugun', 28, 'Male', 'Triolet', 'Cricket, Music, Cooking', 'Cricket fan who makes a mean curry.', 24, 33, 'Female'),
+('sofia.a', 'sofia.a@dateconnect.test', 'Sofia Ah-Chuen', 25, 'Female', 'Quatre Bornes', 'Art, Fashion, Coffee', 'Sketchbook in my bag at all times.', 23, 31, 'Male'),
+('marc.d', 'marc.d@dateconnect.test', 'Marc Desvaux', 42, 'Male', 'Tamarin', 'Sailing, Golf, Reading', 'Weekends on the water, evenings with a good book.', 35, 48, 'Female'),
+('anya.b', 'anya.b@dateconnect.test', 'Anya Beeharry', 21, 'Female', 'Rose Hill', 'Dancing, Music, Fitness', 'Zumba every week and always singing.', 20, 26, 'Male'),
+('riley.c', 'riley.c@dateconnect.test', 'Riley Cheong', 29, 'Other', 'Curepipe', 'Gaming, Writing, Movies', 'Storyteller who loves a good plot twist.', 24, 35, 'Male, Female, Other, Prefer not to say'),
+('kiran.j', 'kiran.j@dateconnect.test', 'Kiran Jhurry', 32, 'Male', 'Vacoas', 'Running, Fitness, Travelling', 'Marathon runner looking for a training partner.', 27, 38, 'Male, Female, Other, Prefer not to say'),
+('lea.f', 'lea.f@dateconnect.test', 'Lea Fontaine', 30, 'Female', 'Souillac', 'Yoga, Nature, Reading', 'Sunrise yoga and quiet beaches.', 26, 36, 'Male'),
+('omar.t', 'omar.t@dateconnect.test', 'Omar Toorabally', 26, 'Male', 'Pamplemousses', 'Football, Photography, Food', 'Football Sundays and food photography.', 22, 31, 'Female'),
+('tara.m', 'tara.m@dateconnect.test', 'Tara Mungur', 38, 'Female', 'Rose Belle', 'Gardening, Cooking, History', 'Growing my own vegetables and cooking with them.', 32, 45, 'Male'),
+('noel.i', 'noel.i@dateconnect.test', 'Noel Ip', 23, 'Male', 'Goodlands', 'Basketball, Music, Movies', 'Basketball court in the morning, cinema at night.', 20, 28, 'Female'),
+('isha.d', 'isha.d@dateconnect.test', 'Isha Dookhun', 27, 'Female', 'Centre de Flacq', 'Travel, Photography, Swimming', 'Collecting sunsets from every beach on the island.', 24, 33, 'Male'),
+('alex.m', 'alex.m@dateconnect.test', 'Alex Morel', 34, 'Prefer not to say', 'New Grove', 'Technology, Chess, Coffee', 'Chess player and coffee snob.', 28, 40, 'Male, Female, Other, Prefer not to say'),
+('zara.h', 'zara.h@dateconnect.test', 'Zara Hossenbux', 22, 'Female', 'Beau Bassin', 'Fashion, Dancing, Photography', 'Always ready for a night out or a photo shoot.', 20, 28, 'Male'),
+('paul.r', 'paul.r@dateconnect.test', 'Paul Rivet', 45, 'Male', 'Bel Air Riviere Seche', 'Hiking, History, Travel', 'Exploring old places and new trails.', 38, 52, 'Female'),
+('meena.r', 'meena.r@dateconnect.test', 'Meena Ramdass', 31, 'Female', 'Phoenix', 'Cooking, Music, Reading', 'Home cook with a playlist for every recipe.', 27, 37, 'Male'),
+('evan.w', 'evan.w@dateconnect.test', 'Evan Wong', 28, 'Male', 'Moka', 'Cycling, Technology, Travelling', 'Cycling around the island one road at a time.', 24, 34, 'Male, Female, Other, Prefer not to say'),
+('hugo.b', 'hugo.b@dateconnect.test', 'Hugo Bernard', 29, 'Male', 'Curepipe', 'Cycling, Coffee, Photography', 'Coffee first, then a long ride.', 24, 34, 'Female'),
+('neha.k', 'neha.k@dateconnect.test', 'Neha Kowlessur', 26, 'Female', 'Quatre Bornes', 'Dancing, Cooking, Movies', 'Bollywood dance classes and homemade biryani.', 23, 32, 'Male'),
+('ryan.l', 'ryan.l@dateconnect.test', 'Ryan Lam', 31, 'Male', 'Port Louis', 'Basketball, Technology, Gaming', 'Developer by day, point guard by night.', 26, 36, 'Female'),
+('sara.j', 'sara.j@dateconnect.test', 'Sara Jugoo', 24, 'Female', 'Moka', 'Reading, Yoga, Nature', 'Quiet mornings with a book and a cup of tea.', 22, 30, 'Male'),
+('vikash.r', 'vikash.r@dateconnect.test', 'Vikash Ramgoolam', 35, 'Male', 'Mahebourg', 'Fishing, Cooking, Music', 'Fresh fish, slow cooking and old sega songs.', 29, 40, 'Female'),
+('lina.p', 'lina.p@dateconnect.test', 'Lina Pillay', 28, 'Female', 'Rose Hill', 'Art, Photography, Travel', 'Painting the places I travel to.', 25, 34, 'Male'),
+('kevin.s', 'kevin.s@dateconnect.test', 'Kevin Sookram', 22, 'Male', 'Triolet', 'Football, Gaming, Music', 'Football every evening, FIFA every night.', 20, 27, 'Female'),
+('amelie.d', 'amelie.d@dateconnect.test', 'Amelie Dupont', 33, 'Female', 'Tamarin', 'Surfing, Yoga, Travelling', 'Chasing waves on the west coast.', 28, 39, 'Male'),
+('raj.p', 'raj.p@dateconnect.test', 'Raj Purmessur', 40, 'Male', 'Vacoas', 'Running, History, Reading', 'Half marathons and history podcasts.', 33, 46, 'Female'),
+('maya.f', 'maya.f@dateconnect.test', 'Maya Fok', 25, 'Female', 'Beau Bassin', 'Fashion, Coffee, Dancing', 'Thrift shopping and finding the best coffee.', 22, 31, 'Male, Female, Other, Prefer not to say'),
+('tom.n', 'tom.n@dateconnect.test', 'Tom Nairac', 27, 'Other', 'Grand Baie', 'Music, Writing, Movies', 'Songwriter looking for a duet partner.', 23, 33, 'Male, Female, Other, Prefer not to say'),
+('divya.s', 'divya.s@dateconnect.test', 'Divya Seetohul', 30, 'Female', 'Phoenix', 'Cooking, Gardening, Reading', 'Growing herbs and cooking with them.', 26, 36, 'Male'),
+('marco.t', 'marco.t@dateconnect.test', 'Marco Thomas', 37, 'Male', 'Flic en Flac', 'Diving, Travel, Photography', 'Underwater photographer and beach lover.', 30, 42, 'Female'),
+('ella.r', 'ella.r@dateconnect.test', 'Ella Ramsing', 21, 'Female', 'Centre de Flacq', 'Dancing, Music, Fashion', 'Always on the dance floor.', 20, 26, 'Male'),
+('sanjay.b', 'sanjay.b@dateconnect.test', 'Sanjay Boodhoo', 29, 'Male', 'Rose Belle', 'Cricket, Fitness, Cooking', 'Gym, cricket and a good curry after.', 25, 34, 'Female'),
+('chris.a', 'chris.a@dateconnect.test', 'Chris Appadoo', 32, 'Prefer not to say', 'New Grove', 'Chess, Technology, Hiking', 'Chess puzzles and mountain trails.', 27, 38, 'Male, Female, Other, Prefer not to say'),
+('julia.m', 'julia.m@dateconnect.test', 'Julia Maurel', 36, 'Female', 'Souillac', 'Wine, Art, Travel', 'Galleries, wine tasting and weekend getaways.', 31, 43, 'Male'),
+('adam.h', 'adam.h@dateconnect.test', 'Adam Hossen', 23, 'Male', 'Goodlands', 'Gaming, Anime, Technology', 'Anime marathons and building PCs.', 20, 28, 'Female'),
+('priscilla.v', 'priscilla.v@dateconnect.test', 'Priscilla Venkatasamy', 27, 'Female', 'Pamplemousses', 'Gardening, Photography, Nature', 'Garden walks and flower photos.', 24, 33, 'Male'),
+('luc.g', 'luc.g@dateconnect.test', 'Luc Gaspard', 44, 'Male', 'Bel Air Riviere Seche', 'Sailing, Cooking, Golf', 'Sailing on weekends, cooking for friends.', 37, 50, 'Male, Female, Other, Prefer not to say'),
+('oceane.v', 'oceane.v@dateconnect.test', 'Oceane Veerasamy', 24, 'Female', 'Vacoas', 'History, Coffee, Hiking', 'Early riser and sunrise chaser.', 18, 32, 'Male'),
+('helene.r', 'helene.r@dateconnect.test', 'Helene Ramful', 25, 'Female', 'Phoenix', 'Yoga, Football, Anime', 'Always planning the next trip.', 22, 29, 'Male'),
+('manon.c', 'manon.c@dateconnect.test', 'Manon Chan', 20, 'Female', 'Pamplemousses', 'Wine, Cooking, Writing', 'Love the beach, love the mountains even more.', 18, 25, 'Male'),
+('zoe.m', 'zoe.m@dateconnect.test', 'Zoe Maurice', 21, 'Female', 'Triolet', 'Cycling, Nature, Coffee', 'Music on, world off.', 18, 29, 'Male'),
+('cedric.j', 'cedric.j@dateconnect.test', 'Cedric Jeetah', 28, 'Male', 'Beau Bassin', 'Gaming, Fashion, History', 'Big fan of sunsets and good food.', 25, 35, 'Female'),
+('akash.b', 'akash.b@dateconnect.test', 'Akash Bhugaloo', 24, 'Male', 'Triolet', 'Art, Movies, Photography', 'Trying every restaurant on the island.', 18, 29, 'Female'),
+('nitin.e', 'nitin.e@dateconnect.test', 'Nitin Elahee', 21, 'Male', 'Poste de Flacq', 'Swimming, Photography, Reading', 'Always planning the next trip.', 18, 25, 'Female'),
+('tanya.j', 'tanya.j@dateconnect.test', 'Tanya Jeetah', 51, 'Female', 'Goodlands', 'Yoga, Anime, Basketball', 'Dog person, but cats are fine too.', 48, 56, 'Male'),
+('tanya.d', 'tanya.d@dateconnect.test', 'Tanya Dabee', 21, 'Female', 'Black River', 'Coffee, Reading, Cycling', 'Here for good conversations.', 18, 26, 'Male'),
+('kavya.g', 'kavya.g@dateconnect.test', 'Kavya Gopee', 25, 'Female', 'Rose Hill', 'Travelling, Photography, Cricket', 'Dog person, but cats are fine too.', 19, 29, 'Male, Female, Other, Prefer not to say'),
+('ivan.a', 'ivan.a@dateconnect.test', 'Ivan Appadu', 33, 'Male', 'Le Morne', 'Gaming, Cricket, Writing', 'Books, tea and rainy days.', 28, 39, 'Female'),
+('tanya.e', 'tanya.e@dateconnect.test', 'Tanya Elahee', 50, 'Female', 'Rose Belle', 'Fitness, Wine, Fashion', 'Books, tea and rainy days.', 44, 55, 'Male'),
+('umesh.h', 'umesh.h@dateconnect.test', 'Umesh Hurree', 41, 'Male', 'Triolet', 'Nature, Yoga, Diving', 'Foodie who cannot cook. Yet.', 37, 46, 'Female'),
+('ursula.c', 'ursula.c@dateconnect.test', 'Ursula Chan', 21, 'Female', 'Phoenix', 'Cooking, Movies, Coffee', 'Quiet but fun once you get to know me.', 18, 25, 'Male'),
+('zaid.y', 'zaid.y@dateconnect.test', 'Zaid Yerriah', 20, 'Male', 'Plaine Magnien', 'Fitness, Movies, Music', 'Competitive at everything, even board games.', 18, 27, 'Female'),
+('melissa.c', 'melissa.c@dateconnect.test', 'Melissa Chan', 27, 'Female', 'Rose Hill', 'Coffee, Photography, Wine', 'Competitive at everything, even board games.', 23, 34, 'Male'),
+('gita.z', 'gita.z@dateconnect.test', 'Gita Ziadeh', 20, 'Female', 'Saint Pierre', 'Art, Fashion, Cooking', 'Weekend explorer and coffee lover.', 18, 26, 'Male'),
+('gaurav.j', 'gaurav.j@dateconnect.test', 'Gaurav Jeetah', 30, 'Male', 'Trou aux Biches', 'Gaming, Diving, Art', 'Music on, world off.', 26, 34, 'Female'),
+('warren.z', 'warren.z@dateconnect.test', 'Warren Ziadeh', 39, 'Male', 'Port Louis', 'Wine, Reading, Writing', 'Competitive at everything, even board games.', 35, 47, 'Female'),
+('laura.y', 'laura.y@dateconnect.test', 'Laura Yerriah', 26, 'Female', 'Rose Hill', 'Writing, Travelling, Surfing', 'Always planning the next trip.', 23, 30, 'Male, Female, Other, Prefer not to say'),
+('loic.e', 'loic.e@dateconnect.test', 'Loic Elahee', 23, 'Male', 'Terre Rouge', 'Dancing, Surfing, Cooking', 'Competitive at everything, even board games.', 20, 30, 'Female'),
+('melissa.z', 'melissa.z@dateconnect.test', 'Melissa Ziadeh', 40, 'Female', 'Pereybere', 'Travelling, Nature, Writing', 'Competitive at everything, even board games.', 36, 46, 'Male'),
+('celine.r', 'celine.r@dateconnect.test', 'Celine Rose', 49, 'Female', 'Plaine Magnien', 'Cricket, Reading, Basketball', 'Dog person, but cats are fine too.', 43, 53, 'Male'),
+('nikhil.m', 'nikhil.m@dateconnect.test', 'Nikhil Maurice', 32, 'Male', 'Rose Hill', 'Travelling, Gardening, Football', 'Always planning the next trip.', 29, 40, 'Female'),
+('olivier.z', 'olivier.z@dateconnect.test', 'Olivier Ziadeh', 28, 'Male', 'Le Morne', 'Art, Chess, Technology', 'Big fan of sunsets and good food.', 22, 37, 'Female'),
+('rohan.l', 'rohan.l@dateconnect.test', 'Rohan Labonte', 27, 'Male', 'Vacoas', 'Writing, Reading, Fashion', 'Trying every restaurant on the island.', 24, 33, 'Female'),
+('roshni.u', 'roshni.u@dateconnect.test', 'Roshni Unuth', 37, 'Other', 'Curepipe', 'Dancing, Fitness, Gaming', 'Dog person, but cats are fine too.', 31, 43, 'Male, Female, Other, Prefer not to say'),
+('ursula.g', 'ursula.g@dateconnect.test', 'Ursula Gungah', 28, 'Female', 'Black River', 'Writing, Diving, Fashion', 'Music on, world off.', 24, 34, 'Male'),
+('manon.w', 'manon.w@dateconnect.test', 'Manon Wong Kee', 23, 'Female', 'Bambous', 'Running, Cycling, Wine', 'Quiet but fun once you get to know me.', 19, 32, 'Male'),
+('gita.m', 'gita.m@dateconnect.test', 'Gita Maurice', 21, 'Female', 'Mahebourg', 'Gaming, Writing, Dancing', 'Books, tea and rainy days.', 18, 26, 'Male, Female, Other, Prefer not to say'),
+('bruno.y', 'bruno.y@dateconnect.test', 'Bruno Yerriah', 23, 'Male', 'Beau Bassin', 'Art, Writing, Coffee', 'Competitive at everything, even board games.', 18, 28, 'Female'),
+('hassan.g', 'hassan.g@dateconnect.test', 'Hassan Gopee', 21, 'Male', 'Riviere du Rempart', 'Writing, Nature, Hiking', 'Trying every restaurant on the island.', 18, 30, 'Female'),
+('ursula.o', 'ursula.o@dateconnect.test', 'Ursula Oozeer', 27, 'Female', 'Tamarin', 'Anime, Basketball, Cooking', 'Dog person, but cats are fine too.', 24, 31, 'Male'),
+('zoe.i', 'zoe.i@dateconnect.test', 'Zoe Issur', 31, 'Female', 'New Grove', 'Gardening, Gaming, Yoga', 'Foodie who cannot cook. Yet.', 26, 37, 'Male'),
+('gita.a', 'gita.a@dateconnect.test', 'Gita Appadu', 44, 'Female', 'Rose Belle', 'Running, Cooking, Gardening', 'Big fan of sunsets and good food.', 39, 49, 'Male'),
+('oceane.d', 'oceane.d@dateconnect.test', 'Oceane Dabee', 35, 'Female', 'Triolet', 'Photography, Chess, Writing', 'Always planning the next trip.', 30, 39, 'Male'),
+('gaurav.y', 'gaurav.y@dateconnect.test', 'Gaurav Yerriah', 19, 'Male', 'Port Louis', 'Music, Fashion, Coffee', 'Early riser and sunrise chaser.', 18, 27, 'Female'),
+('laura.s', 'laura.s@dateconnect.test', 'Laura Seegoolam', 39, 'Female', 'Centre de Flacq', 'Travelling, Swimming, Wine', 'Competitive at everything, even board games.', 35, 46, 'Male'),
+('zaid.m', 'zaid.m@dateconnect.test', 'Zaid Maurice', 27, 'Male', 'Triolet', 'Gardening, Diving, Wine', 'Weekend explorer and coffee lover.', 21, 34, 'Female'),
+('nikhil.s', 'nikhil.s@dateconnect.test', 'Nikhil Seegoolam', 31, 'Male', 'Grand Gaube', 'Gardening, Photography, Football', 'Trying every restaurant on the island.', 26, 38, 'Male, Female, Other, Prefer not to say'),
+('vincent.s', 'vincent.s@dateconnect.test', 'Vincent Sobhee', 40, 'Male', 'Bel Air Riviere Seche', 'Diving, Yoga, Travelling', 'Always planning the next trip.', 37, 45, 'Female'),
+('stephane.r', 'stephane.r@dateconnect.test', 'Stephane Ramdin', 27, 'Male', 'New Grove', 'Dancing, Movies, Travelling', 'Weekend explorer and coffee lover.', 22, 36, 'Female'),
+('oceane.k', 'oceane.k@dateconnect.test', 'Oceane Koonjul', 30, 'Female', 'Plaine Magnien', 'Wine, Reading, Photography', 'Early riser and sunrise chaser.', 24, 36, 'Male'),
+('celine.n', 'celine.n@dateconnect.test', 'Celine Nunkoo', 46, 'Female', 'Terre Rouge', 'Hiking, Nature, Running', 'Competitive at everything, even board games.', 43, 51, 'Male'),
+('fabien.p', 'fabien.p@dateconnect.test', 'Fabien Persand', 28, 'Male', 'Vacoas', 'Cycling, Fashion, Art', 'Gym in the morning, Netflix at night.', 22, 35, 'Female'),
+('stephane.j', 'stephane.j@dateconnect.test', 'Stephane Jeetah', 48, 'Male', 'Blue Bay', 'Chess, Wine, Technology', 'Always planning the next trip.', 44, 56, 'Female'),
+('manon.r', 'manon.r@dateconnect.test', 'Manon Rose', 50, 'Prefer not to say', 'Rose Belle', 'Technology, Movies, Coffee', 'Here for good conversations.', 46, 56, 'Male, Female, Other, Prefer not to say'),
+('quentin.g', 'quentin.g@dateconnect.test', 'Quentin Gungah', 21, 'Male', 'Curepipe', 'Basketball, Yoga, Reading', 'Gym in the morning, Netflix at night.', 18, 29, 'Female'),
+('bruno.r', 'bruno.r@dateconnect.test', 'Bruno Ramful', 20, 'Male', 'Vacoas', 'History, Music, Travelling', 'Competitive at everything, even board games.', 18, 27, 'Female'),
+('stephane.o', 'stephane.o@dateconnect.test', 'Stephane Oozeer', 21, 'Male', 'Bel Air Riviere Seche', 'Writing, Gaming, Hiking', 'Love the beach, love the mountains even more.', 18, 27, 'Male, Female, Other, Prefer not to say'),
+('warren.v', 'warren.v@dateconnect.test', 'Warren Veerasamy', 29, 'Male', 'Terre Rouge', 'Hiking, Nature, Chess', 'Gym in the morning, Netflix at night.', 25, 34, 'Female'),
+('gita.t', 'gita.t@dateconnect.test', 'Gita Tse', 26, 'Female', 'Bambous', 'Cooking, Cricket, Coffee', 'Here for good conversations.', 23, 30, 'Male'),
+('jean.g', 'jean.g@dateconnect.test', 'Jean Gopee', 32, 'Male', 'Trou aux Biches', 'Diving, Fitness, Technology', 'Always planning the next trip.', 27, 36, 'Female'),
+('nitin.o', 'nitin.o@dateconnect.test', 'Nitin Oozeer', 30, 'Male', 'Rose Belle', 'Football, Basketball, Running', 'Big fan of sunsets and good food.', 26, 36, 'Female'),
+('zoe.r', 'zoe.r@dateconnect.test', 'Zoe Ramdin', 48, 'Female', 'Cap Malheureux', 'Technology, Gaming, Wine', 'Trying every restaurant on the island.', 42, 53, 'Male'),
+('manon.f', 'manon.f@dateconnect.test', 'Manon Fanchette', 23, 'Female', 'Saint Pierre', 'Yoga, Reading, Music', 'Early riser and sunrise chaser.', 20, 27, 'Male'),
+('ivan.w', 'ivan.w@dateconnect.test', 'Ivan Wong Kee', 19, 'Male', 'Quatre Bornes', 'Technology, Art, Surfing', 'Big fan of sunsets and good food.', 18, 28, 'Female'),
+('manon.p', 'manon.p@dateconnect.test', 'Manon Persand', 19, 'Other', 'Moka', 'Art, Technology, Photography', 'Early riser and sunrise chaser.', 18, 23, 'Male, Female, Other, Prefer not to say'),
+('pranav.j', 'pranav.j@dateconnect.test', 'Pranav Jeetah', 20, 'Male', 'Riviere du Rempart', 'Gardening, Music, History', 'Gym in the morning, Netflix at night.', 18, 24, 'Female'),
+('shreya.g', 'shreya.g@dateconnect.test', 'Shreya Gopee', 22, 'Female', 'Saint Pierre', 'Music, Diving, Reading', 'Foodie who cannot cook. Yet.', 18, 26, 'Male, Female, Other, Prefer not to say'),
+('nitin.k', 'nitin.k@dateconnect.test', 'Nitin Koonjul', 37, 'Male', 'Saint Pierre', 'Travelling, History, Chess', 'Competitive at everything, even board games.', 31, 42, 'Female'),
+('vincent.z', 'vincent.z@dateconnect.test', 'Vincent Ziadeh', 22, 'Male', 'Saint Pierre', 'Fitness, Cycling, Anime', 'Gym in the morning, Netflix at night.', 18, 29, 'Female'),
+('ursula.s', 'ursula.s@dateconnect.test', 'Ursula Seegoolam', 22, 'Female', 'New Grove', 'Gardening, Gaming, Hiking', 'Gym in the morning, Netflix at night.', 18, 26, 'Male'),
+('zaid.g', 'zaid.g@dateconnect.test', 'Zaid Gopee', 22, 'Male', 'Vacoas', 'Hiking, Technology, History', 'Gym in the morning, Netflix at night.', 18, 27, 'Female'),
+('dylan.h', 'dylan.h@dateconnect.test', 'Dylan Hurree', 51, 'Male', 'Tamarin', 'Reading, Hiking, Yoga', 'Weekend explorer and coffee lover.', 45, 58, 'Female'),
+('fabien.z', 'fabien.z@dateconnect.test', 'Fabien Ziadeh', 50, 'Male', 'New Grove', 'Music, Gardening, Art', 'Trying every restaurant on the island.', 44, 55, 'Female'),
+('olivier.c', 'olivier.c@dateconnect.test', 'Olivier Chan', 21, 'Male', 'Terre Rouge', 'Surfing, Technology, Music', 'Gym in the morning, Netflix at night.', 18, 28, 'Female'),
+('shreya.j', 'shreya.j@dateconnect.test', 'Shreya Jeetah', 23, 'Female', 'Quatre Bornes', 'Anime, Diving, Writing', 'Love the beach, love the mountains even more.', 20, 28, 'Male'),
+('nitin.a', 'nitin.a@dateconnect.test', 'Nitin Appadu', 38, 'Male', 'Saint Pierre', 'Fitness, Nature, Hiking', 'Love the beach, love the mountains even more.', 32, 46, 'Female'),
+('mehdi.r', 'mehdi.r@dateconnect.test', 'Mehdi Ramdin', 26, 'Male', 'Grand Baie', 'Yoga, Cooking, Swimming', 'Competitive at everything, even board games.', 21, 32, 'Male, Female, Other, Prefer not to say'),
+('warren.p', 'warren.p@dateconnect.test', 'Warren Persand', 43, 'Male', 'Tamarin', 'History, Travelling, Yoga', 'Quiet but fun once you get to know me.', 38, 51, 'Female'),
+('ines.r', 'ines.r@dateconnect.test', 'Ines Rose', 28, 'Female', 'Le Morne', 'Football, Coffee, Cricket', 'Early riser and sunrise chaser.', 23, 32, 'Male'),
+('pranav.a', 'pranav.a@dateconnect.test', 'Pranav Appadu', 49, 'Male', 'Beau Bassin', 'Fashion, Cycling, Cricket', 'Dog person, but cats are fine too.', 46, 55, 'Female'),
+('pooja.b', 'pooja.b@dateconnect.test', 'Pooja Bhugaloo', 21, 'Female', 'Triolet', 'Dancing, Cricket, Gaming', 'Here for good conversations.', 18, 27, 'Male'),
+('roshni.c', 'roshni.c@dateconnect.test', 'Roshni Chan', 30, 'Female', 'Trou aux Biches', 'Fitness, Travelling, Basketball', 'Competitive at everything, even board games.', 24, 38, 'Male'),
+('zoe.v', 'zoe.v@dateconnect.test', 'Zoe Veerasamy', 33, 'Female', 'Beau Bassin', 'Wine, Surfing, Music', 'Weekend explorer and coffee lover.', 29, 37, 'Male'),
+('fabien.u', 'fabien.u@dateconnect.test', 'Fabien Unuth', 38, 'Male', 'Flic en Flac', 'Writing, Diving, History', 'Always planning the next trip.', 34, 47, 'Female'),
+('tanya.r', 'tanya.r@dateconnect.test', 'Tanya Ramdin', 44, 'Female', 'Phoenix', 'Hiking, Reading, Gaming', 'Music on, world off.', 41, 48, 'Male'),
+('celine.f', 'celine.f@dateconnect.test', 'Celine Fanchette', 49, 'Female', 'Bambous', 'Hiking, Cycling, Basketball', 'Quiet but fun once you get to know me.', 45, 54, 'Male'),
+('stephane.t', 'stephane.t@dateconnect.test', 'Stephane Tse', 49, 'Male', 'Trou aux Biches', 'Technology, Gardening, Fashion', 'Trying every restaurant on the island.', 43, 58, 'Male, Female, Other, Prefer not to say'),
+('shreya.s', 'shreya.s@dateconnect.test', 'Shreya Sobhee', 42, 'Female', 'Mahebourg', 'Dancing, Yoga, Cycling', 'Always planning the next trip.', 37, 49, 'Male'),
+('bianca.p', 'bianca.p@dateconnect.test', 'Bianca Persand', 20, 'Female', 'Pamplemousses', 'Cycling, Gardening, Technology', 'Looking for someone to share adventures with.', 18, 29, 'Male'),
+('hassan.k', 'hassan.k@dateconnect.test', 'Hassan Koonjul', 21, 'Male', 'Port Louis', 'Hiking, Surfing, Swimming', 'Foodie who cannot cook. Yet.', 18, 25, 'Female'),
+('gaurav.t', 'gaurav.t@dateconnect.test', 'Gaurav Tse', 21, 'Male', 'Grand Gaube', 'Cooking, Nature, Fitness', 'Foodie who cannot cook. Yet.', 18, 26, 'Female'),
+('fatima.m', 'fatima.m@dateconnect.test', 'Fatima Maurice', 47, 'Female', 'Plaine Magnien', 'Reading, Technology, Diving', 'Here for good conversations.', 42, 55, 'Male'),
+('vanessa.n', 'vanessa.n@dateconnect.test', 'Vanessa Nunkoo', 47, 'Female', 'Triolet', 'Nature, Cycling, Swimming', 'Big fan of sunsets and good food.', 43, 54, 'Male'),
+('pranav.g', 'pranav.g@dateconnect.test', 'Pranav Gopee', 19, 'Male', 'Belle Mare', 'Coffee, Cooking, Surfing', 'Weekend explorer and coffee lover.', 18, 28, 'Female'),
+('nisha.m', 'nisha.m@dateconnect.test', 'Nisha Maurice', 29, 'Female', 'Grand Baie', 'Gaming, Basketball, Travelling', 'Early riser and sunrise chaser.', 24, 38, 'Male'),
+('rania.o', 'rania.o@dateconnect.test', 'Rania Oozeer', 29, 'Female', 'Bambous', 'Writing, Nature, Gaming', 'Dog person, but cats are fine too.', 26, 33, 'Male'),
+('jasmine.d', 'jasmine.d@dateconnect.test', 'Jasmine Dabee', 34, 'Female', 'Pamplemousses', 'Technology, Gardening, Photography', 'Books, tea and rainy days.', 31, 42, 'Male, Female, Other, Prefer not to say'),
+('laura.r', 'laura.r@dateconnect.test', 'Laura Ramdin', 26, 'Female', 'Flic en Flac', 'Swimming, Writing, Wine', 'Gym in the morning, Netflix at night.', 21, 35, 'Male'),
+('loic.z', 'loic.z@dateconnect.test', 'Loic Ziadeh', 20, 'Male', 'Rose Belle', 'Travelling, History, Cycling', 'Looking for someone to share adventures with.', 18, 29, 'Female'),
+('warren.s', 'warren.s@dateconnect.test', 'Warren Sobhee', 26, 'Male', 'Beau Bassin', 'Chess, Cricket, Travelling', 'Books, tea and rainy days.', 21, 32, 'Female'),
+('cedric.r', 'cedric.r@dateconnect.test', 'Cedric Ramdin', 21, 'Male', 'Port Louis', 'Movies, Coffee, Technology', 'Here for good conversations.', 18, 30, 'Female'),
+('nisha.v', 'nisha.v@dateconnect.test', 'Nisha Veerasamy', 36, 'Female', 'Rose Hill', 'Nature, Chess, Gaming', 'Looking for someone to share adventures with.', 33, 41, 'Male'),
+('hassan.p', 'hassan.p@dateconnect.test', 'Hassan Persand', 22, 'Male', 'Curepipe', 'Basketball, Running, Yoga', 'Early riser and sunrise chaser.', 18, 28, 'Female'),
+('bianca.t', 'bianca.t@dateconnect.test', 'Bianca Tse', 43, 'Female', 'New Grove', 'Gaming, Running, Reading', 'Music on, world off.', 37, 47, 'Male'),
+('vanessa.t', 'vanessa.t@dateconnect.test', 'Vanessa Tse', 27, 'Female', 'Plaine Magnien', 'Travelling, Art, Hiking', 'Always planning the next trip.', 21, 31, 'Male'),
+('yasmin.y', 'yasmin.y@dateconnect.test', 'Yasmin Yerriah', 34, 'Female', 'Pamplemousses', 'Fitness, Running, Chess', 'Early riser and sunrise chaser.', 31, 39, 'Male'),
+('fatima.e', 'fatima.e@dateconnect.test', 'Fatima Elahee', 47, 'Prefer not to say', 'Bambous', 'Cycling, Movies, Photography', 'Early riser and sunrise chaser.', 44, 55, 'Male, Female, Other, Prefer not to say'),
+('nadine.b', 'nadine.b@dateconnect.test', 'Nadine Boolell', 27, 'Female', 'Rose Hill', 'Dancing, Travelling, Coffee', 'Took a break, now back and ready to meet people.', 24, 33, 'Male'),
+('kunal.s', 'kunal.s@dateconnect.test', 'Kunal Sewraj', 31, 'Male', 'Vacoas', 'Football, Technology, Cooking', 'Back after a busy year at work.', 26, 37, 'Female'),
+('lucie.m', 'lucie.m@dateconnect.test', 'Lucie Mamet', 24, 'Female', 'Grand Baie', 'Swimming, Photography, Music', 'Beach days and good playlists.', 21, 30, 'Male'),
+('arnav.d', 'arnav.d@dateconnect.test', 'Arnav Dabeesing', 29, 'Male', 'Port Louis', 'Fitness, Movies, Travel', 'Gym, cinema and weekend road trips.', 25, 34, 'Female'),
+('sabrina.l', 'sabrina.l@dateconnect.test', 'Sabrina Lai', 33, 'Female', 'Curepipe', 'Reading, Art, Gardening', 'Second chapter, same love for books.', 28, 40, 'Male'),
+('yohan.r', 'yohan.r@dateconnect.test', 'Yohan Ravina', 26, 'Male', 'Tamarin', 'Surfing, Music, Hiking', 'West coast waves and mountain trails.', 23, 31, 'Female'),
+('pallavi.c', 'pallavi.c@dateconnect.test', 'Pallavi Chummun', 28, 'Female', 'Quatre Bornes', 'Cooking, Yoga, Movies', 'Home cook and yoga lover.', 25, 34, 'Male'),
+('mathieu.g', 'mathieu.g@dateconnect.test', 'Mathieu Gentil', 35, 'Male', 'Moka', 'Cycling, History, Wine', 'Cycling the island and visiting old places.', 29, 42, 'Female'),
+('aanya.p', 'aanya.p@dateconnect.test', 'Aanya Pothegadoo', 22, 'Female', 'Flic en Flac', 'Fashion, Dancing, Photography', 'Always ready for a sunset photo.', 20, 27, 'Male'),
+('rayan.h', 'rayan.h@dateconnect.test', 'Rayan Hosany', 30, 'Male', 'Beau Bassin', 'Gaming, Basketball, Technology', 'Gamer, coder and weekend baller.', 25, 35, 'Male, Female, Other, Prefer not to say');
 
 INSERT INTO UserAccounts
 (
@@ -321,6 +329,24 @@ WHERE NOT EXISTS
     FROM Profiles savedProfile
     WHERE savedProfile.UserID = account.UserID
 );
+
+INSERT INTO ProfileGenderPreferences (UserID, PreferredGender)
+SELECT account.UserID, genderOption.Gender
+FROM #TestLoginUsers testUser
+INNER JOIN UserAccounts account
+    ON account.Username = testUser.Username
+CROSS APPLY
+(
+    VALUES ('Male'), ('Female'), ('Other'), ('Prefer not to say')
+) genderOption (Gender)
+WHERE ', ' + testUser.PreferredGenders + ', ' LIKE '%, ' + genderOption.Gender + ', %'
+  AND NOT EXISTS
+  (
+      SELECT 1
+      FROM ProfileGenderPreferences existingPreference
+      WHERE existingPreference.UserID = account.UserID
+        AND existingPreference.PreferredGender = genderOption.Gender
+  );
 
 INSERT INTO ActivityLog (Username, Action)
 SELECT testUser.Username, 'Registered'
@@ -6467,6 +6493,425 @@ WHERE NOT EXISTS
     WHERE existingLog.Username = deletedAccount.Username AND existingLog.Action = deletedAccount.Action
 );
 
+DECLARE @NewUserPasswordHash VARCHAR(255) = 'PBKDF2-SHA256:600000:3FXMevlW47thvBhhtZTWqw==:r5fAFJp1oTl9cwHizkI39vwPZ1jEpcSqLo+tw5PX6Ho=';
+DECLARE @Today DATETIME = CAST(CAST(GETDATE() AS DATE) AS DATETIME);
+
+CREATE TABLE #NewUsers
+(
+    Username VARCHAR(50),
+    Email VARCHAR(255),
+    [Name] VARCHAR(100),
+    Age INT,
+    Gender VARCHAR(20),
+    LocationName VARCHAR(100),
+    Interests VARCHAR(500),
+    Bio VARCHAR(500),
+    MinPreferredAge INT,
+    MaxPreferredAge INT,
+    PreferredGenders VARCHAR(100),
+    JoinedDaysAgo INT
+);
+
+INSERT INTO #NewUsers (Username, Email, [Name], Age, Gender, LocationName, Interests, Bio, MinPreferredAge, MaxPreferredAge, PreferredGenders, JoinedDaysAgo) VALUES
+('karan.b', 'karan.b@dateconnect.test', 'Karan Bhujun', 29, 'Male', 'Port Louis', 'Business, Cars, Gym', 'Entrepreneur. Ask me how to earn money from home.', 22, 35, 'Female', 60),
+('nathan.f', 'nathan.f@dateconnect.test', 'Nathan Fontaine', 31, 'Male', 'Curepipe', 'Football, Movies, Cars', 'Just here to have fun.', 21, 32, 'Female', 52),
+('sasha.k', 'sasha.k@dateconnect.test', 'Sasha Kistnen', 26, 'Female', 'Grand Baie', 'Fashion, Travel, Photography', 'Model and traveller. Message me on my other app.', 24, 40, 'Male', 30),
+('vijay.m', 'vijay.m@dateconnect.test', 'Vijay Mungur', 34, 'Male', 'Rose Hill', 'Gym, Music, Nightlife', 'Gym every day, party every weekend.', 20, 30, 'Female', 40),
+('lola.d', 'lola.d@dateconnect.test', 'Lola Duval', 24, 'Female', 'Flic en Flac', 'Shopping, Beach, Fashion', 'Check my link for exclusive deals.', 22, 45, 'Male', 25),
+('amit.r', 'amit.r@dateconnect.test', 'Amit Ramdhony', 27, 'Male', 'Vacoas', 'Cricket, Technology, Movies', 'Software tester by day, cricket fan by night.', 22, 30, 'Female', 35),
+('elise.b', 'elise.b@dateconnect.test', 'Elise Bertrand', 29, 'Female', 'Moka', 'Reading, Wine, Hiking', 'Bookworm who loves a good trail.', 27, 38, 'Male', 70),
+('tristan.l', 'tristan.l@dateconnect.test', 'Tristan Lagesse', 25, 'Male', 'Tamarin', 'Surfing, Music, Beach', 'Surf in the morning, guitar at night.', 20, 28, 'Female', 45),
+('kavita.n', 'kavita.n@dateconnect.test', 'Kavita Nundlall', 31, 'Female', 'Quatre Bornes', 'Cooking, Dancing, Yoga', 'Bollywood dance and spicy food.', 28, 38, 'Male', 90),
+('bryan.c', 'bryan.c@dateconnect.test', 'Bryan Clarisse', 28, 'Male', 'Phoenix', 'Gym, Fitness, Cooking', 'Personal trainer. Fitness is my life.', 21, 32, 'Female', 28),
+('aisha.r', 'aisha.r@dateconnect.test', 'Aisha Rahim', 23, 'Female', 'Beau Bassin', 'Art, Coffee, Music', 'Painter and coffee addict.', 22, 30, 'Male', 55),
+('jerome.p', 'jerome.p@dateconnect.test', 'Jerome Pierre', 36, 'Male', 'Mahebourg', 'Fishing, Boats, Cooking', 'Fisherman''s son, still love the sea.', 28, 40, 'Female', 65),
+('nina.s', 'nina.s@dateconnect.test', 'Nina Seegoolam', 27, 'Female', 'Pereybere', 'Beach, Yoga, Travel', 'Sunsets in the north are the best.', 24, 34, 'Male', 75),
+('deepak.t', 'deepak.t@dateconnect.test', 'Deepak Teeluck', 30, 'Male', 'Centre de Flacq', 'Cricket, Gaming, Food', 'Big foodie and weekend gamer.', 23, 32, 'Female', 48),
+('maelle.g', 'maelle.g@dateconnect.test', 'Maelle Gaspard', 22, 'Female', 'Black River', 'Hiking, Animals, Photography', 'Mountain hikes and dog walks.', 21, 30, 'Male', 58),
+('ishaan.v', 'ishaan.v@dateconnect.test', 'Ishaan Veerasamy', 26, 'Male', 'Goodlands', 'Music, Football, Movies', 'Drummer in a local band.', 21, 29, 'Female', 22),
+('rachel.o', 'rachel.o@dateconnect.test', 'Rachel Ollivier', 33, 'Female', 'Belle Mare', 'Kitesurfing, Travel, Wine', 'Kitesurfer looking for an adventure buddy.', 29, 42, 'Male', 110),
+('samuel.k', 'samuel.k@dateconnect.test', 'Samuel Koenig', 24, 'Male', 'Triolet', 'Basketball, Gaming, Music', 'Basketball on weekends, games at night.', 20, 28, 'Female', 38),
+('anisha.p', 'anisha.p@dateconnect.test', 'Anisha Pydiah', 28, 'Female', 'Saint Pierre', 'Dancing, Cooking, Movies', 'Sega dancer and movie lover.', 25, 35, 'Male', 15),
+('thomas.e', 'thomas.e@dateconnect.test', 'Thomas Edouard', 30, 'Other', 'Blue Bay', 'Snorkelling, Art, Reading', 'Snorkelling at Blue Bay most mornings.', 24, 36, 'Male, Female, Other, Prefer not to say', 80);
+
+INSERT INTO UserAccounts (Username, Email, [Password], Role, RegisteredAt, AccountStatus)
+SELECT newUser.Username, newUser.Email, @NewUserPasswordHash, 'User',
+    DATEADD(MINUTE, 600, DATEADD(DAY, -newUser.JoinedDaysAgo, @Today)), 'Active'
+FROM #NewUsers newUser
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM UserAccounts account
+    WHERE account.Username = newUser.Username OR account.Email = newUser.Email
+);
+
+INSERT INTO Profiles ([Name], Age, Gender, Location, LocationID, Interests, Bio, MinPreferredAge, MaxPreferredAge, UserID)
+SELECT newUser.[Name], newUser.Age, newUser.Gender, savedLocation.Name, savedLocation.LocationID,
+    newUser.Interests, newUser.Bio, newUser.MinPreferredAge, newUser.MaxPreferredAge, account.UserID
+FROM #NewUsers newUser
+INNER JOIN UserAccounts account ON account.Username = newUser.Username
+INNER JOIN Locations savedLocation ON savedLocation.Name = newUser.LocationName
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM Profiles savedProfile WHERE savedProfile.UserID = account.UserID
+);
+
+INSERT INTO ProfileGenderPreferences (UserID, PreferredGender)
+SELECT account.UserID, genderOption.Gender
+FROM #NewUsers newUser
+INNER JOIN UserAccounts account ON account.Username = newUser.Username
+CROSS APPLY
+(
+    VALUES ('Male'), ('Female'), ('Other'), ('Prefer not to say')
+) genderOption (Gender)
+WHERE ', ' + newUser.PreferredGenders + ', ' LIKE '%, ' + genderOption.Gender + ', %'
+  AND NOT EXISTS
+  (
+      SELECT 1 FROM ProfileGenderPreferences existingPreference
+      WHERE existingPreference.UserID = account.UserID
+        AND existingPreference.PreferredGender = genderOption.Gender
+  );
+
+INSERT INTO ActivityLog (Username, Action, ActionAt)
+SELECT newUser.Username, 'Registered', DATEADD(MINUTE, 600, DATEADD(DAY, -newUser.JoinedDaysAgo, @Today))
+FROM #NewUsers newUser
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM ActivityLog existingLog
+    WHERE existingLog.Username = newUser.Username AND existingLog.Action = 'Registered'
+);
+
+CREATE TABLE #NewUserLikes (Username VARCHAR(50), TargetUsername VARCHAR(50), Action VARCHAR(7), DaysAgo INT);
+INSERT INTO #NewUserLikes (Username, TargetUsername, Action, DaysAgo) VALUES
+('karan.b', 'nadia.p', 'LIKE', 29),
+('karan.b', 'chloe.m', 'LIKE', 28),
+('karan.b', 'sofia.a', 'LIKE', 28),
+('karan.b', 'maya.f', 'LIKE', 27),
+('nadia.p', 'karan.b', 'DISLIKE', 28),
+('nathan.f', 'lea.f', 'LIKE', 25),
+('nathan.f', 'isha.d', 'LIKE', 24),
+('nathan.f', 'neha.k', 'LIKE', 22),
+('lea.f', 'nathan.f', 'DISLIKE', 24),
+('sasha.k', 'kevin.l', 'LIKE', 15),
+('sasha.k', 'jordan.a', 'LIKE', 15),
+('sasha.k', 'dev.r', 'LIKE', 14),
+('sasha.k', 'arjun.g', 'LIKE', 14),
+('jordan.a', 'sasha.k', 'LIKE', 14),
+('dev.r', 'sasha.k', 'LIKE', 13),
+('vijay.m', 'sara.j', 'LIKE', 12),
+('vijay.m', 'lina.p', 'LIKE', 12),
+('sara.j', 'vijay.m', 'DISLIKE', 11),
+('lola.d', 'leo.r', 'LIKE', 8),
+('lola.d', 'omar.t', 'LIKE', 7),
+('lola.d', 'yohan.r', 'LIKE', 7),
+('omar.t', 'lola.d', 'LIKE', 6),
+('amit.r', 'zara.h', 'LIKE', 20),
+('amit.r', 'ella.r', 'LIKE', 18),
+('amit.r', 'aanya.p', 'LIKE', 15),
+('aanya.p', 'amit.r', 'LIKE', 14),
+('elise.b', 'kevin.l', 'LIKE', 40),
+('elise.b', 'rayan.h', 'LIKE', 38),
+('elise.b', 'mathieu.g', 'LIKE', 35),
+('mathieu.g', 'elise.b', 'LIKE', 34),
+('rayan.h', 'elise.b', 'LIKE', 30),
+('tristan.l', 'sofia.a', 'LIKE', 22),
+('tristan.l', 'chloe.m', 'LIKE', 20),
+('tristan.l', 'lina.p', 'LIKE', 9),
+('sofia.a', 'tristan.l', 'LIKE', 21),
+('kavita.n', 'ravi.d', 'LIKE', 45),
+('kavita.n', 'yohan.r', 'LIKE', 40),
+('ravi.d', 'kavita.n', 'LIKE', 44),
+('yohan.r', 'kavita.n', 'LIKE', 38),
+('bryan.c', 'zoe.m', 'LIKE', 10),
+('bryan.c', 'manon.c', 'LIKE', 9),
+('bryan.c', 'isha.d', 'LIKE', 9),
+('manon.c', 'bryan.c', 'LIKE', 8),
+('aisha.r', 'kevin.l', 'LIKE', 33),
+('aisha.r', 'omar.t', 'LIKE', 31),
+('kevin.l', 'aisha.r', 'LIKE', 30),
+('jerome.p', 'nadia.p', 'LIKE', 28),
+('jerome.p', 'aanya.p', 'LIKE', 16),
+('nadia.p', 'jerome.p', 'LIKE', 27),
+('nina.s', 'leo.r', 'LIKE', 36),
+('nina.s', 'jordan.a', 'LIKE', 34),
+('nina.s', 'dev.r', 'LIKE', 30),
+('jordan.a', 'nina.s', 'LIKE', 33),
+('leo.r', 'nina.s', 'LIKE', 35),
+('deepak.t', 'neha.k', 'LIKE', 25),
+('deepak.t', 'maya.f', 'LIKE', 24),
+('neha.k', 'deepak.t', 'LIKE', 23),
+('maelle.g', 'arjun.g', 'LIKE', 32),
+('maelle.g', 'rayan.h', 'LIKE', 29),
+('arjun.g', 'maelle.g', 'LIKE', 31),
+('ishaan.v', 'sara.j', 'LIKE', 12),
+('ishaan.v', 'ella.r', 'LIKE', 11),
+('ishaan.v', 'zara.h', 'LIKE', 10),
+('zara.h', 'ishaan.v', 'LIKE', 9),
+('rachel.o', 'mathieu.g', 'LIKE', 50),
+('rachel.o', 'ravi.d', 'LIKE', 47),
+('mathieu.g', 'rachel.o', 'DISLIKE', 46),
+('samuel.k', 'lea.f', 'LIKE', 19),
+('samuel.k', 'emma.l', 'LIKE', 17),
+('emma.l', 'samuel.k', 'LIKE', 16),
+('anisha.p', 'jordan.a', 'LIKE', 6),
+('anisha.p', 'dev.r', 'LIKE', 5),
+('dev.r', 'anisha.p', 'LIKE', 4),
+('thomas.e', 'sam.b', 'LIKE', 26),
+('thomas.e', 'riley.c', 'LIKE', 25),
+('riley.c', 'thomas.e', 'LIKE', 24);
+
+INSERT INTO MatchActions (Action, ActionAt, UserID, TargetUserID)
+SELECT plannedLike.Action, DATEADD(MINUTE, 540, DATEADD(DAY, -plannedLike.DaysAgo, @Today)), liker.UserID, target.UserID
+FROM #NewUserLikes plannedLike
+INNER JOIN UserAccounts liker ON liker.Username = plannedLike.Username
+INNER JOIN UserAccounts target ON target.Username = plannedLike.TargetUsername
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM MatchActions existingAction
+    WHERE existingAction.UserID = liker.UserID AND existingAction.TargetUserID = target.UserID
+);
+
+INSERT INTO Matches (Profile1ID, Profile2ID)
+SELECT DISTINCT
+    CASE WHEN firstProfile.ProfileID < secondProfile.ProfileID THEN firstProfile.ProfileID ELSE secondProfile.ProfileID END,
+    CASE WHEN firstProfile.ProfileID < secondProfile.ProfileID THEN secondProfile.ProfileID ELSE firstProfile.ProfileID END
+FROM #NewUserLikes plannedLike
+INNER JOIN #NewUserLikes likeBack
+    ON likeBack.Username = plannedLike.TargetUsername
+   AND likeBack.TargetUsername = plannedLike.Username
+   AND likeBack.Action = 'LIKE'
+INNER JOIN UserAccounts firstAccount ON firstAccount.Username = plannedLike.Username
+INNER JOIN UserAccounts secondAccount ON secondAccount.Username = plannedLike.TargetUsername
+INNER JOIN Profiles firstProfile ON firstProfile.UserID = firstAccount.UserID
+INNER JOIN Profiles secondProfile ON secondProfile.UserID = secondAccount.UserID
+WHERE plannedLike.Action = 'LIKE'
+  AND NOT EXISTS
+  (
+      SELECT 1 FROM Matches existingMatch
+      WHERE existingMatch.Profile1ID = CASE WHEN firstProfile.ProfileID < secondProfile.ProfileID THEN firstProfile.ProfileID ELSE secondProfile.ProfileID END
+        AND existingMatch.Profile2ID = CASE WHEN firstProfile.ProfileID < secondProfile.ProfileID THEN secondProfile.ProfileID ELSE firstProfile.ProfileID END
+  );
+
+CREATE TABLE #NewUserMessages (SenderUsername VARCHAR(50), ReceiverUsername VARCHAR(50), MessageText NVARCHAR(500), DaysAgo INT, MinuteOfDay INT);
+INSERT INTO #NewUserMessages (SenderUsername, ReceiverUsername, MessageText, DaysAgo, MinuteOfDay) VALUES
+('karan.b', 'priya.r', N'Hi Priya, are you interested in making extra money?', 26, 600),
+('priya.r', 'karan.b', N'Not really, I just wanted to chat', 26, 640),
+('karan.b', 'priya.r', N'It is easy, you just invest 5000 rupees in my crypto plan', 25, 560),
+('karan.b', 'priya.r', N'Send me your bank details and I will set it up', 25, 565),
+('karan.b', 'clara.v', N'Hey Clara, I have a great business opportunity for you', 24, 700),
+('clara.v', 'karan.b', N'No thank you', 24, 760),
+('nathan.f', 'chloe.m', N'Hey, you never replied to me', 20, 1300),
+('chloe.m', 'nathan.f', N'Sorry, I don''t think we are a good match', 20, 1320),
+('nathan.f', 'chloe.m', N'You think you are too good for me?', 19, 90),
+('nathan.f', 'chloe.m', N'Answer me', 19, 95),
+('nathan.f', 'zara.h', N'Why did you ignore my message', 18, 1250),
+('zara.h', 'nathan.f', N'Please stop messaging me', 18, 1270),
+('sasha.k', 'jordan.a', N'Hi handsome, I am not really on this app much', 14, 1200),
+('jordan.a', 'sasha.k', N'Oh okay, where else are you?', 14, 1230),
+('sasha.k', 'jordan.a', N'Add me on my other app, I send the link', 13, 600),
+('sasha.k', 'dev.r', N'Hey Dev, message me on my other app instead', 13, 900),
+('dev.r', 'sasha.k', N'Why not here?', 13, 950),
+('vijay.m', 'emma.l', N'Hey sexy, send me more pictures', 10, 1380),
+('emma.l', 'vijay.m', N'That is not okay', 10, 1400),
+('lola.d', 'ravi.d', N'Hi Ravi, check out my page for amazing deals', 5, 720),
+('lola.d', 'ravi.d', N'Click this link, it is only today', 5, 725),
+('lola.d', 'omar.t', N'Hey Omar, I have a special offer for you', 5, 800),
+('omar.t', 'lola.d', N'What kind of offer?', 5, 840),
+('tristan.l', 'ella.r', N'Hey Ella, why did you unmatch me?', 3, 1300),
+('tristan.l', 'ella.r', N'Hello?', 3, 1310),
+('tristan.l', 'ella.r', N'I just want to talk', 2, 80),
+('bryan.c', 'pallavi.c', N'Hi Pallavi, my gym has a 50 percent offer this month', 2, 600),
+('pallavi.c', 'bryan.c', N'I''m not interested in a gym, sorry', 2, 650),
+('bryan.c', 'pallavi.c', N'Come for a free trial session at my gym', 1, 540),
+('amit.r', 'aanya.p', N'Hey Aanya, I love your sunset photos', 13, 1140),
+('aanya.p', 'amit.r', N'Thank you! Flic en Flac has the best ones', 13, 1180),
+('amit.r', 'aanya.p', N'I should go there more often', 12, 540),
+('aanya.p', 'amit.r', N'You should, especially in winter', 12, 600),
+('elise.b', 'mathieu.g', N'Hi Mathieu, which places do you like to visit?', 33, 1100),
+('mathieu.g', 'elise.b', N'The old sugar mills, lots of history there', 33, 1150),
+('elise.b', 'mathieu.g', N'That sounds amazing, I would love to see one', 32, 540),
+('mathieu.g', 'elise.b', N'There is one near Moka, we could cycle there', 32, 600),
+('elise.b', 'rayan.h', N'Hey Rayan, what are you reading these days?', 29, 1260),
+('rayan.h', 'elise.b', N'Mostly tech blogs, I need a good novel', 29, 1300),
+('elise.b', 'rayan.h', N'I will send you my favourite one', 28, 500),
+('tristan.l', 'sofia.a', N'Hey Sofia, do you surf?', 20, 900),
+('sofia.a', 'tristan.l', N'I tried once at Tamarin, it was hard', 20, 960),
+('tristan.l', 'sofia.a', N'I can teach you, the waves are small in the morning', 19, 500),
+('kavita.n', 'ravi.d', N'Hi Ravi, do you like spicy food?', 43, 1150),
+('ravi.d', 'kavita.n', N'The spicier the better!', 43, 1200),
+('kavita.n', 'ravi.d', N'Then you need to try my rougaille', 42, 700),
+('kavita.n', 'yohan.r', N'Hey Yohan, I saw you love hiking', 37, 1000),
+('yohan.r', 'kavita.n', N'Yes, Le Morne last weekend', 37, 1050),
+('bryan.c', 'manon.c', N'Hi Manon, how is your week going?', 7, 1100),
+('manon.c', 'bryan.c', N'Busy but good, and you?', 7, 1160),
+('bryan.c', 'manon.c', N'Training clients all day haha', 7, 1200),
+('aisha.r', 'kevin.l', N'Hey Kevin, do you like art?', 29, 900),
+('kevin.l', 'aisha.r', N'I do, but I can''t draw at all', 29, 960),
+('aisha.r', 'kevin.l', N'There is an exhibition in Port Louis this week', 28, 700),
+('kevin.l', 'aisha.r', N'Let''s go together', 28, 760),
+('jerome.p', 'nadia.p', N'Hello Nadia, have you been fishing before?', 26, 1000),
+('nadia.p', 'jerome.p', N'Never! Is it fun?', 26, 1060),
+('jerome.p', 'nadia.p', N'Very relaxing, I can take you on my boat', 25, 600),
+('nina.s', 'jordan.a', N'Hey Jordan, sunset at Pereybere this weekend?', 32, 1100),
+('jordan.a', 'nina.s', N'I''d love that', 32, 1150),
+('nina.s', 'leo.r', N'Hi Leo, how was your day?', 34, 1200),
+('leo.r', 'nina.s', N'Long, but better now', 34, 1240),
+('deepak.t', 'neha.k', N'Hi Neha, what is your favourite food?', 22, 1150),
+('neha.k', 'deepak.t', N'Dholl puri, no question', 22, 1190),
+('deepak.t', 'neha.k', N'Good choice, I know the best stall in Flacq', 21, 600),
+('maelle.g', 'arjun.g', N'Hey Arjun, do you like dogs?', 30, 1000),
+('arjun.g', 'maelle.g', N'I have two of them!', 30, 1040),
+('maelle.g', 'arjun.g', N'We should walk them together', 29, 700),
+('ishaan.v', 'zara.h', N'Hi Zara, do you like live music?', 8, 1200),
+('zara.h', 'ishaan.v', N'I love it, where do you play?', 8, 1250),
+('ishaan.v', 'zara.h', N'We play in Grand Baie on Friday', 8, 1300),
+('samuel.k', 'emma.l', N'Hey Emma, do you play any sports?', 15, 1100),
+('emma.l', 'samuel.k', N'A bit of tennis, you?', 15, 1150),
+('samuel.k', 'emma.l', N'Basketball mostly, we could play sometime', 14, 600),
+('anisha.p', 'dev.r', N'Hi Dev, do you know how to dance sega?', 3, 1100),
+('dev.r', 'anisha.p', N'Not at all, can you teach me?', 3, 1150),
+('thomas.e', 'riley.c', N'Hey Riley, have you been snorkelling at Blue Bay?', 23, 900),
+('riley.c', 'thomas.e', N'Not yet, is it worth it?', 23, 960),
+('thomas.e', 'riley.c', N'The fish are amazing, I can show you', 22, 600);
+
+INSERT INTO Messages (MessageText, SentAt, IsRead, SenderID, ReceiverID)
+SELECT plannedMessage.MessageText, DATEADD(MINUTE, plannedMessage.MinuteOfDay, DATEADD(DAY, -plannedMessage.DaysAgo, @Today)),
+    1, sender.UserID, receiver.UserID
+FROM #NewUserMessages plannedMessage
+INNER JOIN UserAccounts sender ON sender.Username = plannedMessage.SenderUsername
+INNER JOIN UserAccounts receiver ON receiver.Username = plannedMessage.ReceiverUsername
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM Messages existingMessage
+    WHERE existingMessage.SenderID = sender.UserID
+      AND existingMessage.ReceiverID = receiver.UserID
+      AND existingMessage.MessageText = plannedMessage.MessageText
+);
+
+CREATE TABLE #NewUserReports
+(
+    ReporterUsername VARCHAR(50),
+    ReportedUsername VARCHAR(50),
+    Reason VARCHAR(50),
+    Details NVARCHAR(500),
+    Status VARCHAR(10),
+    CreatedDaysAgo INT,
+    CreatedMinuteOfDay INT,
+    ReviewedDaysAgo INT
+);
+INSERT INTO #NewUserReports (ReporterUsername, ReportedUsername, Reason, Details, Status, CreatedDaysAgo, CreatedMinuteOfDay, ReviewedDaysAgo) VALUES
+('priya.r', 'karan.b', 'Spam or scam', N'Keeps asking me to invest in his crypto plan and send my bank details.', 'BANNED', 24, 660, 22),
+('clara.v', 'karan.b', 'Spam or scam', N'Trying to sell me a business opportunity.', 'BANNED', 23, 780, 22),
+('chloe.m', 'nathan.f', 'Harassment or abusive messages', N'Sent rude messages after I said we were not a match.', 'BANNED', 18, 600, 16),
+('zara.h', 'nathan.f', 'Harassment or abusive messages', N'Keeps messaging after I asked him to stop.', 'BANNED', 17, 1290, 16),
+('kevin.l', 'sasha.k', 'Fake profile', N'The photos are from a model''s Instagram page.', 'BANNED', 12, 900, 11),
+('emma.l', 'vijay.m', 'Inappropriate photos', N'Asked me for pictures and sent inappropriate ones.', 'BANNED', 9, 620, 7),
+('nadia.p', 'vijay.m', 'Harassment or abusive messages', NULL, 'BANNED', 8, 700, 7),
+('ravi.d', 'lola.d', 'Spam or scam', N'Sends links to another website in every message.', 'BANNED', 4, 780, 3),
+('omar.t', 'elise.b', 'Fake profile', N'Doesn''t look like her photos.', 'DISMISSED', 26, 1000, 25),
+('arjun.g', 'kavita.n', 'Other', N'Cancelled our date at the last minute.', 'DISMISSED', 21, 1200, 20),
+('dev.r', 'aisha.r', 'Fake profile', NULL, 'DISMISSED', 19, 800, 18),
+('leo.r', 'nina.s', 'Spam or scam', N'Shared her Instagram in the chat.', 'DISMISSED', 15, 1100, 14),
+('isha.d', 'deepak.t', 'Under 18', N'Looks very young in his photos.', 'DISMISSED', 13, 700, 12),
+('sofia.a', 'maelle.g', 'Inappropriate photos', NULL, 'DISMISSED', 10, 900, 9),
+('lea.f', 'samuel.k', 'Harassment or abusive messages', N'Double texted me a lot.', 'DISMISSED', 8, 1000, 6),
+('neha.k', 'tristan.l', 'Other', N'Was a bit rude when I didn''t reply quickly.', 'DISMISSED', 6, 1150, 5),
+('sara.j', 'elise.b', 'Other', NULL, 'DISMISSED', 5, 600, 4),
+('maya.f', 'amit.r', 'Fake profile', N'Same photos as another account I saw.', 'PENDING', 3, 800, NULL),
+('lina.p', 'amit.r', 'Fake profile', NULL, 'PENDING', 2, 1000, NULL),
+('ella.r', 'tristan.l', 'Harassment or abusive messages', N'Keeps messaging me after I unmatched him.', 'PENDING', 2, 200, NULL),
+('pallavi.c', 'bryan.c', 'Spam or scam', N'Promoting his gym in every message.', 'PENDING', 1, 600, NULL),
+('aanya.p', 'jerome.p', 'Inappropriate photos', NULL, 'PENDING', 1, 1300, NULL),
+('sara.j', 'ishaan.v', 'Other', N'Asked for my phone number straight away.', 'PENDING', 0, 300, NULL),
+('jordan.a', 'anisha.p', 'Fake profile', NULL, 'PENDING', 0, 420, NULL),
+('zoe.m', 'bryan.c', 'Spam or scam', NULL, 'PENDING', 0, 480, NULL);
+
+INSERT INTO ActivityLog (Username, Action, ActionAt)
+SELECT plannedReport.ReporterUsername, 'Reported user',
+    DATEADD(MINUTE, plannedReport.CreatedMinuteOfDay, DATEADD(DAY, -plannedReport.CreatedDaysAgo, @Today))
+FROM #NewUserReports plannedReport
+INNER JOIN UserAccounts reporter ON reporter.Username = plannedReport.ReporterUsername
+INNER JOIN UserAccounts reported ON reported.Username = plannedReport.ReportedUsername
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM Reports existingReport
+    WHERE existingReport.ReporterUserID = reporter.UserID
+      AND existingReport.ReportedUserID = reported.UserID
+      AND existingReport.Reason = plannedReport.Reason
+);
+
+INSERT INTO Reports (ReporterUserID, ReportedUserID, Reason, Details, Status, CreatedAt, ReviewedAt)
+SELECT reporter.UserID, reported.UserID, plannedReport.Reason, plannedReport.Details, plannedReport.Status,
+    DATEADD(MINUTE, plannedReport.CreatedMinuteOfDay, DATEADD(DAY, -plannedReport.CreatedDaysAgo, @Today)),
+    CASE WHEN plannedReport.ReviewedDaysAgo IS NULL THEN NULL
+         ELSE DATEADD(MINUTE, 660, DATEADD(DAY, -plannedReport.ReviewedDaysAgo, @Today)) END
+FROM #NewUserReports plannedReport
+INNER JOIN UserAccounts reporter ON reporter.Username = plannedReport.ReporterUsername
+INNER JOIN UserAccounts reported ON reported.Username = plannedReport.ReportedUsername
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM Reports existingReport
+    WHERE existingReport.ReporterUserID = reporter.UserID
+      AND existingReport.ReportedUserID = reported.UserID
+      AND existingReport.Reason = plannedReport.Reason
+);
+
+CREATE TABLE #NewUserBlocks (BlockerUsername VARCHAR(50), BlockedUsername VARCHAR(50), DaysAgo INT, MinuteOfDay INT);
+INSERT INTO #NewUserBlocks (BlockerUsername, BlockedUsername, DaysAgo, MinuteOfDay) VALUES
+('priya.r', 'karan.b', 24, 670),
+('clara.v', 'karan.b', 23, 790),
+('chloe.m', 'nathan.f', 18, 610),
+('zara.h', 'nathan.f', 17, 1300),
+('emma.l', 'vijay.m', 9, 630),
+('ravi.d', 'lola.d', 4, 790),
+('ella.r', 'tristan.l', 2, 210),
+('pallavi.c', 'bryan.c', 1, 610),
+('neha.k', 'tristan.l', 6, 1160),
+('omar.t', 'elise.b', 26, 1010),
+('rachel.o', 'kevin.l', 20, 900),
+('thomas.e', 'leo.r', 11, 1000),
+('maya.f', 'amit.r', 3, 810),
+('kavita.n', 'arjun.g', 14, 1100),
+('isha.d', 'jerome.p', 7, 1200);
+
+INSERT INTO BlockedUsers (BlockerUserID, BlockedUserID, BlockedAt)
+SELECT blocker.UserID, blocked.UserID, DATEADD(MINUTE, plannedBlock.MinuteOfDay, DATEADD(DAY, -plannedBlock.DaysAgo, @Today))
+FROM #NewUserBlocks plannedBlock
+INNER JOIN UserAccounts blocker ON blocker.Username = plannedBlock.BlockerUsername
+INNER JOIN UserAccounts blocked ON blocked.Username = plannedBlock.BlockedUsername
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM BlockedUsers existingBlock
+    WHERE existingBlock.BlockerUserID = blocker.UserID AND existingBlock.BlockedUserID = blocked.UserID
+);
+
+CREATE TABLE #NewUserBans (Username VARCHAR(50), DaysAgo INT);
+INSERT INTO #NewUserBans (Username, DaysAgo) VALUES
+('karan.b', 22),
+('nathan.f', 16),
+('sasha.k', 11),
+('vijay.m', 7),
+('lola.d', 3);
+
+UPDATE account
+SET account.AccountStatus = 'Banned'
+FROM UserAccounts account
+INNER JOIN #NewUserBans plannedBan ON plannedBan.Username = account.Username;
+
+INSERT INTO ActivityLog (Username, Action, ActionAt)
+SELECT plannedBan.Username, 'Banned', DATEADD(MINUTE, 660, DATEADD(DAY, -plannedBan.DaysAgo, @Today))
+FROM #NewUserBans plannedBan
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM ActivityLog existingLog
+    WHERE existingLog.Username = plannedBan.Username AND existingLog.Action = 'Banned'
+);
+
+SELECT report.Status, COUNT(*) AS Reports
+FROM Reports report
+GROUP BY report.Status;
+
+SELECT COUNT(*) AS TotalBlocks FROM BlockedUsers;
+
 SELECT
     account.Username,
     account.AccountStatus,
@@ -6484,6 +6929,13 @@ GROUP BY account.AccountStatus;
 
 SELECT COUNT(*) AS TotalMatches FROM Matches;
 
+SELECT preference.PreferredGender, COUNT(*) AS Users
+FROM ProfileGenderPreferences preference
+INNER JOIN UserAccounts account
+    ON account.UserID = preference.UserID
+WHERE account.Email LIKE '%@dateconnect.test'
+GROUP BY preference.PreferredGender;
+
 IF OBJECT_ID('tempdb..#JoinDates') IS NOT NULL DROP TABLE #JoinDates;
 IF OBJECT_ID('tempdb..#Deactivations') IS NOT NULL DROP TABLE #Deactivations;
 IF OBJECT_ID('tempdb..#Reactivations') IS NOT NULL DROP TABLE #Reactivations;
@@ -6491,4 +6943,10 @@ IF OBJECT_ID('tempdb..#Likes') IS NOT NULL DROP TABLE #Likes;
 IF OBJECT_ID('tempdb..#ChatMessages') IS NOT NULL DROP TABLE #ChatMessages;
 IF OBJECT_ID('tempdb..#DeletedAccounts') IS NOT NULL DROP TABLE #DeletedAccounts;
 IF OBJECT_ID('tempdb..#QuietPeriods') IS NOT NULL DROP TABLE #QuietPeriods;
+IF OBJECT_ID('tempdb..#NewUsers') IS NOT NULL DROP TABLE #NewUsers;
+IF OBJECT_ID('tempdb..#NewUserLikes') IS NOT NULL DROP TABLE #NewUserLikes;
+IF OBJECT_ID('tempdb..#NewUserMessages') IS NOT NULL DROP TABLE #NewUserMessages;
+IF OBJECT_ID('tempdb..#NewUserReports') IS NOT NULL DROP TABLE #NewUserReports;
+IF OBJECT_ID('tempdb..#NewUserBlocks') IS NOT NULL DROP TABLE #NewUserBlocks;
+IF OBJECT_ID('tempdb..#NewUserBans') IS NOT NULL DROP TABLE #NewUserBans;
 GO

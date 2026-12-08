@@ -23,6 +23,10 @@ namespace DateConnect
         public int[]? LastTrendCounts { get; private set; }
         public string[]? LastTrendLabels { get; private set; }
         public string LastTrendPeriod { get; private set; } = "";
+        public SafetyStatistics? LastSafety { get; private set; }
+        public int LastSafetyUserCount { get; private set; }
+        public List<AssistantBannedUser>? LastBannedUsers { get; private set; }
+        public TrendStatistics? LastTrends { get; private set; }
 
         public void ClearLastResults()
         {
@@ -33,6 +37,9 @@ namespace DateConnect
             LastUserDetails = null;
             LastTrendCounts = null;
             LastTrendLabels = null;
+            LastSafety = null;
+            LastBannedUsers = null;
+            LastTrends = null;
         }
 
         public object[] GetToolDeclarations()
@@ -42,7 +49,7 @@ namespace DateConnect
                 new
                 {
                     name = "count_users",
-                    description = "Counts user accounts (admins are not counted). Can count all users, or only Active or Deactivated ones.",
+                    description = "Counts user accounts (admins are not counted) with the percentage of each status. Can count all users, or only Active, Deactivated or Banned ones.",
                     parameters = new
                     {
                         type = "object",
@@ -52,7 +59,7 @@ namespace DateConnect
                             {
                                 type = "string",
                                 description = "Which users to count",
-                                @enum = new[] { "all", "Active", "Deactivated" }
+                                @enum = new[] { "all", "Active", "Deactivated", "Banned" }
                             }
                         },
                         required = new[] { "status" }
@@ -89,7 +96,7 @@ namespace DateConnect
                 new
                 {
                     name = "get_recent_activity",
-                    description = "Gets activity log entries from the last number of days, for example registrations, deactivations, reactivations and deletions.",
+                    description = "Gets activity log entries from the last number of days, for example registrations, deactivations, reactivations, deletions, bans, unbans and reports.",
                     parameters = new
                     {
                         type = "object",
@@ -100,7 +107,7 @@ namespace DateConnect
                             {
                                 type = "string",
                                 description = "Which action to show",
-                                @enum = new[] { "all", "Registered", "Deactivated", "Reactivated", "Deleted", "Deleted by admin" }
+                                @enum = new[] { "all", "Registered", "Deactivated", "Reactivated", "Deleted", "Deleted by admin", "Banned", "Unbanned", "Reported user" }
                             }
                         },
                         required = new[] { "days", "action" }
@@ -158,6 +165,31 @@ namespace DateConnect
                 {
                     name = "get_message_activity",
                     description = "Gets how many messages were sent on each of the last 7 days. Use this when the admin asks about messages or messaging activity."
+                },
+                new
+                {
+                    name = "get_safety_overview",
+                    description = "Gets safety data: pending reports, reports in the last 30 days, report outcomes (banned, dismissed, pending) with percentages, reports by reason with percentages, banned accounts and the percentage of users banned, blocks, and reports and blocks for each of the last 4 weeks. Use this for questions about reports, safety, blocks or the percentage of banned users."
+                },
+                new
+                {
+                    name = "get_banned_users",
+                    description = "Lists the banned accounts with their name, the date they were banned and the reasons they were reported. Use this when the admin asks who is banned or why."
+                },
+                new
+                {
+                    name = "get_match_trend",
+                    description = "Gets how many matches were made in each of the last 6 months, and how many likes and dislikes were given in each of the last 4 months with the like rate percentage."
+                },
+                new
+                {
+                    name = "get_top_interests",
+                    description = "Gets the 12 most common interests on profiles, with how many profiles have each one and the percentage of all profiles."
+                },
+                new
+                {
+                    name = "get_busiest_times",
+                    description = "Gets when users are most active: messages sent on each day of the week and in each 4 hour time slot, plus the busiest day and time. Uses all messages ever sent."
                 }
             };
 
@@ -222,6 +254,31 @@ namespace DateConnect
                         return GetMessageActivity(databaseContext);
                     }
 
+                    if (toolName == "get_safety_overview")
+                    {
+                        return GetSafetyOverview(databaseContext);
+                    }
+
+                    if (toolName == "get_banned_users")
+                    {
+                        return GetBannedUsers(databaseContext);
+                    }
+
+                    if (toolName == "get_match_trend")
+                    {
+                        return GetMatchTrend();
+                    }
+
+                    if (toolName == "get_top_interests")
+                    {
+                        return GetTopInterests();
+                    }
+
+                    if (toolName == "get_busiest_times")
+                    {
+                        return GetBusiestTimes();
+                    }
+
                     return "Unknown tool: " + toolName;
                 }
             }
@@ -236,19 +293,33 @@ namespace DateConnect
             IQueryable<UserAccount> users = databaseContext.UserAccounts
                 .Where(account => account.Role == "User");
 
-            if (status == "Active" || status == "Deactivated")
-            {
-                int count = users.Count(account => account.AccountStatus == status);
-                return count + " " + status + " users.";
-            }
-
             int total = users.Count();
             int active = users.Count(account => account.AccountStatus == "Active");
             int deactivated = users.Count(account => account.AccountStatus == "Deactivated");
+            int banned = users.Count(account => account.AccountStatus == "Banned");
 
-            LastUserCounts = new int[] { total, active, deactivated };
+            if (status == "Active" || status == "Deactivated" || status == "Banned")
+            {
+                int count = users.Count(account => account.AccountStatus == status);
+                return count + " " + status + " users out of " + total + " (" + GetPercent(count, total) + "% of all users).";
+            }
 
-            return "Total users: " + total + ". Active: " + active + ". Deactivated: " + deactivated + ".";
+            LastUserCounts = new int[] { total, active, deactivated, banned };
+
+            return "Total users: " + total + ". " +
+                   "Active: " + active + " (" + GetPercent(active, total) + "%). " +
+                   "Deactivated: " + deactivated + " (" + GetPercent(deactivated, total) + "%). " +
+                   "Banned: " + banned + " (" + GetPercent(banned, total) + "%).";
+        }
+
+        private static string GetPercent(int part, int total)
+        {
+            if (total == 0)
+            {
+                return "0";
+            }
+
+            return Math.Round(part * 100.0 / total, 1).ToString(CultureInfo.InvariantCulture);
         }
 
         private string FindUser(DateConnectDbContext databaseContext, string searchText)
@@ -536,6 +607,10 @@ namespace DateConnect
             details.LikesReceived = databaseContext.MatchActions.Count(action => action.TargetUserID == userID && action.Action == "like");
             details.MessagesSent = databaseContext.Messages.Count(message => message.SenderID == userID);
             details.MessagesReceived = databaseContext.Messages.Count(message => message.ReceiverID == userID);
+            details.ReportsReceived = databaseContext.Reports.Count(report => report.ReportedUserID == userID);
+            details.ReportsMade = databaseContext.Reports.Count(report => report.ReporterUserID == userID);
+            details.BlockedCount = databaseContext.BlockedUsers.Count(block => block.BlockerUserID == userID);
+            details.BlockedByCount = databaseContext.BlockedUsers.Count(block => block.BlockedUserID == userID);
 
             string accountUsername = userAccount.Username;
 
@@ -571,6 +646,8 @@ namespace DateConnect
             result.AppendLine("Photos: " + details.Photos);
             result.AppendLine("Likes given: " + details.LikesGiven + ", likes received: " + details.LikesReceived);
             result.AppendLine("Messages sent: " + details.MessagesSent + ", messages received: " + details.MessagesReceived);
+            result.AppendLine("Reports against this user: " + details.ReportsReceived + ", reports made by this user: " + details.ReportsMade);
+            result.AppendLine("Users this user blocked: " + details.BlockedCount + ", users who blocked this user: " + details.BlockedByCount);
             result.AppendLine("Recent activity: " + string.Join("; ",
                 details.RecentActivity.Select(log => log.ActionAt.ToString("dd MMM yyyy") + " " + log.Action)));
 
@@ -699,6 +776,236 @@ namespace DateConnect
             return result.ToString();
         }
 
+        private string GetSafetyOverview(DateConnectDbContext databaseContext)
+        {
+            SafetyStatistics statistics = new SafetyStatistics();
+
+            if (!statistics.Load())
+            {
+                return statistics.Message;
+            }
+
+            int userCount = databaseContext.UserAccounts.Count(account => account.Role == "User");
+            int totalBlocks = databaseContext.BlockedUsers.Count();
+
+            LastSafety = statistics;
+            LastSafetyUserCount = userCount;
+
+            int total = statistics.TotalReports;
+
+            StringBuilder result = new StringBuilder();
+            result.AppendLine("Total reports: " + total + ". Reports in the last 30 days: " + statistics.ReportsLastMonth + ".");
+            result.AppendLine("Pending reports waiting for review: " + statistics.PendingReports + ".");
+            result.AppendLine("Report outcomes: Banned " + statistics.BannedReports + " (" + GetPercent(statistics.BannedReports, total) + "%), " +
+                              "Dismissed " + statistics.DismissedReports + " (" + GetPercent(statistics.DismissedReports, total) + "%), " +
+                              "Pending " + statistics.PendingReports + " (" + GetPercent(statistics.PendingReports, total) + "%).");
+            result.AppendLine("Reports by reason: " + string.Join(", ", statistics.ReasonCounts.Select(reason =>
+                reason.Key + " " + reason.Value + " (" + GetPercent(reason.Value, total) + "%)")) + ".");
+            result.AppendLine("Banned accounts: " + statistics.BannedAccounts + " out of " + userCount + " users (" +
+                              GetPercent(statistics.BannedAccounts, userCount) + "% of all users).");
+            result.AppendLine("Blocks: " + totalBlocks + " in total, " + statistics.BlocksLastMonth + " in the last 30 days.");
+
+            for (int week = 0; week < statistics.WeekNames.Count; week++)
+            {
+                result.AppendLine("Week " + statistics.WeekNames[week] + ": " + statistics.ReportsPerWeek[week] + " reports, " +
+                                  statistics.BlocksPerWeek[week] + " blocks.");
+            }
+
+            return result.ToString();
+        }
+
+        private string GetBannedUsers(DateConnectDbContext databaseContext)
+        {
+            List<UserAccount> bannedAccounts = databaseContext.UserAccounts
+                .Where(account => account.Role == "User" && account.AccountStatus == "Banned")
+                .OrderBy(account => account.Username)
+                .ToList();
+
+            if (bannedAccounts.Count == 0)
+            {
+                LastBannedUsers = new List<AssistantBannedUser>();
+                return "There are no banned accounts.";
+            }
+
+            List<int> bannedIDs = bannedAccounts.Select(account => account.UserID).ToList();
+            List<string> bannedNames = bannedAccounts.Select(account => account.Username).ToList();
+
+            Dictionary<int, string> profileNames = databaseContext.Profiles
+                .Where(profile => bannedIDs.Contains(profile.UserID))
+                .Select(profile => new { profile.UserID, profile.Name })
+                .ToDictionary(profile => profile.UserID, profile => profile.Name);
+
+            var banLogs = databaseContext.ActivityLogs
+                .Where(log => log.Action == "Banned" && bannedNames.Contains(log.Username))
+                .Select(log => new { log.Username, log.ActionAt })
+                .ToList();
+
+            var reports = databaseContext.Reports
+                .Where(report => bannedIDs.Contains(report.ReportedUserID))
+                .Select(report => new { report.ReportedUserID, report.Reason })
+                .ToList();
+
+            List<AssistantBannedUser> bannedUsers = new List<AssistantBannedUser>();
+
+            foreach (UserAccount account in bannedAccounts)
+            {
+                AssistantBannedUser bannedUser = new AssistantBannedUser();
+                bannedUser.Username = account.Username;
+                bannedUser.Name = profileNames.GetValueOrDefault(account.UserID, account.Username);
+
+                var latestBan = banLogs
+                    .Where(log => log.Username == account.Username)
+                    .OrderByDescending(log => log.ActionAt)
+                    .FirstOrDefault();
+
+                bannedUser.BannedAt = latestBan?.ActionAt;
+                bannedUser.Reasons = reports
+                    .Where(report => report.ReportedUserID == account.UserID)
+                    .Select(report => report.Reason)
+                    .Distinct()
+                    .ToList();
+
+                bannedUsers.Add(bannedUser);
+            }
+
+            LastBannedUsers = bannedUsers;
+
+            StringBuilder result = new StringBuilder();
+            result.AppendLine(bannedUsers.Count + " banned accounts:");
+
+            foreach (AssistantBannedUser bannedUser in bannedUsers)
+            {
+                result.AppendLine(bannedUser.Name + " (@" + bannedUser.Username + ")" +
+                                  " | Banned: " + (bannedUser.BannedAt.HasValue ? bannedUser.BannedAt.Value.ToString("dd MMM yyyy") : "date not recorded") +
+                                  " | Reported for: " + (bannedUser.Reasons.Count == 0 ? "no reports" : string.Join(", ", bannedUser.Reasons)));
+            }
+
+            return result.ToString();
+        }
+
+        private TrendStatistics? LoadTrends()
+        {
+            TrendStatistics statistics = new TrendStatistics();
+
+            if (!statistics.Load())
+            {
+                return null;
+            }
+
+            LastTrends = statistics;
+            return statistics;
+        }
+
+        private string GetMatchTrend()
+        {
+            TrendStatistics? statistics = LoadTrends();
+
+            if (statistics == null)
+            {
+                return "The trends could not be loaded.";
+            }
+
+            StringBuilder result = new StringBuilder();
+            result.AppendLine("Matches per month: " + string.Join(", ", statistics.MatchMonthNames.Select((month, index) =>
+                month + " " + statistics.MatchMonthCounts[index])) + ".");
+
+            for (int index = 0; index < statistics.SwipeMonthNames.Count; index++)
+            {
+                int likes = statistics.LikeMonthCounts[index];
+                int dislikes = statistics.DislikeMonthCounts[index];
+
+                result.AppendLine(statistics.SwipeMonthNames[index] + ": " + likes + " likes, " + dislikes + " dislikes, like rate " +
+                                  GetPercent(likes, likes + dislikes) + "%.");
+            }
+
+            return result.ToString();
+        }
+
+        private string GetTopInterests()
+        {
+            TrendStatistics? statistics = LoadTrends();
+
+            if (statistics == null)
+            {
+                return "The trends could not be loaded.";
+            }
+
+            if (statistics.TopInterests.Count == 0)
+            {
+                return "No profiles have interests yet.";
+            }
+
+            return "Top interests out of " + statistics.ProfileCount + " profiles: " +
+                   string.Join(", ", statistics.TopInterests.Select(interest =>
+                       interest.Key + " " + interest.Value + " (" + GetPercent(interest.Value, statistics.ProfileCount) + "%)")) + ".";
+        }
+
+        public static readonly string[] WeekDayNames = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+        public static readonly string[] TimeSlotNames = { "00:00-04:00", "04:00-08:00", "08:00-12:00", "12:00-16:00", "16:00-20:00", "20:00-24:00" };
+
+        public static int[] GetMessagesByDay(TrendStatistics statistics)
+        {
+            int[] dayTotals = new int[TrendStatistics.DayCount];
+
+            for (int day = 0; day < TrendStatistics.DayCount; day++)
+            {
+                for (int slot = 0; slot < TrendStatistics.TimeSlotCount; slot++)
+                {
+                    dayTotals[day] += statistics.MessageCounts[slot, day];
+                }
+            }
+
+            return dayTotals;
+        }
+
+        public static int[] GetMessagesByTimeSlot(TrendStatistics statistics)
+        {
+            int[] slotTotals = new int[TrendStatistics.TimeSlotCount];
+
+            for (int slot = 0; slot < TrendStatistics.TimeSlotCount; slot++)
+            {
+                for (int day = 0; day < TrendStatistics.DayCount; day++)
+                {
+                    slotTotals[slot] += statistics.MessageCounts[slot, day];
+                }
+            }
+
+            return slotTotals;
+        }
+
+        private string GetBusiestTimes()
+        {
+            TrendStatistics? statistics = LoadTrends();
+
+            if (statistics == null)
+            {
+                return "The trends could not be loaded.";
+            }
+
+            int[] dayTotals = GetMessagesByDay(statistics);
+            int[] slotTotals = GetMessagesByTimeSlot(statistics);
+            int total = dayTotals.Sum();
+
+            if (total == 0)
+            {
+                return "No messages have been sent yet.";
+            }
+
+            int busiestDay = Array.IndexOf(dayTotals, dayTotals.Max());
+            int busiestSlot = Array.IndexOf(slotTotals, slotTotals.Max());
+
+            StringBuilder result = new StringBuilder();
+            result.AppendLine(total + " messages in total.");
+            result.AppendLine("Busiest day: " + WeekDayNames[busiestDay] + " with " + dayTotals[busiestDay] + " messages (" +
+                              GetPercent(dayTotals[busiestDay], total) + "%).");
+            result.AppendLine("Busiest time: " + TimeSlotNames[busiestSlot] + " with " + slotTotals[busiestSlot] + " messages (" +
+                              GetPercent(slotTotals[busiestSlot], total) + "%).");
+            result.AppendLine("By day: " + string.Join(", ", WeekDayNames.Select((day, index) => day + " " + dayTotals[index])) + ".");
+            result.AppendLine("By time: " + string.Join(", ", TimeSlotNames.Select((slot, index) => slot + " " + slotTotals[index])) + ".");
+
+            return result.ToString();
+        }
+
         private List<DatingProfile> LoadProfiles(DateConnectDbContext databaseContext)
         {
             return databaseContext.Profiles
@@ -808,6 +1115,18 @@ namespace DateConnect
         public int LikesReceived { get; set; }
         public int MessagesSent { get; set; }
         public int MessagesReceived { get; set; }
+        public int ReportsReceived { get; set; }
+        public int ReportsMade { get; set; }
+        public int BlockedCount { get; set; }
+        public int BlockedByCount { get; set; }
         public List<ActivityLog> RecentActivity { get; set; } = new List<ActivityLog>();
+    }
+
+    public class AssistantBannedUser
+    {
+        public string Username { get; set; } = "";
+        public string Name { get; set; } = "";
+        public DateTime? BannedAt { get; set; }
+        public List<string> Reasons { get; set; } = new List<string>();
     }
 }

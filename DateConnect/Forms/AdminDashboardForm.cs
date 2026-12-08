@@ -8,6 +8,7 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Threading.Tasks;
 using DateConnect.Data;
+using DateConnect.Models;
 
 namespace DateConnect
 {
@@ -30,6 +31,7 @@ namespace DateConnect
         private AdminSettingsForm? adminSettingsForm;
         private AdminAssistantForm? adminAssistantForm;
         private AdminInsightsForm? adminInsightsForm;
+        private ReportsForm? reportsForm;
 
         public AdminDashboardForm(int adminUserID, LoginForm loginForm)
         {
@@ -41,6 +43,9 @@ namespace DateConnect
 
         private async void AdminDashboardForm_Shown(object? sender, EventArgs e)
         {
+            buttonReports.MouseEnter += (hoverSender, hoverEvent) => labelReportsCount.Invalidate();
+            buttonReports.MouseLeave += (hoverSender, hoverEvent) => labelReportsCount.Invalidate();
+
             LoadStatisticCards();
 
             await Task.WhenAll(
@@ -69,15 +74,114 @@ namespace DateConnect
                     int totalMatches = databaseContext.Matches.Count();
 
                     labelTotalMatches.Text = totalMatches.ToString();
+
+                    List<DatingProfile> userProfiles = (
+                        from profile in databaseContext.Profiles
+                        join userAccount in databaseContext.UserAccounts
+                            on profile.UserID equals userAccount.UserID
+                        where userAccount.Role == "User"
+                        orderby profile.ProfileID
+                        select new DatingProfile
+                        {
+                            ProfileID = profile.ProfileID,
+                            UserID = profile.UserID,
+                            Name = profile.Name
+                        }
+                    ).ToList();
+
+                    ProfileTree profileTree = new ProfileTree();
+                    InsertBalanced(profileTree, userProfiles, 0, userProfiles.Count - 1);
+
+                    labelTreeHeight.Text = profileTree.Height().ToString();
                 }
             }
             catch (Exception ex)
             {
+                labelTreeHeight.Text = "–";
                 MessageBox.Show("Could not load statistics: " + ex.Message);
             }
 
-            labelTreeHeight.Text = "–";
-            labelLastSearch.Text = "–";
+            ShowLastSearch(manageUsersForm != null && !manageUsersForm.IsDisposed
+                ? manageUsersForm.LastSearchTime
+                : "–");
+
+            UpdateReportsCount();
+        }
+
+        private void UpdateReportsCount()
+        {
+            try
+            {
+                int pendingReports = AccountBanManager.CountPendingReports();
+                labelReportsCount.Text = pendingReports > 99 ? "99+" : pendingReports.ToString();
+                labelReportsCount.Visible = pendingReports > 0;
+            }
+            catch
+            {
+                labelReportsCount.Visible = false;
+            }
+        }
+
+        private void LabelReportsCount_Paint(object? sender, PaintEventArgs e)
+        {
+            Point cursorPoint = panelSidebar.PointToClient(Cursor.Position);
+            bool isHovering = buttonReports.Bounds.Contains(cursorPoint) &&
+                              !labelReportsCount.Bounds.Contains(cursorPoint);
+
+            e.Graphics.Clear(isHovering ? buttonReports.HoverBackColor : buttonReports.BackColor);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (SolidBrush circleBrush = new SolidBrush(Color.White))
+            {
+                e.Graphics.FillEllipse(circleBrush, 0, 0, labelReportsCount.Width - 1, labelReportsCount.Height - 1);
+            }
+
+            TextRenderer.DrawText(e.Graphics, labelReportsCount.Text, labelReportsCount.Font,
+                labelReportsCount.ClientRectangle, Color.FromArgb(139, 30, 63),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
+        private void InsertBalanced(ProfileTree profileTree, List<DatingProfile> profiles, int start, int end)
+        {
+            if (start > end)
+            {
+                return;
+            }
+
+            int middle = (start + end) / 2;
+            profileTree.Insert(profiles[middle]);
+
+            InsertBalanced(profileTree, profiles, start, middle - 1);
+            InsertBalanced(profileTree, profiles, middle + 1, end);
+        }
+
+        private Font? lastSearchNumberFont;
+        private int lastSearchNumberTop;
+        private int lastSearchNumberHeight;
+
+        private void ShowLastSearch(string searchTime)
+        {
+            if (lastSearchNumberFont == null)
+            {
+                lastSearchNumberFont = labelLastSearch.Font;
+                lastSearchNumberTop = labelLastSearch.Top;
+                lastSearchNumberHeight = labelLastSearch.Height;
+            }
+
+            if (searchTime == "–")
+            {
+                labelLastSearch.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular);
+                labelLastSearch.ForeColor = Color.FromArgb(130, 100, 112);
+                labelLastSearch.Text = "No searches yet";
+            }
+            else
+            {
+                labelLastSearch.Font = lastSearchNumberFont;
+                labelLastSearch.ForeColor = Color.FromArgb(139, 30, 63);
+                labelLastSearch.Text = searchTime;
+            }
+
+            labelLastSearch.Top = lastSearchNumberTop + (lastSearchNumberHeight - labelLastSearch.PreferredHeight) / 2;
         }
 
         private readonly int[] messageDayCounts = new int[7];
@@ -662,10 +766,16 @@ namespace DateConnect
                 manageUsersForm.TopLevel = false;
                 manageUsersForm.FormBorderStyle = FormBorderStyle.None;
                 manageUsersForm.Dock = DockStyle.Fill;
+                manageUsersForm.UsersChanged += (changedSender, changedEvent) => UpdateReportsCount();
                 Controls.Add(manageUsersForm);
+            }
+            else
+            {
+                manageUsersForm.RefreshUsers();
             }
 
             HideActivityLog();
+            HideReports();
             HideSettings();
             HideAssistant();
             HideInsights();
@@ -697,6 +807,7 @@ namespace DateConnect
             }
 
             HideSettings();
+            HideReports();
             HideAssistant();
             HideInsights();
             panelMain.Visible = false;
@@ -721,12 +832,36 @@ namespace DateConnect
             if (manageUsersForm != null && !manageUsersForm.IsDisposed)
             {
                 labelTreeHeight.Text = manageUsersForm.TreeHeight.ToString();
+                manageUsersForm.Hide();
+            }
 
-                if (manageUsersForm.LastSearchTime != "–")
-                {
-                    labelLastSearch.Text = manageUsersForm.LastSearchTime;
-                }
+            HideActivityLog();
+            HideReports();
+            HideSettings();
+            HideAssistant();
+            HideInsights();
+            panelMain.Visible = true;
+            HighlightSidebarButton(buttonDashboard);
+        }
 
+        private void ButtonReports_Click(object? sender, EventArgs e)
+        {
+            if (reportsForm == null || reportsForm.IsDisposed)
+            {
+                reportsForm = new ReportsForm();
+                reportsForm.TopLevel = false;
+                reportsForm.FormBorderStyle = FormBorderStyle.None;
+                reportsForm.Dock = DockStyle.Fill;
+                reportsForm.ReportsChanged += (changedSender, changedEvent) => UpdateReportsCount();
+                Controls.Add(reportsForm);
+            }
+            else
+            {
+                reportsForm.RefreshReports();
+            }
+
+            if (manageUsersForm != null && !manageUsersForm.IsDisposed)
+            {
                 manageUsersForm.Hide();
             }
 
@@ -734,8 +869,19 @@ namespace DateConnect
             HideSettings();
             HideAssistant();
             HideInsights();
-            panelMain.Visible = true;
-            HighlightSidebarButton(buttonDashboard);
+            panelMain.Visible = false;
+            reportsForm.Show();
+            reportsForm.BringToFront();
+
+            HighlightSidebarButton(buttonReports);
+        }
+
+        private void HideReports()
+        {
+            if (reportsForm != null && !reportsForm.IsDisposed)
+            {
+                reportsForm.Hide();
+            }
         }
 
         private void ButtonSettings_Click(object sender, EventArgs e)
@@ -755,6 +901,7 @@ namespace DateConnect
             }
 
             HideActivityLog();
+            HideReports();
             HideAssistant();
             HideInsights();
             panelMain.Visible = false;
@@ -789,6 +936,7 @@ namespace DateConnect
             }
 
             HideActivityLog();
+            HideReports();
             HideSettings();
             HideInsights();
             panelMain.Visible = false;
@@ -823,6 +971,7 @@ namespace DateConnect
             }
 
             HideActivityLog();
+            HideReports();
             HideSettings();
             HideAssistant();
             panelMain.Visible = false;
@@ -848,11 +997,13 @@ namespace DateConnect
             buttonDashboard.BackColor = normalColour;
             buttonUserManagement.BackColor = normalColour;
             buttonActivityLog.BackColor = normalColour;
+            buttonReports.BackColor = normalColour;
             buttonInsights.BackColor = normalColour;
             buttonAssistant.BackColor = normalColour;
             buttonSettings.BackColor = normalColour;
 
             selectedButton.BackColor = selectedColour;
+            UpdateReportsCount();
         }
     }
 }

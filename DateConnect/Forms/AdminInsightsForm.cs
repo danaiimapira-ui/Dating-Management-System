@@ -44,13 +44,14 @@ namespace DateConnect
         private string churnMessage = "Training the model...";
         private bool churnLoaded = false;
 
-        private readonly string[] statusNames = { "Active", "Reactivated", "Deactivated", "Deleted" };
+        private readonly string[] statusNames = { "Active", "Reactivated", "Deactivated", "Banned", "Deleted" };
 
         private readonly Color[] statusColours =
         {
             Color.FromArgb(139, 30, 63),
             Color.FromArgb(212, 83, 126),
             Color.FromArgb(237, 147, 177),
+            Color.FromArgb(110, 80, 95),
             Color.FromArgb(211, 196, 201)
         };
 
@@ -68,6 +69,8 @@ namespace DateConnect
         private TrendStatistics? trendStatistics;
         private string trendsMessage = "Loading trends...";
         private bool trendsLoaded = false;
+        private SafetyStatistics? safetyStatistics;
+        private string safetyMessage = "Loading safety data...";
         private string registrationRange = "3 months";
         private int selectedStatusIndex = -1;
         private Point donutCentre;
@@ -264,6 +267,12 @@ namespace DateConnect
             }
         }
 
+        private async void LabelTabSafety_Click(object? sender, EventArgs e)
+        {
+            ShowTab(labelTabSafety);
+            await LoadSafety();
+        }
+
         private void ShowTab(Label activeTab)
         {
             if (activeTab != labelTabGroups)
@@ -274,10 +283,12 @@ namespace DateConnect
             panelGroupsArea.Visible = activeTab == labelTabGroups;
             panelChurnArea.Visible = activeTab == labelTabChurn;
             panelTrendsArea.Visible = activeTab == labelTabTrends;
+            panelSafetyArea.Visible = activeTab == labelTabSafety;
 
             labelTabGroups.ForeColor = Color.FromArgb(130, 100, 112);
             labelTabChurn.ForeColor = Color.FromArgb(130, 100, 112);
             labelTabTrends.ForeColor = Color.FromArgb(130, 100, 112);
+            labelTabSafety.ForeColor = Color.FromArgb(130, 100, 112);
             activeTab.ForeColor = Color.FromArgb(139, 30, 63);
             panelTabUnderline.Left = activeTab.Left;
             panelTabUnderline.Width = activeTab.Width;
@@ -1304,7 +1315,7 @@ namespace DateConnect
         {
             if (trendStatistics == null)
             {
-                return new int[4];
+                return new int[5];
             }
 
             return new int[]
@@ -1312,6 +1323,7 @@ namespace DateConnect
                 trendStatistics.ActiveCount,
                 trendStatistics.ReactivatedCount,
                 trendStatistics.DeactivatedCount,
+                trendStatistics.BannedCount,
                 trendStatistics.DeletedCount
             };
         }
@@ -1829,6 +1841,406 @@ namespace DateConnect
 
                     areas.Add(new KeyValuePair<RectangleF, string>(
                         new RectangleF(0, rowY, panelInterestsChart.Width, rowHeight), hoverText));
+                }
+            }
+        }
+        private async Task LoadSafety()
+        {
+            if (safetyStatistics == null)
+            {
+                safetyMessage = "Loading safety data...";
+                InvalidateSafetyCharts();
+            }
+
+            SafetyStatistics statistics = new SafetyStatistics();
+            bool succeeded = await Task.Run(() => statistics.Load());
+
+            if (succeeded)
+            {
+                safetyStatistics = statistics;
+            }
+            else
+            {
+                safetyStatistics = null;
+                safetyMessage = statistics.Message;
+            }
+
+            InvalidateSafetyCharts();
+        }
+
+        private void InvalidateSafetyCharts()
+        {
+            panelSafetyStats.Invalidate();
+            panelSafetyWeeksChart.Invalidate();
+            panelReasonsChart.Invalidate();
+            panelOutcomesChart.Invalidate();
+        }
+
+        private bool DrawSafetyMessage(Graphics graphics, int top)
+        {
+            if (safetyStatistics != null)
+            {
+                return false;
+            }
+
+            using (Font messageFont = new Font("Segoe UI", 9.6F))
+            using (SolidBrush messageBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                graphics.DrawString(safetyMessage, messageFont, messageBrush, 1, top + 12);
+            }
+
+            return true;
+        }
+
+        private void PanelSafetyStats_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            if (DrawSafetyMessage(graphics, -6))
+            {
+                return;
+            }
+
+            SafetyStatistics statistics = safetyStatistics!;
+            string[] names = { "Pending reports", "Reports", "Banned accounts", "Blocks" };
+            string[] details = { "Waiting for review", "In the last 30 days", "Can't log in", "In the last 30 days" };
+            int[] counts = { statistics.PendingReports, statistics.ReportsLastMonth, statistics.BannedAccounts, statistics.BlocksLastMonth };
+
+            int gap = 12;
+            int tileWidth = (panelSafetyStats.Width - gap * 3) / 4;
+            int tileHeight = panelSafetyStats.Height - 2;
+
+            using (Font nameFont = new Font("Segoe UI", 10.2F, FontStyle.Bold))
+            using (Font countFont = new Font("Segoe UI", 18F, FontStyle.Bold))
+            using (Font detailFont = new Font("Segoe UI", 9F))
+            using (SolidBrush tileBrush = new SolidBrush(Color.White))
+            using (Pen tilePen = new Pen(Color.FromArgb(232, 205, 213)))
+            using (SolidBrush nameBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush countBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (SolidBrush detailBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+            {
+                for (int index = 0; index < names.Length; index++)
+                {
+                    Rectangle tile = new Rectangle(index * (tileWidth + gap), 0, tileWidth, tileHeight);
+
+                    using (GraphicsPath tilePath = RoundedPanel.CreateRoundedPath(tile, 12))
+                    {
+                        graphics.FillPath(tileBrush, tilePath);
+                        graphics.DrawPath(tilePen, tilePath);
+                    }
+
+                    int countTop = 12 + GetTextHeight(graphics, nameFont) + 2;
+                    int detailTop = countTop + GetTextHeight(graphics, countFont) + 2;
+
+                    graphics.DrawString(names[index], nameFont, nameBrush, tile.X + 14, tile.Y + 12);
+                    graphics.DrawString(counts[index].ToString(), countFont, countBrush, tile.X + 12, tile.Y + countTop);
+                    graphics.DrawString(details[index], detailFont, detailBrush, tile.X + 14, tile.Y + detailTop);
+                }
+            }
+        }
+
+        private void PanelSafetyWeeksChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int top = DrawCardTitle(graphics, "Reports and blocks per week", "Last " + SafetyStatistics.WeekCount + " weeks");
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelSafetyWeeksChart);
+
+            if (DrawSafetyMessage(graphics, top))
+            {
+                return;
+            }
+
+            SafetyStatistics statistics = safetyStatistics!;
+            Color reportColour = Color.FromArgb(139, 30, 63);
+            Color blockColour = Color.FromArgb(232, 180, 195);
+
+            using (Font legendFont = new Font("Segoe UI", 9F))
+            using (Font axisFont = new Font("Segoe UI", 8.4F))
+            using (Font numberFont = new Font("Segoe UI", 8.4F, FontStyle.Bold))
+            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush axisBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            using (SolidBrush reportBrush = new SolidBrush(reportColour))
+            using (SolidBrush blockBrush = new SolidBrush(blockColour))
+            using (Pen gridPen = new Pen(Color.FromArgb(240, 225, 230)))
+            {
+                string[] legendNames = { "Reports", "Blocks" };
+                SolidBrush[] legendBrushes = { reportBrush, blockBrush };
+                float legendRight = panelSafetyWeeksChart.Width - 4;
+
+                for (int index = legendNames.Length - 1; index >= 0; index--)
+                {
+                    SizeF legendSize = graphics.MeasureString(legendNames[index], legendFont);
+                    legendRight -= legendSize.Width;
+                    graphics.DrawString(legendNames[index], legendFont, textBrush, legendRight, 2);
+                    legendRight -= 16;
+                    graphics.FillRectangle(legendBrushes[index], legendRight, 2 + (legendSize.Height - 11) / 2, 11, 11);
+                    legendRight -= 18;
+                }
+
+                int biggest = Math.Max(1, Math.Max(statistics.ReportsPerWeek.Max(), statistics.BlocksPerWeek.Max()));
+                int step = GetAxisStep(biggest);
+                int axisTop = step * 4;
+
+                int axisWidth = (int)Math.Ceiling(graphics.MeasureString(axisTop.ToString(), axisFont).Width) + 8;
+                int labelHeight = GetTextHeight(graphics, axisFont);
+                int chartLeft = axisWidth;
+                int chartRight = panelSafetyWeeksChart.Width - 4;
+                int chartTop = top + 24;
+                int chartBottom = panelSafetyWeeksChart.Height - labelHeight - 10;
+
+                if (chartBottom - chartTop < 40 || chartRight - chartLeft < 80)
+                {
+                    return;
+                }
+
+                for (int line = 0; line <= 4; line++)
+                {
+                    float lineY = chartBottom - line * (chartBottom - chartTop) / 4f;
+                    graphics.DrawLine(gridPen, chartLeft, lineY, chartRight, lineY);
+
+                    string lineText = (line * step).ToString();
+                    SizeF lineSize = graphics.MeasureString(lineText, axisFont);
+                    graphics.DrawString(lineText, axisFont, axisBrush, chartLeft - lineSize.Width - 4, lineY - lineSize.Height / 2);
+                }
+
+                int weekCount = statistics.WeekNames.Count;
+                float groupWidth = (chartRight - chartLeft) / (float)weekCount;
+                float barWidth = Math.Min(48, groupWidth * 0.26f);
+
+                for (int week = 0; week < weekCount; week++)
+                {
+                    float groupCentre = chartLeft + groupWidth * week + groupWidth / 2;
+                    int[] values = { statistics.ReportsPerWeek[week], statistics.BlocksPerWeek[week] };
+                    SolidBrush[] brushes = { reportBrush, blockBrush };
+
+                    for (int series = 0; series < 2; series++)
+                    {
+                        float barLeft = groupCentre - barWidth - 3 + series * (barWidth + 6);
+                        float barHeight = values[series] * (chartBottom - chartTop) / (float)axisTop;
+
+                        if (values[series] > 0)
+                        {
+                            Rectangle bar = new Rectangle((int)barLeft, (int)(chartBottom - barHeight), (int)barWidth, Math.Max(2, (int)barHeight));
+
+                            using (GraphicsPath barPath = RoundedPanel.CreateRoundedPath(bar, Math.Max(1, Math.Min(5, bar.Height / 2))))
+                            {
+                                graphics.FillPath(brushes[series], barPath);
+                            }
+
+                            string valueText = values[series].ToString();
+                            SizeF valueSize = graphics.MeasureString(valueText, numberFont);
+                            graphics.DrawString(valueText, numberFont, textBrush,
+                                barLeft + (barWidth - valueSize.Width) / 2, chartBottom - barHeight - valueSize.Height - 1);
+                        }
+                    }
+
+                    SizeF weekSize = graphics.MeasureString(statistics.WeekNames[week], axisFont);
+                    graphics.DrawString(statistics.WeekNames[week], axisFont, axisBrush, groupCentre - weekSize.Width / 2, chartBottom + 6);
+
+                    string hoverText = statistics.WeekNames[week] + Environment.NewLine +
+                                       values[0] + (values[0] == 1 ? " report" : " reports") + ",  " +
+                                       values[1] + (values[1] == 1 ? " block" : " blocks");
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(chartLeft + groupWidth * week, chartTop, groupWidth, chartBottom - chartTop + labelHeight + 6), hoverText));
+                }
+            }
+        }
+
+        private void PanelReasonsChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            string subtitle = "Why users report accounts";
+
+            if (safetyStatistics != null)
+            {
+                subtitle += "  ·  " + safetyStatistics.TotalReports + (safetyStatistics.TotalReports == 1 ? " report" : " reports");
+            }
+
+            int top = DrawCardTitle(graphics, "Reports by reason", subtitle);
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelReasonsChart);
+
+            if (DrawSafetyMessage(graphics, top))
+            {
+                return;
+            }
+
+            List<KeyValuePair<string, int>> reasons = safetyStatistics!.ReasonCounts;
+            int totalReports = safetyStatistics.TotalReports;
+
+            using (Font nameFont = new Font("Segoe UI", 9.6F))
+            using (Font numberFont = new Font("Segoe UI", 9F, FontStyle.Bold))
+            using (SolidBrush nameBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+            using (SolidBrush topBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (SolidBrush otherBrush = new SolidBrush(Color.FromArgb(216, 138, 163)))
+            {
+                if (totalReports == 0)
+                {
+                    graphics.DrawString("No reports yet", nameFont, numberBrush, 1, top + 12);
+                    return;
+                }
+
+                int nameWidth = 0;
+
+                foreach (KeyValuePair<string, int> reason in reasons)
+                {
+                    nameWidth = Math.Max(nameWidth, (int)Math.Ceiling(graphics.MeasureString(reason.Key, nameFont).Width));
+                }
+
+                int barLeft = nameWidth + 16;
+                int numberWidth = (int)Math.Ceiling(graphics.MeasureString(reasons[0].Value.ToString(), numberFont).Width) + 12;
+                int barSpace = panelReasonsChart.Width - barLeft - numberWidth;
+                int chartTop = top + 12;
+                float rowHeight = Math.Min(52, (panelReasonsChart.Height - chartTop - 4) / (float)reasons.Count);
+                int biggestCount = Math.Max(1, reasons[0].Value);
+
+                if (barSpace <= 0 || rowHeight <= 4)
+                {
+                    return;
+                }
+
+                for (int index = 0; index < reasons.Count; index++)
+                {
+                    float rowY = chartTop + index * rowHeight;
+                    float barHeight = rowHeight * 0.55f;
+                    float barY = rowY + (rowHeight - barHeight) / 2;
+                    int barWidth = reasons[index].Value == 0 ? 0 : Math.Max(4, reasons[index].Value * barSpace / biggestCount);
+
+                    SizeF nameSize = graphics.MeasureString(reasons[index].Key, nameFont);
+                    graphics.DrawString(reasons[index].Key, nameFont, nameBrush,
+                        barLeft - 10 - nameSize.Width, rowY + (rowHeight - nameSize.Height) / 2);
+
+                    if (barWidth > 0)
+                    {
+                        Rectangle bar = new Rectangle(barLeft, (int)barY, barWidth, Math.Max(2, (int)barHeight));
+
+                        using (GraphicsPath barPath = RoundedPanel.CreateRoundedPath(bar, Math.Max(1, Math.Min(4, bar.Height / 2))))
+                        {
+                            graphics.FillPath(index == 0 ? topBrush : otherBrush, barPath);
+                        }
+                    }
+
+                    string countText = reasons[index].Value.ToString();
+                    SizeF countSize = graphics.MeasureString(countText, numberFont);
+                    graphics.DrawString(countText, numberFont, numberBrush, barLeft + barWidth + 6, rowY + (rowHeight - countSize.Height) / 2);
+
+                    int percent = (int)Math.Round(reasons[index].Value * 100.0 / totalReports);
+                    string hoverText = reasons[index].Key + ":  " + reasons[index].Value +
+                                       (reasons[index].Value == 1 ? " report" : " reports") + Environment.NewLine +
+                                       percent + "% of all reports";
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(0, rowY, panelReasonsChart.Width, rowHeight), hoverText));
+                }
+            }
+        }
+
+        private void PanelOutcomesChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics graphics = e.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int top = DrawCardTitle(graphics, "Report outcomes", "Action taken after each report");
+            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelOutcomesChart);
+
+            if (DrawSafetyMessage(graphics, top))
+            {
+                return;
+            }
+
+            SafetyStatistics statistics = safetyStatistics!;
+            string[] names = { "Banned", "Dismissed", "Pending" };
+            int[] counts = { statistics.BannedReports, statistics.DismissedReports, statistics.PendingReports };
+            Color[] colours =
+            {
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(180, 169, 173),
+                Color.FromArgb(232, 180, 195)
+            };
+            int total = counts.Sum();
+
+            using (Font legendFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold))
+            using (Font totalFont = new Font("Segoe UI", 18F, FontStyle.Bold))
+            using (Font smallFont = new Font("Segoe UI", 8.4F))
+            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
+            using (SolidBrush mutedBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                if (total == 0)
+                {
+                    graphics.DrawString("No reports yet", smallFont, mutedBrush, 1, top + 12);
+                    return;
+                }
+
+                int rowHeight = GetTextHeight(graphics, legendFont) + 10;
+                int legendHeight = rowHeight * names.Length;
+                int available = panelOutcomesChart.Height - top - legendHeight - 30;
+                int diameter = Math.Min(available, panelOutcomesChart.Width * 60 / 100);
+
+                if (diameter < 40)
+                {
+                    return;
+                }
+
+                int outerRadius = diameter / 2;
+                int innerRadius = diameter * 31 / 100;
+                Point centre = new Point(panelOutcomesChart.Width / 2, top + 14 + outerRadius);
+                float startAngle = -90;
+
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    float sweepAngle = counts[index] * 360f / total;
+
+                    if (sweepAngle <= 0)
+                    {
+                        continue;
+                    }
+
+                    using (SolidBrush sliceBrush = new SolidBrush(colours[index]))
+                    {
+                        graphics.FillPie(sliceBrush, centre.X - outerRadius, centre.Y - outerRadius, diameter, diameter, startAngle, sweepAngle);
+                    }
+
+                    startAngle += sweepAngle;
+                }
+
+                graphics.FillEllipse(Brushes.White, centre.X - innerRadius, centre.Y - innerRadius, innerRadius * 2, innerRadius * 2);
+
+                string totalText = total.ToString();
+                SizeF totalSize = graphics.MeasureString(totalText, totalFont);
+                SizeF reportsSize = graphics.MeasureString("reports", smallFont);
+                graphics.DrawString(totalText, totalFont, textBrush, centre.X - totalSize.Width / 2, centre.Y - totalSize.Height + 6);
+                graphics.DrawString("reports", smallFont, mutedBrush, centre.X - reportsSize.Width / 2, centre.Y + 4);
+
+                int legendWidth = Math.Min(panelOutcomesChart.Width - 20, 260);
+                int legendLeft = (panelOutcomesChart.Width - legendWidth) / 2;
+                int legendTop = centre.Y + outerRadius + 16;
+
+                for (int index = 0; index < names.Length; index++)
+                {
+                    int rowY = legendTop + index * rowHeight;
+                    int textHeight = GetTextHeight(graphics, legendFont);
+
+                    using (SolidBrush squareBrush = new SolidBrush(colours[index]))
+                    {
+                        graphics.FillRectangle(squareBrush, legendLeft, rowY + (rowHeight - 12) / 2, 12, 12);
+                    }
+
+                    graphics.DrawString(names[index], legendFont, textBrush, legendLeft + 20, rowY + (rowHeight - textHeight) / 2);
+
+                    int percent = (int)Math.Round(counts[index] * 100.0 / total);
+                    string countText = counts[index] + "  (" + percent + "%)";
+                    SizeF countSize = graphics.MeasureString(countText, legendFont);
+                    graphics.DrawString(countText, legendFont, textBrush, legendLeft + legendWidth - countSize.Width, rowY + (rowHeight - textHeight) / 2);
+
+                    areas.Add(new KeyValuePair<RectangleF, string>(
+                        new RectangleF(legendLeft, rowY, legendWidth, rowHeight),
+                        names[index] + ":  " + counts[index] + (counts[index] == 1 ? " report" : " reports")));
                 }
             }
         }

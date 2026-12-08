@@ -15,6 +15,7 @@ namespace DateConnect
         private bool isHovering = false;
         private string iconText = "";
         private bool drawSparkleIcon = false;
+        private bool drawSlidersIcon = false;
 
         public RoundedButton()
         {
@@ -64,10 +65,17 @@ namespace DateConnect
         }
 
         [Category("Appearance"), DefaultValue(false)]
+
         public bool DrawSparkleIcon
         {
             get { return drawSparkleIcon; }
             set { drawSparkleIcon = value; Invalidate(); }
+        }
+        [Category("Appearance"), DefaultValue(false)]
+        public bool DrawSlidersIcon
+        {
+            get { return drawSlidersIcon; }
+            set { drawSlidersIcon = value; Invalidate(); }
         }
 
         protected override void OnMouseEnter(EventArgs e)
@@ -116,7 +124,7 @@ namespace DateConnect
                 }
             }
 
-            if (iconText == "" && !drawSparkleIcon)
+            if (iconText == "" && !drawSparkleIcon && !drawSlidersIcon)
             {
                 TextRenderer.DrawText(graphics, Text, Font, ClientRectangle, ForeColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
@@ -128,7 +136,7 @@ namespace DateConnect
 
             using (Font iconFont = new Font("Segoe MDL2 Assets", Font.Size + 1, FontStyle.Regular))
             {
-                string measuredIcon = drawSparkleIcon ? "\uE713" : iconText;
+                string measuredIcon = drawSparkleIcon || drawSlidersIcon ? "\uE713" : iconText;
                 Size iconSize = TextRenderer.MeasureText(graphics, measuredIcon, iconFont, Size.Empty, flags);
                 Size textSize = TextRenderer.MeasureText(graphics, Text, Font, Size.Empty, flags);
                 int gap = Text == "" ? 0 : 8;
@@ -146,12 +154,46 @@ namespace DateConnect
                 {
                     DrawSparkle(graphics, iconArea, iconSize.Height);
                 }
+                else if (drawSlidersIcon)
+                {
+                    DrawSliders(graphics, iconArea, iconSize.Height, fillColor);
+                }
                 else
                 {
                     TextRenderer.DrawText(graphics, iconText, iconFont, iconArea, ForeColor, flags);
                 }
 
                 TextRenderer.DrawText(graphics, Text, Font, textArea, ForeColor, flags);
+            }
+        }
+
+        private void DrawSliders(Graphics graphics, Rectangle iconArea, int iconHeight, Color fillColor)
+        {
+            float width = iconHeight * 1.4f;
+            float left = iconArea.X + (iconArea.Width - width) / 2f;
+            float right = left + width;
+            float centreY = iconArea.Y + iconArea.Height / 2f;
+            float lineGap = iconHeight * 0.36f;
+            float knobRadius = iconHeight * 0.17f;
+            float[] knobPositions = { 0.3f, 0.72f, 0.45f };
+
+            using (Pen linePen = new Pen(ForeColor, 1.7f))
+            using (Pen knobPen = new Pen(ForeColor, 1.6f))
+            using (SolidBrush knobBrush = new SolidBrush(fillColor))
+            {
+                linePen.StartCap = LineCap.Round;
+                linePen.EndCap = LineCap.Round;
+
+                for (int index = 0; index < knobPositions.Length; index++)
+                {
+                    float lineY = centreY + (index - 1) * lineGap;
+                    graphics.DrawLine(linePen, left, lineY, right, lineY);
+
+                    float knobX = left + width * knobPositions[index];
+                    RectangleF knob = new RectangleF(knobX - knobRadius, lineY - knobRadius, knobRadius * 2, knobRadius * 2);
+                    graphics.FillEllipse(knobBrush, knob);
+                    graphics.DrawEllipse(knobPen, knob);
+                }
             }
         }
 

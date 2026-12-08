@@ -14,6 +14,7 @@ namespace DateConnect
     public partial class UserDetailsForm : Form
     {
         private int userID = 0;
+        private string userName = "";
         private readonly int[] messageDayCounts = new int[7];
         private readonly List<Image> allPhotos = new List<Image>();
         private const int PhotosToShow = 3;
@@ -59,6 +60,11 @@ namespace DateConnect
                     UserAccount savedUserAccount = profileDetails.UserAccount;
 
                     userID = savedProfile.UserID;
+                    userName = savedProfile.Name;
+
+                    int blockCount = databaseContext.BlockedUsers.Count(block =>
+                        block.BlockerUserID == userID || block.BlockedUserID == userID);
+                    buttonBlockedUsers.Text = "Blocked users (" + blockCount + ")";
 
                     labelUserTitle.Text = savedProfile.Name + "'s profile";
                     labelNameAge.Text = savedProfile.Name;
@@ -425,6 +431,34 @@ namespace DateConnect
         private void buttonClose_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        private void buttonBlockedUsers_Click(object? sender, EventArgs e)
+        {
+            if (userID == 0)
+            {
+                return;
+            }
+
+            AdminBlockedUsersForm adminBlockedUsersForm = new AdminBlockedUsersForm(userID, userName);
+            adminBlockedUsersForm.TopLevel = false;
+            adminBlockedUsersForm.FormBorderStyle = FormBorderStyle.None;
+            adminBlockedUsersForm.MinimumSize = new Size(0, 0);
+            adminBlockedUsersForm.Dock = DockStyle.Fill;
+            adminBlockedUsersForm.FormClosed += AdminBlockedUsersForm_FormClosed;
+
+            panelHeader.Visible = false;
+            tableLayoutPanelDetails.Visible = false;
+
+            Controls.Add(adminBlockedUsersForm);
+            adminBlockedUsersForm.Show();
+            adminBlockedUsersForm.BringToFront();
+        }
+
+        private void AdminBlockedUsersForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            panelHeader.Visible = true;
+            tableLayoutPanelDetails.Visible = true;
         }
     }
 }

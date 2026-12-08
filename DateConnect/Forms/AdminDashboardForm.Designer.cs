@@ -34,6 +34,8 @@
             buttonDashboard = new RoundedButton();
             buttonUserManagement = new RoundedButton();
             buttonActivityLog = new RoundedButton();
+            buttonReports = new RoundedButton();
+            labelReportsCount = new Label();
             buttonInsights = new RoundedButton();
             buttonAssistant = new RoundedButton();
             buttonSettings = new RoundedButton();
@@ -116,7 +118,9 @@
             panelSidebar.Controls.Add(labelBrand);
             panelSidebar.Controls.Add(panelSidebarLine);
             panelSidebar.Controls.Add(buttonDashboard);
+            panelSidebar.Controls.Add(labelReportsCount);
             panelSidebar.Controls.Add(buttonUserManagement);
+            panelSidebar.Controls.Add(buttonReports);
             panelSidebar.Controls.Add(buttonActivityLog);
             panelSidebar.Controls.Add(buttonInsights);
             panelSidebar.Controls.Add(buttonAssistant);
@@ -189,6 +193,40 @@
             buttonUserManagement.UseVisualStyleBackColor = false;
             buttonUserManagement.Click += ButtonManageUsers_Click;
             // 
+            // buttonReports
+            // 
+            buttonReports.BackColor = Color.FromArgb(139, 30, 63);
+            buttonReports.CornerRadius = 10;
+            buttonReports.FlatStyle = FlatStyle.Flat;
+            buttonReports.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            buttonReports.ForeColor = Color.White;
+            buttonReports.HoverBackColor = Color.FromArgb(163, 66, 96);
+            buttonReports.IconText = "\uE7C1";
+            buttonReports.Location = new Point(14, 208);
+            buttonReports.Name = "buttonReports";
+            buttonReports.Padding = new Padding(16, 0, 0, 0);
+            buttonReports.Size = new Size(232, 44);
+            buttonReports.TabIndex = 15;
+            buttonReports.Text = "Reports";
+            buttonReports.TextAlign = ContentAlignment.MiddleLeft;
+            buttonReports.UseVisualStyleBackColor = false;
+            buttonReports.Click += ButtonReports_Click;
+            // 
+            // labelReportsCount
+            // 
+            labelReportsCount.BackColor = Color.FromArgb(139, 30, 63);
+            labelReportsCount.Cursor = Cursors.Hand;
+            labelReportsCount.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelReportsCount.ForeColor = Color.FromArgb(139, 30, 63);
+            labelReportsCount.Location = new Point(204, 217);
+            labelReportsCount.Name = "labelReportsCount";
+            labelReportsCount.Size = new Size(26, 26);
+            labelReportsCount.TabIndex = 16;
+            labelReportsCount.TextAlign = ContentAlignment.MiddleCenter;
+            labelReportsCount.Visible = false;
+            labelReportsCount.Click += ButtonReports_Click;
+            labelReportsCount.Paint += LabelReportsCount_Paint;
+            // 
             // buttonActivityLog
             // 
             buttonActivityLog.BackColor = Color.FromArgb(139, 30, 63);
@@ -198,7 +236,7 @@
             buttonActivityLog.ForeColor = Color.White;
             buttonActivityLog.HoverBackColor = Color.FromArgb(163, 66, 96);
             buttonActivityLog.IconText = "\uE81C";
-            buttonActivityLog.Location = new Point(14, 208);
+            buttonActivityLog.Location = new Point(14, 258);
             buttonActivityLog.Name = "buttonActivityLog";
             buttonActivityLog.Padding = new Padding(16, 0, 0, 0);
             buttonActivityLog.Size = new Size(232, 44);
@@ -217,7 +255,7 @@
             buttonInsights.ForeColor = Color.White;
             buttonInsights.HoverBackColor = Color.FromArgb(163, 66, 96);
             buttonInsights.IconText = "\uE9D2";
-            buttonInsights.Location = new Point(14, 258);
+            buttonInsights.Location = new Point(14, 308);
             buttonInsights.Name = "buttonInsights";
             buttonInsights.Padding = new Padding(16, 0, 0, 0);
             buttonInsights.Size = new Size(232, 44);
@@ -236,7 +274,7 @@
             buttonAssistant.ForeColor = Color.White;
             buttonAssistant.HoverBackColor = Color.FromArgb(163, 66, 96);
             buttonAssistant.DrawSparkleIcon = true;
-            buttonAssistant.Location = new Point(14, 308);
+            buttonAssistant.Location = new Point(14, 358);
             buttonAssistant.Name = "buttonAssistant";
             buttonAssistant.Padding = new Padding(16, 0, 0, 0);
             buttonAssistant.Size = new Size(232, 44);
@@ -255,7 +293,7 @@
             buttonSettings.ForeColor = Color.White;
             buttonSettings.HoverBackColor = Color.FromArgb(163, 66, 96);
             buttonSettings.IconText = "\uE713";
-            buttonSettings.Location = new Point(14, 358);
+            buttonSettings.Location = new Point(14, 408);
             buttonSettings.Name = "buttonSettings";
             buttonSettings.Padding = new Padding(16, 0, 0, 0);
             buttonSettings.Size = new Size(232, 44);
@@ -926,6 +964,8 @@
         private RoundedButton buttonDashboard;
         private RoundedButton buttonUserManagement;
         private RoundedButton buttonActivityLog;
+        private RoundedButton buttonReports;
+        private Label labelReportsCount;
         private RoundedButton buttonInsights;
         private RoundedButton buttonAssistant;
         private RoundedButton buttonSettings;

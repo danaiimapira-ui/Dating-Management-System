@@ -24,8 +24,11 @@ namespace DateConnect
         private int personalOffset;
         private int aboutOffset;
         private int photosOffset;
+        private ContextMenuStrip moreMenu = new ContextMenuStrip();
+        private ToolStripMenuItem reportMenuItem = new ToolStripMenuItem();
+        private ToolStripMenuItem blockMenuItem = new ToolStripMenuItem();
 
-        private enum MatchState { None, RequestSent, RequestReceived, Matched, OwnProfile }
+        private enum MatchState { None, RequestSent, RequestReceived, Matched, OwnProfile, Blocked }
 
         public bool MatchChanged { get; private set; } = false;
 
@@ -65,6 +68,7 @@ namespace DateConnect
             buttonMatch.MouseEnter += ButtonMatch_MouseEnter;
             buttonMatch.MouseLeave += ButtonMatch_MouseLeave;
 
+            CreateMoreMenu();
             ShowLocationIcon();
             LoadProfile();
             LoadPhotos();
@@ -140,6 +144,16 @@ namespace DateConnect
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
+                bool blockedByMe = databaseContext.BlockedUsers.Any(block =>
+                    block.BlockerUserID == currentUserID &&
+                    block.BlockedUserID == viewedUserID);
+
+                if (blockedByMe)
+                {
+                    matchState = MatchState.Blocked;
+                    return;
+                }
+
                 int firstProfileID = Math.Min(currentProfileID, viewedProfileID);
                 int secondProfileID = Math.Max(currentProfileID, viewedProfileID);
 
@@ -196,6 +210,27 @@ namespace DateConnect
                 }
 
                 currentProfileID = currentProfile.ProfileID;
+
+                DatingProfile? viewedProfile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.ProfileID == viewedProfileID);
+
+                if (viewedProfile != null && viewedProfile.UserID != currentUserID)
+                {
+                    bool isBanned = databaseContext.UserAccounts.Any(account =>
+                        account.UserID == viewedProfile.UserID &&
+                        account.AccountStatus == "Banned");
+
+                    bool blockedMe = databaseContext.BlockedUsers.Any(block =>
+                        block.BlockerUserID == viewedProfile.UserID &&
+                        block.BlockedUserID == currentUserID);
+
+                    if (isBanned || blockedMe)
+                    {
+                        MessageBox.Show(owner, "This profile is no longer available.", "View profile",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return false;
+                    }
+                }
             }
 
             using (ViewProfileForm viewProfileForm = new ViewProfileForm(currentProfileID, viewedProfileID))
@@ -333,9 +368,20 @@ namespace DateConnect
             buttonDecline.Visible = matchState == MatchState.RequestReceived;
             buttonMatch.Visible = matchState == MatchState.None ||
                                   matchState == MatchState.RequestSent ||
-                                  matchState == MatchState.RequestReceived;
+                                  matchState == MatchState.RequestReceived ||
+                                  matchState == MatchState.Blocked;
+            buttonMore.Visible = profileFound && matchState != MatchState.OwnProfile;
+            blockMenuItem.Text = matchState == MatchState.Blocked ? "Unblock user" : "Block user";
 
-            if (matchState == MatchState.RequestSent)
+            if (matchState == MatchState.Blocked)
+            {
+                buttonMatch.Text = "Unblock";
+                buttonMatch.IconText = "";
+                buttonMatch.BackColor = Color.White;
+                buttonMatch.ForeColor = Color.FromArgb(128, 0, 32);
+                buttonMatch.HoverBackColor = Color.FromArgb(250, 228, 234);
+            }
+            else if (matchState == MatchState.RequestSent)
             {
                 buttonMatch.Text = "Liked";
                 buttonMatch.IconText = "\uE73E";
@@ -518,6 +564,12 @@ namespace DateConnect
 
         private void buttonMatch_Click(object? sender, EventArgs e)
         {
+            if (matchState == MatchState.Blocked)
+            {
+                UnblockUser();
+                return;
+            }
+
             if (matchState == MatchState.RequestSent)
             {
                 RemoveLike();
@@ -632,6 +684,193 @@ namespace DateConnect
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
+        }
+
+        private void CreateMoreMenu()
+        {
+            moreMenu.ShowImageMargin = false;
+            moreMenu.BackColor = Color.White;
+            moreMenu.Font = new Font("Segoe UI", 10.2F);
+            moreMenu.Padding = new Padding(4);
+            moreMenu.Renderer = new MoreMenuRenderer();
+
+            reportMenuItem.Text = "Report account";
+            reportMenuItem.ForeColor = Color.FromArgb(40, 30, 35);
+            reportMenuItem.Padding = new Padding(8, 6, 24, 6);
+            reportMenuItem.Click += ReportMenuItem_Click;
+
+            blockMenuItem.Text = "Block user";
+            blockMenuItem.ForeColor = Color.FromArgb(40, 30, 35);
+            blockMenuItem.Padding = new Padding(8, 6, 24, 6);
+            blockMenuItem.Click += BlockMenuItem_Click;
+
+            moreMenu.Items.Add(reportMenuItem);
+            moreMenu.Items.Add(blockMenuItem);
+        }
+
+        private void buttonMore_Click(object? sender, EventArgs e)
+        {
+            moreMenu.Show(buttonMore, new Point(buttonMore.Width, buttonMore.Height + 4), ToolStripDropDownDirection.BelowLeft);
+        }
+
+        private void ReportMenuItem_Click(object? sender, EventArgs e)
+        {
+            using (ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, viewedUserID, viewedName))
+            {
+                reportAccountForm.ShowDialog(this);
+            }
+        }
+
+        private void BlockMenuItem_Click(object? sender, EventArgs e)
+        {
+            if (matchState == MatchState.Blocked)
+            {
+                UnblockUser();
+            }
+            else
+            {
+                BlockUser();
+            }
+        }
+
+        private void BlockUser()
+        {
+            DialogResult answer = MessageBox.Show(
+                "Block " + viewedName + "?\n\nThey won't be able to find you, see your profile or message you. " +
+                "Any like or match between you will be removed.",
+                "Block user",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    int firstProfileID = Math.Min(currentProfileID, viewedProfileID);
+                    int secondProfileID = Math.Max(currentProfileID, viewedProfileID);
+
+                    List<MatchRequest> requests = databaseContext.MatchRequests
+                        .Where(request =>
+                            (request.SenderUserID == currentUserID && request.ReceiverUserID == viewedUserID) ||
+                            (request.SenderUserID == viewedUserID && request.ReceiverUserID == currentUserID))
+                        .ToList();
+
+                    List<Match> matches = databaseContext.Matches
+                        .Where(match => match.Profile1ID == firstProfileID && match.Profile2ID == secondProfileID)
+                        .ToList();
+
+                    List<LikeDislikeDecision> actions = databaseContext.MatchActions
+                        .Where(action =>
+                            (action.UserID == currentUserID && action.TargetUserID == viewedUserID) ||
+                            (action.UserID == viewedUserID && action.TargetUserID == currentUserID))
+                        .ToList();
+
+                    List<Notification> notifications = databaseContext.Notifications
+                        .Where(notification =>
+                            ((notification.UserID == currentUserID && notification.RelatedUserID == viewedUserID) ||
+                             (notification.UserID == viewedUserID && notification.RelatedUserID == currentUserID)) &&
+                            notification.NotificationType != "MESSAGE")
+                        .ToList();
+
+                    databaseContext.MatchRequests.RemoveRange(requests);
+                    databaseContext.Matches.RemoveRange(matches);
+                    databaseContext.MatchActions.RemoveRange(actions);
+                    databaseContext.Notifications.RemoveRange(notifications);
+
+                    databaseContext.BlockedUsers.Add(new BlockedUser
+                    {
+                        BlockerUserID = currentUserID,
+                        BlockedUserID = viewedUserID,
+                        BlockedAt = DateTime.Now
+                    });
+
+                    databaseContext.SaveChanges();
+                }
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+
+                MessageBox.Show(viewedName + " has been blocked.", "Block user",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to block this user: " + exception.Message, "Block Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void UnblockUser()
+        {
+            DialogResult answer = MessageBox.Show(
+                "Unblock " + viewedName + "?\n\nThey will be able to find you and message you again.",
+                "Unblock user",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    List<BlockedUser> blocks = databaseContext.BlockedUsers
+                        .Where(block =>
+                            block.BlockerUserID == currentUserID &&
+                            block.BlockedUserID == viewedUserID)
+                        .ToList();
+
+                    databaseContext.BlockedUsers.RemoveRange(blocks);
+                    databaseContext.SaveChanges();
+                }
+
+                MatchChanged = true;
+                LoadMatchState();
+                UpdateMatchButtons();
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("Unable to unblock this user: " + exception.Message, "Unblock Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private class MoreMenuRenderer : ToolStripProfessionalRenderer
+        {
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+            {
+                e.Graphics.Clear(Color.White);
+            }
+
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+            {
+                using (Pen borderPen = new Pen(Color.FromArgb(232, 205, 213)))
+                {
+                    e.Graphics.DrawRectangle(borderPen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+                }
+            }
+
+            protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+            {
+                Rectangle itemArea = new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height);
+                Color itemColour = e.Item.Selected ? Color.FromArgb(250, 228, 234) : Color.White;
+
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath itemPath = RoundedPanel.CreateRoundedPath(itemArea, 6))
+                using (SolidBrush itemBrush = new SolidBrush(itemColour))
+                {
+                    e.Graphics.FillPath(itemBrush, itemPath);
+                }
+            }
         }
 
         private void ViewProfileForm_Shown(object? sender, EventArgs e)

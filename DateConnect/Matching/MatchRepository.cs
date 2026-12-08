@@ -28,7 +28,7 @@ namespace DateConnect.Matching
     public class MatchRepository
     {
         // Converts a database profile into a MatchProfile for the matching engine.
-        private static MatchProfile CreateMatchProfile(DatingProfile profile, Location? location, bool isActive,List<ProfileGenderPreference> preferredGenders)
+        private static MatchProfile CreateMatchProfile(DatingProfile profile, Location? location, bool isActive, List<ProfileGenderPreference> preferredGenders)
         {
             MatchProfile matchProfile = new MatchProfile();
 
@@ -89,6 +89,10 @@ namespace DateConnect.Matching
                     !string.Equals(
                         userAccount.AccountStatus,
                         "Deactivated",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(
+                        userAccount.AccountStatus,
+                        "Banned",
                         StringComparison.OrdinalIgnoreCase);
 
                 // Loads the user's preferred genders.
@@ -141,6 +145,10 @@ namespace DateConnect.Matching
                         !string.Equals(
                             userAccount.AccountStatus,
                             "Deactivated",
+                            StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(
+                            userAccount.AccountStatus,
+                            "Banned",
                             StringComparison.OrdinalIgnoreCase);
 
                     // Gets all gender preferences belonging to this profile.
@@ -184,6 +192,23 @@ namespace DateConnect.Matching
                         request.SenderUserID == userId
                             ? request.ReceiverUserID
                             : request.SenderUserID;
+
+                    AddExcludedUser(excludedUsers, otherUserID);
+                }
+
+                List<BlockedUser> blocks =
+                    await databaseContext.BlockedUsers
+                        .Where(block =>
+                            block.BlockerUserID == userId ||
+                            block.BlockedUserID == userId)
+                        .ToListAsync();
+
+                foreach (BlockedUser block in blocks)
+                {
+                    int otherUserID =
+                        block.BlockerUserID == userId
+                            ? block.BlockedUserID
+                            : block.BlockerUserID;
 
                     AddExcludedUser(excludedUsers, otherUserID);
                 }
@@ -454,7 +479,7 @@ namespace DateConnect.Matching
                     .Where(p => p.UserID == userId && p.IsFavourite)
                     .OrderBy(p => p.UploadedAt)
                     .Select(p => p.Photo)
-                    .ToListAsync();  
+                    .ToListAsync();
             }
         }
     }

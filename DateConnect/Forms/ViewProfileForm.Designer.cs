@@ -20,6 +20,7 @@ namespace DateConnect
             panelHeader = new Panel();
             labelTitle = new Label();
             buttonGoBack = new RoundedButton();
+            buttonMore = new RoundedButton();
             panelBanner = new SmoothPanel();
             pictureBoxProfile = new PictureBox();
             panelIdentity = new Panel();
@@ -91,6 +92,7 @@ namespace DateConnect
             panelHeader.BackColor = Color.FromArgb(128, 0, 32);
             panelHeader.Controls.Add(labelTitle);
             panelHeader.Controls.Add(buttonGoBack);
+            panelHeader.Controls.Add(buttonMore);
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Name = "panelHeader";
             panelHeader.Size = new Size(1060, 52);
@@ -124,6 +126,25 @@ namespace DateConnect
             buttonGoBack.Text = "Go back";
             buttonGoBack.UseVisualStyleBackColor = false;
             buttonGoBack.Click += buttonGoBack_Click;
+            // 
+            // buttonMore
+            // 
+            buttonMore.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonMore.BackColor = Color.FromArgb(128, 0, 32);
+            buttonMore.BorderColor = Color.FromArgb(196, 120, 140);
+            buttonMore.CornerRadius = 10;
+            buttonMore.Cursor = Cursors.Hand;
+            buttonMore.FlatStyle = FlatStyle.Flat;
+            buttonMore.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonMore.ForeColor = Color.White;
+            buttonMore.HoverBackColor = Color.FromArgb(96, 0, 24);
+            buttonMore.IconText = "";
+            buttonMore.Location = new Point(1004, 8);
+            buttonMore.Name = "buttonMore";
+            buttonMore.Size = new Size(40, 36);
+            buttonMore.Text = "\u22EE";
+            buttonMore.UseVisualStyleBackColor = false;
+            buttonMore.Click += buttonMore_Click;
             // 
             // panelBanner
             // 
@@ -672,6 +693,7 @@ namespace DateConnect
         private Panel panelHeader;
         private Label labelTitle;
         private RoundedButton buttonGoBack;
+        private RoundedButton buttonMore;
         private SmoothPanel panelBanner;
         private PictureBox pictureBoxProfile;
         private Panel panelIdentity;

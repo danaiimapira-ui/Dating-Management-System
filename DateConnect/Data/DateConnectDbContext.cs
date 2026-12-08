@@ -8,7 +8,7 @@ namespace DateConnect.Data
         public DbSet<DatingProfile> Profiles { get; set; }
         public DbSet<ProfileGenderPreference> ProfileGenderPreferences { get; set; }
         public DbSet<LikeDislikeDecision> MatchActions { get; set; }
-        public DbSet<UserAccount> UserAccounts { get; set; } 
+        public DbSet<UserAccount> UserAccounts { get; set; }
         public DbSet<Location> Locations { get; set; }
         public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
         public DbSet<Match> Matches { get; set; }
@@ -21,6 +21,8 @@ namespace DateConnect.Data
 
         public DbSet<ProfileView> ProfileViews { get; set; }
         public DbSet<SearchHistorySettings> SearchHistorySettings { get; set; }
+        public DbSet<Report> Reports { get; set; }
+        public DbSet<BlockedUser> BlockedUsers { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -380,6 +382,50 @@ namespace DateConnect.Data
 
                 entity.Property(settings => settings.UserID)
                     .ValueGeneratedNever();
+            });
+
+            modelBuilder.Entity<Report>(entity =>
+            {
+                entity.ToTable("Reports");
+
+                entity.HasKey(report => report.ReportID);
+
+                entity.Property(report => report.ReportID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(report => report.Reason)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(report => report.Details)
+                    .HasMaxLength(500)
+                    .IsRequired(false);
+
+                entity.Property(report => report.Status)
+                    .HasMaxLength(10)
+                    .IsRequired();
+
+                entity.Property(report => report.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<BlockedUser>(entity =>
+            {
+                entity.ToTable("BlockedUsers");
+
+                entity.HasKey(block => block.BlockID);
+
+                entity.Property(block => block.BlockID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(block => block.BlockedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasIndex(block => new
+                {
+                    block.BlockerUserID,
+                    block.BlockedUserID
+                }).IsUnique();
             });
         }
     }

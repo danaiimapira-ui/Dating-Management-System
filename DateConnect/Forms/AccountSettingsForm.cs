@@ -5,7 +5,9 @@ using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Text;
+using System.Linq;
 using System.Windows.Forms;
+using DateConnect.Data;
 
 namespace DateConnect
 {
@@ -20,6 +22,7 @@ namespace DateConnect
         {
             InitializeComponent();
             this.userID = userID;
+            UpdateBlockedText();
         }
 
         private void label2_Click(object sender, EventArgs e)
@@ -49,6 +52,55 @@ namespace DateConnect
 
         private void ChangePasswordForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
+            panelBody.Visible = true;
+        }
+
+        private void UpdateBlockedText()
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    int blockedCount = databaseContext.BlockedUsers.Count(block => block.BlockerUserID == userID);
+
+                    if (blockedCount == 0)
+                    {
+                        labelBlockedText.Text = "You haven't blocked anyone.";
+                    }
+                    else if (blockedCount == 1)
+                    {
+                        labelBlockedText.Text = "You have blocked 1 account.";
+                    }
+                    else
+                    {
+                        labelBlockedText.Text = "You have blocked " + blockedCount + " accounts.";
+                    }
+                }
+            }
+            catch
+            {
+                labelBlockedText.Text = "See who you've blocked and unblock them.";
+            }
+        }
+
+        private void buttonBlockedAccounts_Click(object? sender, EventArgs e)
+        {
+            BlockedAccountsForm blockedAccountsForm = new BlockedAccountsForm(userID);
+            blockedAccountsForm.TopLevel = false;
+            blockedAccountsForm.FormBorderStyle = FormBorderStyle.None;
+            blockedAccountsForm.Dock = DockStyle.Fill;
+            blockedAccountsForm.FormClosed += BlockedAccountsForm_FormClosed;
+
+            panelBody.Visible = false;
+
+            Controls.Add(blockedAccountsForm);
+            blockedAccountsForm.Show();
+            blockedAccountsForm.BringToFront();
+        }
+
+        private void BlockedAccountsForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            UpdateBlockedText();
             panelBody.Visible = true;
         }
 
