@@ -118,113 +118,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="Messages_heart_left" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Messages_heart_left.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="right_heart" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\right_heart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
   <data name="profile_placeholder" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\profile_placeholder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="ChangePassword_sky_background" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\ChangePassword_sky_background.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_balloon4" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_balloon4.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="left_heart" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\left_heart1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Message_Icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Message_Icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_design1" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_design1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_balloon2" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_balloon2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="chatbot_pink_waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\chatbot_pink_waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="User_Details _Profile" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\User_Details _Profile.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="hearts_cluster_left" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\hearts_cluster_left.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="AdminDashboardHeart1" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\AdminDashboardHeart1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="account_settings_banner" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\account_settings_banner.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_balloon3" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_balloon3.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Cupid_Chatbot" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Cupid_Chatbot.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_divider1" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_divider1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="ManageUserHeart" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\ManageUserHeart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="delete_bin_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\delete_bin_icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="admin_bottom_waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\admin_bottom_waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="change_password_panel" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\change_password_panel.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
   <data name="Sunset Stroll by the Sea" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Sunset Stroll by the Sea.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="delete_bottom_waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\delete_bottom_waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="waves2" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\waves2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="hearts_cluster_right" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\hearts_cluster_right.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="messages_waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\messages_waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="settings_bottom_waves1" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\settings_bottom_waves1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Chatbot_send_message_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Chatbot_send_message_icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="delete_bin_icon2" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\delete_bin_icon2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="settings_bottom_waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\settings_bottom_waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="waves" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\waves.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="settings_lock_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\settings_lock_icon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Messages_heart_right" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Messages_heart_right.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="login_sky_background" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\login_sky_background2.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="AdminDashboardHeart" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\AdminDashboardHeart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="heart_balloon1" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\heart_balloon1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="Orbiting Burgundy Hearts" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Orbiting Burgundy Hearts.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
