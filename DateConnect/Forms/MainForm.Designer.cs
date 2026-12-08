@@ -37,6 +37,7 @@
             buttonAskCupid = new Button();
             buttonSearchHistory = new Button();
             buttonSearch = new Button();
+            buttonFeed = new Button();
             txtSearch = new TextBox();
             txtAge = new TextBox();
             txtLocation = new TextBox();
@@ -131,6 +132,16 @@
             buttonSearch.UseVisualStyleBackColor = true;
             buttonSearch.Click += buttonSearch_Click;
             // 
+            // buttonFeed
+            // 
+            buttonFeed.Location = new Point(111, 470);
+            buttonFeed.Name = "buttonFeed";
+            buttonFeed.Size = new Size(223, 58);
+            buttonFeed.TabIndex = 10;
+            buttonFeed.Text = "Moments";
+            buttonFeed.UseVisualStyleBackColor = true;
+            buttonFeed.Click += buttonFeed_Click;
+            // 
             // labelUnreadMessages
             // 
             labelUnreadMessages.BackColor = Color.FromArgb(139, 30, 63);
@@ -153,6 +164,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(2584, 1617);
             Controls.Add(labelUnreadMessages);
+            Controls.Add(buttonFeed);
             Controls.Add(buttonSearch);
             Controls.Add(buttonSearchHistory);
             Controls.Add(buttonAskCupid);
@@ -179,6 +191,7 @@
         private Button buttonAskCupid;
         private Button buttonSearchHistory;
         private Button buttonSearch;
+        private Button buttonFeed;
         private TextBox txtSearch;
         private TextBox txtAge;
         private TextBox txtLocation;

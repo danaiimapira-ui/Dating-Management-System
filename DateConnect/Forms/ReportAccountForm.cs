@@ -11,6 +11,7 @@ namespace DateConnect
     {
         private readonly int reporterUserID;
         private readonly int reportedUserID;
+        private readonly string reportedPostText = "";
         private readonly Font reasonFont = new Font("Segoe UI", 10.8F);
         private readonly Font chosenReasonFont = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
 
@@ -21,6 +22,15 @@ namespace DateConnect
             this.reportedUserID = reportedUserID;
 
             labelHeading.Text = "Report " + reportedName;
+        }
+
+        public ReportAccountForm(int reporterUserID, int reportedUserID, string reportedName, string reportedPostText)
+            : this(reporterUserID, reportedUserID, reportedName)
+        {
+            this.reportedPostText = reportedPostText;
+
+            labelHeading.Text = "Report post";
+            labelSubtitle.Text = "Why are you reporting " + reportedName + "'s post? Your report is private.";
         }
 
         private string GetChosenReason()
@@ -112,6 +122,20 @@ namespace DateConnect
                     }
 
                     string details = textBoxDetails.Text.Trim();
+
+                    if (reportedPostText != "")
+                    {
+                        string postPart = reportedPostText.Length > 120
+                            ? reportedPostText.Substring(0, 120) + "..."
+                            : reportedPostText;
+
+                        details = ("Post: " + postPart + (details == "" ? "" : " | " + details));
+
+                        if (details.Length > 500)
+                        {
+                            details = details.Substring(0, 500);
+                        }
+                    }
 
                     databaseContext.Reports.Add(new Report
                     {

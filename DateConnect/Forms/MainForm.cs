@@ -194,6 +194,14 @@ namespace DateConnect
         }
 
 
+        private void buttonFeed_Click(object sender, EventArgs e)
+        {
+            using (FeedForm feedForm = new FeedForm(userID))
+            {
+                feedForm.ShowDialog(this);
+            }
+        }
+
         private void button1_Click_1(object sender, EventArgs e)
         {
             using (SearchHistoryForm historyForm =
