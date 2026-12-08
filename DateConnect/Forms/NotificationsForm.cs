@@ -1,207 +1,585 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 using DateConnect;
 using DateConnect.Data;
 using DateConnect.Models;
-using DateConnect.Matching;
+using Message = DateConnect.Models.Message;
 
 namespace DateConnect.Forms
 {
-    public class NotificationsForm : Form
+    public partial class NotificationsForm : Form
     {
         private readonly int userID;
-        private readonly DataGridView dgvNotifications;
         private readonly System.Windows.Forms.Timer notificationTimer;
-        private readonly MatchRequestManager requestManager = new MatchRequestManager();
+
+        private readonly Color burgundy = Color.FromArgb(128, 0, 32);
+        private readonly Color burgundyDark = Color.FromArgb(96, 0, 24);
+        private readonly Color paleRose = Color.FromArgb(250, 228, 234);
+        private readonly Color unreadRowColour = Color.FromArgb(252, 238, 242);
+        private readonly Color groupColour = Color.FromArgb(248, 226, 233);
+        private readonly Color textColour = Color.FromArgb(40, 30, 35);
+        private readonly Color mutedColour = Color.FromArgb(110, 100, 105);
+
+        private List<NotificationItem> allItems = new List<NotificationItem>();
+        private string currentTab = "All";
+        private string lastLoadedSignature = "";
+
+        private class NotificationItem
+        {
+            public bool IsMessage { get; set; }
+            public int ItemID { get; set; }
+            public string Title { get; set; } = "";
+            public string Text { get; set; } = "";
+            public string NotificationType { get; set; } = "";
+            public int? RelatedUserID { get; set; }
+            public string RelatedName { get; set; } = "";
+            public bool IsRead { get; set; }
+            public DateTime CreatedAt { get; set; }
+        }
 
         public NotificationsForm(int userID)
         {
+            InitializeComponent();
             this.userID = userID;
 
-            Text = "Notifications";
-            Size = new Size(850, 500);
-            StartPosition = FormStartPosition.CenterParent;
+            UpdateTabStyles();
 
-            dgvNotifications = new DataGridView
-            {
-                Location = new Point(15, 15),
-                Size = new Size(800, 370),
-                ReadOnly = true,
-                AllowUserToAddRows = false,
-                AllowUserToDeleteRows = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                MultiSelect = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
-            };
-
-            // Handle a notification when the user clicks its row.
-            dgvNotifications.CellClick += (s, e) =>
-            {
-                if (e.RowIndex >= 0)
-                {
-                    HandleNotificationClick(e.RowIndex);
-                }
-            };
-
-            Controls.Add(dgvNotifications);
-
-            Load += (s, e) => LoadNotifications();
-
-            // Automatically refresh notifications every 5 seconds
             notificationTimer = new System.Windows.Forms.Timer();
-
             notificationTimer.Interval = 5000;
-
-            notificationTimer.Tick += (s, e) =>
-            {
-                LoadNotifications();
-            };
-
+            notificationTimer.Tick += (sender, e) => LoadNotifications(false);
             notificationTimer.Start();
 
-            FormClosed += (s, e) =>
+            FormClosed += (sender, e) =>
             {
                 notificationTimer.Stop();
                 notificationTimer.Dispose();
             };
         }
 
-        private void LoadNotifications()
+        private int ScaleValue(int value)
+        {
+            return (int)Math.Round(value * DeviceDpi / 96f);
+        }
+
+        private void NotificationsForm_Load(object? sender, EventArgs e)
+        {
+            LoadNotifications(true);
+        }
+
+        private void buttonGoBack_Click(object? sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void buttonTab_Click(object? sender, EventArgs e)
+        {
+            if (sender is not RoundedButton tabButton)
+            {
+                return;
+            }
+
+            currentTab = tabButton.Text;
+            UpdateTabStyles();
+            ShowNotifications();
+        }
+
+        private void UpdateTabStyles()
+        {
+            foreach (RoundedButton tabButton in new[] { buttonTabAll, buttonTabUnread, buttonTabMatches, buttonTabMessages })
+            {
+                bool selected = tabButton.Text == currentTab;
+                tabButton.BackColor = selected ? burgundy : Color.FromArgb(245, 237, 240);
+                tabButton.HoverBackColor = selected ? burgundyDark : paleRose;
+                tabButton.ForeColor = selected ? Color.White : textColour;
+                tabButton.BorderColor = Color.Transparent;
+            }
+        }
+
+        private void PlaceUnreadCount()
+        {
+            labelUnreadCount.Left = roundedPanelCard.Width - labelUnreadCount.Width - ScaleValue(28);
+            labelUnreadCount.Top = buttonTabAll.Top + (buttonTabAll.Height - labelUnreadCount.Height) / 2;
+        }
+
+        private void roundedPanelCard_Resize(object? sender, EventArgs e)
+        {
+            PlaceUnreadCount();
+        }
+
+        private void flowLayoutPanelNotifications_Resize(object? sender, EventArgs e)
+        {
+            FitRowsToWidth();
+        }
+
+        private void LoadNotifications(bool forceRefresh)
         {
             try
             {
-                using (DateConnectDbContext context =
-                    new DateConnectDbContext())
+                List<NotificationItem> items = new List<NotificationItem>();
+
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    var notifications = context.Notifications
-                        .Where(notification =>
-                            notification.UserID == userID)
-                        .OrderByDescending(notification =>
-                            notification.CreatedAt)
-                        .Select(notification => new
-                        {
-                            notification.NotificationID,
-                            notification.Title,
-                            notification.Message,
-                            Type = notification.NotificationType,
-                            notification.RelatedUserID,
-                            Status = notification.IsRead
-                                ? "Read"
-                                : "Unread",
-                            notification.CreatedAt
-                        })
+                    List<Notification> notifications = databaseContext.Notifications
+                        .Where(notification => notification.UserID == userID)
+                        .OrderByDescending(notification => notification.CreatedAt)
+                        .Take(100)
                         .ToList();
 
-                    dgvNotifications.DataSource = notifications;
-                    dgvNotifications.Columns["RelatedUserID"].Visible = false;
+                    List<Message> receivedMessages = databaseContext.Messages
+                        .Where(message => message.ReceiverID == userID)
+                        .OrderByDescending(message => message.SentAt)
+                        .Take(300)
+                        .ToList();
+
+                    List<Message> latestMessages = receivedMessages
+                        .GroupBy(message => message.SenderID)
+                        .Select(group => group.First())
+                        .ToList();
+
+                    List<int> relatedUserIDs = notifications
+                        .Where(notification => notification.RelatedUserID.HasValue)
+                        .Select(notification => notification.RelatedUserID!.Value)
+                        .Concat(latestMessages.Select(message => message.SenderID))
+                        .Distinct()
+                        .ToList();
+
+                    Dictionary<int, string> names = databaseContext.Profiles
+                        .Where(profile => relatedUserIDs.Contains(profile.UserID))
+                        .ToDictionary(profile => profile.UserID, profile => profile.Name);
+
+                    foreach (Notification notification in notifications)
+                    {
+                        string relatedName = "";
+
+                        if (notification.RelatedUserID.HasValue)
+                        {
+                            names.TryGetValue(notification.RelatedUserID.Value, out string? foundName);
+                            relatedName = foundName ?? "";
+                        }
+
+                        items.Add(new NotificationItem
+                        {
+                            IsMessage = false,
+                            ItemID = notification.NotificationID,
+                            Title = notification.Title,
+                            Text = notification.Message,
+                            NotificationType = notification.NotificationType,
+                            RelatedUserID = notification.RelatedUserID,
+                            RelatedName = relatedName,
+                            IsRead = notification.IsRead,
+                            CreatedAt = notification.CreatedAt
+                        });
+                    }
+
+                    foreach (Message message in latestMessages)
+                    {
+                        names.TryGetValue(message.SenderID, out string? senderName);
+                        string firstName = (senderName ?? "someone").Split(' ')[0];
+
+                        items.Add(new NotificationItem
+                        {
+                            IsMessage = true,
+                            ItemID = message.MessageID,
+                            Title = "New message from " + firstName,
+                            Text = message.MessageText,
+                            NotificationType = "MESSAGE",
+                            RelatedUserID = message.SenderID,
+                            RelatedName = senderName ?? "",
+                            IsRead = receivedMessages.All(received => received.SenderID != message.SenderID || received.IsRead),
+                            CreatedAt = message.SentAt
+                        });
+                    }
                 }
+
+                items = items.OrderByDescending(item => item.CreatedAt).ToList();
+
+                string signature = string.Join("|", items.Select(item =>
+                    item.NotificationType + item.ItemID + item.IsRead));
+
+                if (!forceRefresh && signature == lastLoadedSignature)
+                {
+                    return;
+                }
+
+                lastLoadedSignature = signature;
+                allItems = items;
+                ShowNotifications();
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
+                notificationTimer.Stop();
                 MessageBox.Show(
-                    "Could not load notifications: " + ex.Message,
+                    "Could not load notifications: " + exception.Message,
                     "Notification Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
         }
 
-        // Handles a notification when the user clicks it.
-        private void HandleNotificationClick(int rowIndex)
+        private void ShowNotifications()
+        {
+            int unreadCount = allItems.Count(item => !item.IsRead);
+            labelUnreadCount.Text = unreadCount == 0 ? "All caught up" : unreadCount + " unread";
+            PlaceUnreadCount();
+
+            List<NotificationItem> shownItems = allItems;
+
+            if (currentTab == "Unread")
+            {
+                shownItems = allItems.Where(item => !item.IsRead).ToList();
+            }
+            else if (currentTab == "Matches")
+            {
+                shownItems = allItems.Where(item =>
+                    item.NotificationType == "LIKE" ||
+                    item.NotificationType == "MATCH" ||
+                    item.NotificationType == "MATCH_FAILED").ToList();
+            }
+            else if (currentTab == "Messages")
+            {
+                shownItems = allItems.Where(item => item.IsMessage).ToList();
+            }
+
+            int scrollPosition = -flowLayoutPanelNotifications.AutoScrollPosition.Y;
+
+            flowLayoutPanelNotifications.SuspendLayout();
+
+            while (flowLayoutPanelNotifications.Controls.Count > 0)
+            {
+                flowLayoutPanelNotifications.Controls[0].Dispose();
+            }
+
+            if (shownItems.Count == 0)
+            {
+                Label emptyLabel = new Label();
+                emptyLabel.AutoSize = true;
+                emptyLabel.Font = new Font("Segoe UI", 10.8F);
+                emptyLabel.ForeColor = mutedColour;
+                emptyLabel.Margin = new Padding(ScaleValue(16), ScaleValue(20), 0, 0);
+                emptyLabel.Text = currentTab == "Unread"
+                    ? "You're all caught up."
+                    : "No notifications here yet.";
+                flowLayoutPanelNotifications.Controls.Add(emptyLabel);
+            }
+
+            DateTime today = DateTime.Now.Date;
+            string currentGroup = "";
+
+            foreach (NotificationItem item in shownItems)
+            {
+                string group = item.CreatedAt >= today ? "Today" : "Earlier";
+
+                if (group != currentGroup)
+                {
+                    flowLayoutPanelNotifications.Controls.Add(CreateGroupHeading(group));
+                    currentGroup = group;
+                }
+
+                flowLayoutPanelNotifications.Controls.Add(CreateNotificationRow(item));
+            }
+
+            FitRowsToWidth();
+            flowLayoutPanelNotifications.ResumeLayout();
+            flowLayoutPanelNotifications.AutoScrollPosition = new Point(0, scrollPosition);
+        }
+
+        private Control CreateGroupHeading(string text)
+        {
+            Label groupLabel = new Label();
+            groupLabel.AutoSize = false;
+            groupLabel.Height = ScaleValue(38);
+            groupLabel.Margin = new Padding(0, ScaleValue(8), 0, ScaleValue(4));
+            groupLabel.Padding = new Padding(ScaleValue(16), 0, 0, 0);
+            groupLabel.TextAlign = ContentAlignment.MiddleLeft;
+            groupLabel.Font = new Font("Segoe UI Semibold", 11.4F, FontStyle.Bold);
+            groupLabel.ForeColor = burgundy;
+            groupLabel.BackColor = groupColour;
+            groupLabel.Text = text;
+            groupLabel.Resize += (sender, e) => RoundControl(groupLabel, 8);
+            return groupLabel;
+        }
+
+        private Control CreateNotificationRow(NotificationItem item)
+        {
+            Color rowColour = item.IsRead ? Color.White : unreadRowColour;
+
+            Panel row = new Panel();
+            row.Height = ScaleValue(88);
+            row.Margin = new Padding(0, 0, 0, ScaleValue(4));
+            row.BackColor = rowColour;
+            row.Cursor = Cursors.Hand;
+
+            Label iconLabel = new Label();
+            iconLabel.AutoSize = false;
+            iconLabel.Size = new Size(ScaleValue(64), ScaleValue(64));
+            iconLabel.Location = new Point(ScaleValue(20), ScaleValue(12));
+            iconLabel.Font = new Font("Segoe MDL2 Assets", 16.2F);
+            iconLabel.TextAlign = ContentAlignment.MiddleCenter;
+            iconLabel.BackColor = item.IsRead ? Color.FromArgb(236, 236, 238) : Color.FromArgb(248, 214, 224);
+            iconLabel.ForeColor = item.IsRead ? Color.FromArgb(90, 90, 95) : burgundy;
+            iconLabel.Text = GetIcon(item);
+            RoundControl(iconLabel, iconLabel.Width / 2);
+
+            Label titleLabel = new Label();
+            titleLabel.AutoSize = true;
+            titleLabel.Font = new Font("Segoe UI Semibold", 11.4F, FontStyle.Bold);
+            titleLabel.ForeColor = textColour;
+            titleLabel.BackColor = rowColour;
+            titleLabel.Location = new Point(ScaleValue(100), ScaleValue(10));
+            titleLabel.Text = item.Title;
+
+            Label textLabel = new Label();
+            textLabel.AutoSize = false;
+            textLabel.AutoEllipsis = true;
+            textLabel.Font = new Font("Segoe UI", 10.2F);
+            textLabel.ForeColor = Color.FromArgb(70, 60, 65);
+            textLabel.BackColor = rowColour;
+            textLabel.Location = new Point(ScaleValue(100), ScaleValue(36));
+            textLabel.Height = ScaleValue(24);
+            textLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            textLabel.Text = GetDisplayText(item);
+
+            Label timeLabel = new Label();
+            timeLabel.AutoSize = true;
+            timeLabel.Font = new Font("Segoe UI", 9.6F);
+            timeLabel.ForeColor = mutedColour;
+            timeLabel.BackColor = rowColour;
+            timeLabel.Location = new Point(ScaleValue(100), ScaleValue(60));
+            timeLabel.Text = FormatTime(item.CreatedAt);
+
+            Label chevronLabel = new Label();
+            chevronLabel.AutoSize = false;
+            chevronLabel.Size = new Size(ScaleValue(30), ScaleValue(30));
+            chevronLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            chevronLabel.Font = new Font("Segoe MDL2 Assets", 11.4F);
+            chevronLabel.ForeColor = Color.FromArgb(90, 90, 95);
+            chevronLabel.BackColor = rowColour;
+            chevronLabel.TextAlign = ContentAlignment.MiddleCenter;
+            chevronLabel.Text = "";
+
+            Panel unreadDot = new Panel();
+            unreadDot.Size = new Size(ScaleValue(14), ScaleValue(14));
+            unreadDot.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            unreadDot.BackColor = burgundy;
+            unreadDot.Visible = !item.IsRead;
+            RoundControl(unreadDot, unreadDot.Width / 2);
+
+            Panel bottomLine = new Panel();
+            bottomLine.Height = 1;
+            bottomLine.Dock = DockStyle.Bottom;
+            bottomLine.BackColor = Color.FromArgb(238, 232, 234);
+            bottomLine.Visible = item.IsRead;
+
+            row.Controls.Add(iconLabel);
+            row.Controls.Add(titleLabel);
+            row.Controls.Add(textLabel);
+            row.Controls.Add(timeLabel);
+            row.Controls.Add(chevronLabel);
+            row.Controls.Add(unreadDot);
+            row.Controls.Add(bottomLine);
+
+            row.Resize += (sender, e) =>
+            {
+                chevronLabel.Location = new Point(row.Width - chevronLabel.Width - ScaleValue(20), (row.Height - chevronLabel.Height) / 2);
+                unreadDot.Location = new Point(chevronLabel.Left - unreadDot.Width - ScaleValue(28), (row.Height - unreadDot.Height) / 2);
+                textLabel.Width = Math.Max(ScaleValue(100), unreadDot.Left - textLabel.Left - ScaleValue(16));
+
+                if (!item.IsRead)
+                {
+                    RoundControl(row, 10);
+                }
+            };
+
+            foreach (Control part in new Control[] { row, iconLabel, titleLabel, textLabel, timeLabel, chevronLabel, unreadDot })
+            {
+                part.Cursor = Cursors.Hand;
+                part.Click += (sender, e) => BeginInvoke(new Action(() => OpenNotification(item)));
+                part.MouseEnter += (sender, e) => SetRowColour(row, item.IsRead ? Color.FromArgb(250, 246, 247) : Color.FromArgb(249, 226, 233));
+                part.MouseLeave += (sender, e) => SetRowColour(row, rowColour);
+            }
+
+            return row;
+        }
+
+        private void SetRowColour(Panel row, Color colour)
+        {
+            row.BackColor = colour;
+
+            foreach (Control child in row.Controls)
+            {
+                if (child is Label && child.Region == null)
+                {
+                    child.BackColor = colour;
+                }
+            }
+        }
+
+        private string GetIcon(NotificationItem item)
+        {
+            if (item.IsMessage) return "";
+            if (item.NotificationType == "MATCH") return "";
+            if (item.NotificationType == "LIKE") return "";
+            if (item.NotificationType == "MATCH_FAILED") return "";
+            if (item.Title.Contains("Password")) return "";
+            if (item.Title.Contains("Profile")) return "";
+            return "";
+        }
+
+        private string GetDisplayText(NotificationItem item)
+        {
+            if (item.NotificationType == "MATCH" && item.RelatedName != "")
+            {
+                return "You and " + item.RelatedName + " liked each other.";
+            }
+
+            return item.Text;
+        }
+
+        private string FormatTime(DateTime createdAt)
+        {
+            TimeSpan age = DateTime.Now - createdAt;
+
+            if (age.TotalMinutes < 1) return "Just now";
+            if (age.TotalMinutes < 60) return (int)age.TotalMinutes + (age.TotalMinutes < 2 ? " minute ago" : " minutes ago");
+            if (createdAt.Date == DateTime.Now.Date) return (int)age.TotalHours + (age.TotalHours < 2 ? " hour ago" : " hours ago");
+            if (createdAt.Date == DateTime.Now.Date.AddDays(-1)) return "Yesterday";
+            if (age.TotalDays < 7) return createdAt.ToString("dddd");
+            return createdAt.ToString("d MMM yyyy");
+        }
+
+        private void RoundControl(Control control, int radius)
+        {
+            if (control.Width <= 0 || control.Height <= 0)
+            {
+                return;
+            }
+
+            using (GraphicsPath path = RoundedPanel.CreateRoundedPath(new Rectangle(0, 0, control.Width, control.Height), radius))
+            {
+                control.Region = new Region(path);
+            }
+        }
+
+        private void FitRowsToWidth()
+        {
+            int width = flowLayoutPanelNotifications.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+
+            foreach (Control child in flowLayoutPanelNotifications.Controls)
+            {
+                if (!child.AutoSize)
+                {
+                    child.Width = Math.Max(ScaleValue(300), width);
+                }
+            }
+        }
+
+        private void OpenNotification(NotificationItem item)
         {
             try
             {
-                DataGridViewRow row = dgvNotifications.Rows[rowIndex];
-
-                int notificationID = Convert.ToInt32(
-                    row.Cells["NotificationID"].Value);
-
-                string notificationType = Convert.ToString(
-                    row.Cells["Type"].Value) ?? "";
-
-                object relatedUserValue =
-                    row.Cells["RelatedUserID"].Value;
-
-                int? relatedUserID = relatedUserValue == null
-                    || relatedUserValue == DBNull.Value
-                        ? null
-                        : Convert.ToInt32(relatedUserValue);
-
-                // Mark the notification as read.
-                using (DateConnectDbContext context =
-                    new DateConnectDbContext())
+                if (item.IsMessage)
                 {
-                    Notification? notification =
-                        context.Notifications.FirstOrDefault(item =>
-                            item.NotificationID == notificationID &&
-                            item.UserID == userID);
-
-                    if (notification == null)
+                    if (item.RelatedUserID.HasValue)
                     {
-                        MessageBox.Show(
-                            "Notification could not be found.");
-                        return;
+                        using (MessagingForm messagingForm = new MessagingForm(userID, item.RelatedUserID.Value, item.RelatedName))
+                        {
+                            messagingForm.ShowDialog(this);
+                        }
                     }
 
-                    notification.IsRead = true;
-                    context.SaveChanges();
-                }
-
-                LoadNotifications();
-
-                // Only incoming Like notifications open a profile.
-                if (notificationType != "LIKE")
-                    return;
-
-                if (!relatedUserID.HasValue)
-                {
-                    MessageBox.Show(
-                        "The sender information is missing.",
-                        "Incoming Like",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    LoadNotifications(true);
                     return;
                 }
 
-                // Find the pending request from this notification's sender.
-                var incomingRequest = requestManager
-                    .GetIncomingRequests(userID)
-                    .FirstOrDefault(request =>
-                        request.SenderUserID == relatedUserID.Value);
-
-                if (incomingRequest == null)
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
-                    MessageBox.Show(
-                        "This Like request is no longer pending. " +
-                        "It may already have been accepted or rejected.",
-                        "Incoming Like",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                    return;
+                    Notification? notification = databaseContext.Notifications.FirstOrDefault(existing =>
+                        existing.NotificationID == item.ItemID &&
+                        existing.UserID == userID);
+
+                    if (notification != null && !notification.IsRead)
+                    {
+                        notification.IsRead = true;
+                        databaseContext.SaveChanges();
+                    }
                 }
 
-                // Open the sender's profile in incoming-request mode.
-                using (MatchingSystemForm incomingForm =
-                    new MatchingSystemForm(
-                        userID,
-                        incomingRequest.RequestID,
-                        incomingRequest.SenderUserID,
-                        new MatchRepository()))
+                bool opensProfile = item.NotificationType == "LIKE" ||
+                                    item.NotificationType == "MATCH" ||
+                                    item.NotificationType == "MATCH_FAILED";
+
+                if (opensProfile && item.RelatedUserID.HasValue)
                 {
-                    incomingForm.ShowDialog(this);
+                    int? viewedProfileID;
+
+                    using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                    {
+                        viewedProfileID = databaseContext.Profiles
+                            .Where(profile => profile.UserID == item.RelatedUserID.Value)
+                            .Select(profile => (int?)profile.ProfileID)
+                            .FirstOrDefault();
+                    }
+
+                    if (viewedProfileID.HasValue)
+                    {
+                        ViewProfileForm.ShowForUser(this, userID, viewedProfileID.Value);
+                    }
+                    else
+                    {
+                        MessageBox.Show("This profile is no longer available.", "Notifications",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
                 }
 
-                // Refresh after the user accepts or rejects the request.
-                LoadNotifications();
+                LoadNotifications(true);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
                 MessageBox.Show(
-                    "Could not process the notification: " + ex.Message,
+                    "Could not open the notification: " + exception.Message,
+                    "Notification Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonMarkAllRead_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    List<Notification> unreadNotifications = databaseContext.Notifications
+                        .Where(notification => notification.UserID == userID && !notification.IsRead)
+                        .ToList();
+
+                    List<Message> unreadMessages = databaseContext.Messages
+                        .Where(message => message.ReceiverID == userID && !message.IsRead)
+                        .ToList();
+
+                    foreach (Notification notification in unreadNotifications)
+                    {
+                        notification.IsRead = true;
+                    }
+
+                    foreach (Message message in unreadMessages)
+                    {
+                        message.IsRead = true;
+                    }
+
+                    databaseContext.SaveChanges();
+                }
+
+                LoadNotifications(true);
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(
+                    "Could not mark notifications as read: " + exception.Message,
                     "Notification Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

@@ -116,7 +116,19 @@ namespace DateConnect
                     }
 
                     userAccount.Password = PasswordHelper.HashPassword(newPassword);
+
+                    databaseContext.Notifications.Add(new Notification
+                    {
+                        UserID = userID,
+                        Title = "Password updated",
+                        Message = "Your account password was changed.",
+                        NotificationType = "ACCOUNT",
+                        IsRead = false,
+                        CreatedAt = DateTime.Now
+                    });
+
                     databaseContext.SaveChanges();
+
                 }
 
                 MessageBox.Show("Password changed successfully!", "Success",
