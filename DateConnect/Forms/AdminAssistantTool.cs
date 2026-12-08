@@ -1008,20 +1008,23 @@ namespace DateConnect
 
         private List<DatingProfile> LoadProfiles(DateConnectDbContext databaseContext)
         {
-            return databaseContext.Profiles
-                .OrderBy(profile => profile.ProfileID)
-                .Select(profile => new DatingProfile
+            return (
+                from profile in databaseContext.Profiles
+                join account in databaseContext.UserAccounts
+                    on profile.UserID equals account.UserID
+                orderby profile.ProfileID
+                select new DatingProfile
                 {
                     ProfileID = profile.ProfileID,
                     UserID = profile.UserID,
                     Name = profile.Name,
-                    Username = profile.Username,
+                    Username = account.Username,
                     Age = profile.Age,
                     Gender = profile.Gender,
                     Location = profile.Location,
-                    RegisteredAt = profile.RegisteredAt
-                })
-                .ToList();
+                    RegisteredAt = account.RegisteredAt
+                }
+            ).ToList();
         }
 
         private ProfileTree BuildProfileTree(DateConnectDbContext databaseContext)

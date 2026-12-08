@@ -200,8 +200,8 @@ namespace DateConnect.Controls
                 }
                 else
                 {
-                    SearchTheme.StyleSecondaryButton(buttonFilters);
-                    buttonFilters.ForeColor = SearchTheme.Burgundy;
+                    SearchTheme.StyleSecondaryButton(chip);
+                    chip.ForeColor = SearchTheme.Burgundy;
                 }
 
                 chip.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
@@ -477,7 +477,7 @@ namespace DateConnect.Controls
                 await historyInfo.SaveSearchHistoryAsync(userID, searchText, age, gender, location, interest);
 
                 // Retrieve the first matching profiles (filtered in SQL)
-                SearchResults results = await searchInfo.SearchProfilesAsync(criteria, 0, BatchSize);
+                SearchResults results = await searchInfo.SearchProfilesAsync(criteria, 0, BatchSize, userID);
                 MatchStates states = await matchInfo.GetStatesAsync(userID);
 
                 // While we waited, a newer search may have started or the page closed
@@ -630,7 +630,7 @@ namespace DateConnect.Controls
             try
             {
                 SearchResults results =
-                    await searchInfo.SearchProfilesAsync(criteria, shownCount, BatchSize);
+                    await searchInfo.SearchProfilesAsync(criteria, shownCount, BatchSize, userID);
                 MatchStates states = await matchInfo.GetStatesAsync(userID);
 
                 // Another search's results are showing now: don't mix them

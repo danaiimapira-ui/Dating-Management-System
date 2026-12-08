@@ -71,6 +71,18 @@ namespace DateConnect
         private bool trendsLoaded = false;
         private SafetyStatistics? safetyStatistics;
         private string safetyMessage = "Loading safety data...";
+        private readonly string[] outcomeNames = { "Banned", "Dismissed", "Pending" };
+        private readonly Color[] outcomeColours =
+        {
+            Color.FromArgb(139, 30, 63),
+            Color.FromArgb(180, 169, 173),
+            Color.FromArgb(232, 180, 195)
+        };
+        private int selectedOutcomeIndex = -1;
+        private Point outcomeCentre;
+        private int outcomeOuterRadius = 0;
+        private int outcomeInnerRadius = 0;
+        private readonly List<RectangleF> outcomeLegendAreas = new List<RectangleF>();
         private string registrationRange = "3 months";
         private int selectedStatusIndex = -1;
         private Point donutCentre;
@@ -1852,6 +1864,8 @@ namespace DateConnect
                 InvalidateSafetyCharts();
             }
 
+            selectedOutcomeIndex = -1;
+
             SafetyStatistics statistics = new SafetyStatistics();
             bool succeeded = await Task.Run(() => statistics.Load());
 
@@ -2141,28 +2155,36 @@ namespace DateConnect
             }
         }
 
+        private int[] GetOutcomeCounts()
+        {
+            if (safetyStatistics == null)
+            {
+                return new int[3];
+            }
+
+            return new int[]
+            {
+                safetyStatistics.BannedReports,
+                safetyStatistics.DismissedReports,
+                safetyStatistics.PendingReports
+            };
+        }
+
         private void PanelOutcomesChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            outcomeLegendAreas.Clear();
+            outcomeOuterRadius = 0;
 
             int top = DrawCardTitle(graphics, "Report outcomes", "Action taken after each report");
-            List<KeyValuePair<RectangleF, string>> areas = StartHoverAreas(panelOutcomesChart);
 
             if (DrawSafetyMessage(graphics, top))
             {
                 return;
             }
 
-            SafetyStatistics statistics = safetyStatistics!;
-            string[] names = { "Banned", "Dismissed", "Pending" };
-            int[] counts = { statistics.BannedReports, statistics.DismissedReports, statistics.PendingReports };
-            Color[] colours =
-            {
-                Color.FromArgb(139, 30, 63),
-                Color.FromArgb(180, 169, 173),
-                Color.FromArgb(232, 180, 195)
-            };
+            int[] counts = GetOutcomeCounts();
             int total = counts.Sum();
 
             using (Font legendFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold))
@@ -2170,6 +2192,7 @@ namespace DateConnect
             using (Font smallFont = new Font("Segoe UI", 8.4F))
             using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(40, 30, 35)))
             using (SolidBrush mutedBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            using (SolidBrush fadedBrush = new SolidBrush(Color.FromArgb(200, 185, 191)))
             {
                 if (total == 0)
                 {
@@ -2177,8 +2200,9 @@ namespace DateConnect
                     return;
                 }
 
-                int rowHeight = GetTextHeight(graphics, legendFont) + 10;
-                int legendHeight = rowHeight * names.Length;
+                int textHeight = GetTextHeight(graphics, legendFont);
+                int rowHeight = textHeight + 10;
+                int legendHeight = rowHeight * outcomeNames.Length;
                 int available = panelOutcomesChart.Height - top - legendHeight - 30;
                 int diameter = Math.Min(available, panelOutcomesChart.Width * 60 / 100);
 
@@ -2187,9 +2211,9 @@ namespace DateConnect
                     return;
                 }
 
-                int outerRadius = diameter / 2;
-                int innerRadius = diameter * 31 / 100;
-                Point centre = new Point(panelOutcomesChart.Width / 2, top + 14 + outerRadius);
+                outcomeOuterRadius = diameter / 2;
+                outcomeInnerRadius = diameter * 31 / 100;
+                outcomeCentre = new Point(panelOutcomesChart.Width / 2, top + 14 + outcomeOuterRadius);
                 float startAngle = -90;
 
                 for (int index = 0; index < counts.Length; index++)
@@ -2201,48 +2225,158 @@ namespace DateConnect
                         continue;
                     }
 
-                    using (SolidBrush sliceBrush = new SolidBrush(colours[index]))
+                    Color sliceColour = selectedOutcomeIndex == -1 || selectedOutcomeIndex == index
+                        ? outcomeColours[index]
+                        : Color.FromArgb(90, outcomeColours[index]);
+
+                    double middleAngle = (startAngle + sweepAngle / 2) * Math.PI / 180;
+                    int offset = selectedOutcomeIndex == index ? 6 : 0;
+                    float moveX = (float)(Math.Cos(middleAngle) * offset);
+                    float moveY = (float)(Math.Sin(middleAngle) * offset);
+
+                    using (SolidBrush sliceBrush = new SolidBrush(sliceColour))
                     {
-                        graphics.FillPie(sliceBrush, centre.X - outerRadius, centre.Y - outerRadius, diameter, diameter, startAngle, sweepAngle);
+                        graphics.FillPie(sliceBrush, outcomeCentre.X - outcomeOuterRadius + moveX,
+                            outcomeCentre.Y - outcomeOuterRadius + moveY, diameter, diameter, startAngle, sweepAngle);
                     }
 
                     startAngle += sweepAngle;
                 }
 
-                graphics.FillEllipse(Brushes.White, centre.X - innerRadius, centre.Y - innerRadius, innerRadius * 2, innerRadius * 2);
+                graphics.FillEllipse(Brushes.White, outcomeCentre.X - outcomeInnerRadius, outcomeCentre.Y - outcomeInnerRadius,
+                    outcomeInnerRadius * 2, outcomeInnerRadius * 2);
 
-                string totalText = total.ToString();
-                SizeF totalSize = graphics.MeasureString(totalText, totalFont);
-                SizeF reportsSize = graphics.MeasureString("reports", smallFont);
-                graphics.DrawString(totalText, totalFont, textBrush, centre.X - totalSize.Width / 2, centre.Y - totalSize.Height + 6);
-                graphics.DrawString("reports", smallFont, mutedBrush, centre.X - reportsSize.Width / 2, centre.Y + 4);
+                string centreNumber = selectedOutcomeIndex == -1 ? total.ToString() : counts[selectedOutcomeIndex].ToString();
+                string centreText = selectedOutcomeIndex == -1 ? "reports" : outcomeNames[selectedOutcomeIndex].ToLower();
+                SizeF numberSize = graphics.MeasureString(centreNumber, totalFont);
+                SizeF centreTextSize = graphics.MeasureString(centreText, smallFont);
+                graphics.DrawString(centreNumber, totalFont, textBrush, outcomeCentre.X - numberSize.Width / 2, outcomeCentre.Y - numberSize.Height + 6);
+                graphics.DrawString(centreText, smallFont, mutedBrush, outcomeCentre.X - centreTextSize.Width / 2, outcomeCentre.Y + 4);
 
+                int countWidth = 0;
+
+                foreach (int count in counts)
+                {
+                    countWidth = Math.Max(countWidth, (int)Math.Ceiling(graphics.MeasureString(count.ToString(), legendFont).Width));
+                }
+
+                int percentWidth = (int)Math.Ceiling(graphics.MeasureString("(100%)", legendFont).Width);
                 int legendWidth = Math.Min(panelOutcomesChart.Width - 20, 260);
                 int legendLeft = (panelOutcomesChart.Width - legendWidth) / 2;
-                int legendTop = centre.Y + outerRadius + 16;
+                int legendRight = legendLeft + legendWidth;
+                int countRight = legendRight - percentWidth - 6;
+                int legendTop = outcomeCentre.Y + outcomeOuterRadius + 16;
 
-                for (int index = 0; index < names.Length; index++)
+                for (int index = 0; index < outcomeNames.Length; index++)
                 {
                     int rowY = legendTop + index * rowHeight;
-                    int textHeight = GetTextHeight(graphics, legendFont);
+                    int textTop = rowY + (rowHeight - textHeight) / 2;
+                    bool isFaded = selectedOutcomeIndex != -1 && selectedOutcomeIndex != index;
+                    SolidBrush rowBrush = isFaded ? fadedBrush : textBrush;
 
-                    using (SolidBrush squareBrush = new SolidBrush(colours[index]))
+                    using (SolidBrush squareBrush = new SolidBrush(isFaded ? Color.FromArgb(90, outcomeColours[index]) : outcomeColours[index]))
                     {
                         graphics.FillRectangle(squareBrush, legendLeft, rowY + (rowHeight - 12) / 2, 12, 12);
                     }
 
-                    graphics.DrawString(names[index], legendFont, textBrush, legendLeft + 20, rowY + (rowHeight - textHeight) / 2);
+                    graphics.DrawString(outcomeNames[index], legendFont, rowBrush, legendLeft + 20, textTop);
+
+                    string countText = counts[index].ToString();
+                    SizeF countSize = graphics.MeasureString(countText, legendFont);
+                    graphics.DrawString(countText, legendFont, rowBrush, countRight - countSize.Width, textTop);
 
                     int percent = (int)Math.Round(counts[index] * 100.0 / total);
-                    string countText = counts[index] + "  (" + percent + "%)";
-                    SizeF countSize = graphics.MeasureString(countText, legendFont);
-                    graphics.DrawString(countText, legendFont, textBrush, legendLeft + legendWidth - countSize.Width, rowY + (rowHeight - textHeight) / 2);
+                    string percentText = "(" + percent + "%)";
+                    SizeF percentSize = graphics.MeasureString(percentText, legendFont);
+                    graphics.DrawString(percentText, legendFont, isFaded ? fadedBrush : mutedBrush, legendRight - percentSize.Width, textTop);
 
-                    areas.Add(new KeyValuePair<RectangleF, string>(
-                        new RectangleF(legendLeft, rowY, legendWidth, rowHeight),
-                        names[index] + ":  " + counts[index] + (counts[index] == 1 ? " report" : " reports")));
+                    outcomeLegendAreas.Add(new RectangleF(legendLeft, rowY, legendWidth, rowHeight));
                 }
             }
+        }
+
+        private int FindOutcomeIndex(Point location)
+        {
+            for (int index = 0; index < outcomeLegendAreas.Count; index++)
+            {
+                if (outcomeLegendAreas[index].Contains(location))
+                {
+                    return index;
+                }
+            }
+
+            if (outcomeOuterRadius == 0)
+            {
+                return -1;
+            }
+
+            double distanceX = location.X - outcomeCentre.X;
+            double distanceY = location.Y - outcomeCentre.Y;
+            double distance = Math.Sqrt(distanceX * distanceX + distanceY * distanceY);
+
+            if (distance < outcomeInnerRadius || distance > outcomeOuterRadius + 6)
+            {
+                return -1;
+            }
+
+            double angle = Math.Atan2(distanceY, distanceX) * 180 / Math.PI + 90;
+
+            if (angle < 0)
+            {
+                angle += 360;
+            }
+
+            int[] counts = GetOutcomeCounts();
+            int total = counts.Sum();
+            double sliceStart = 0;
+
+            for (int index = 0; index < counts.Length; index++)
+            {
+                double sweepAngle = counts[index] * 360.0 / Math.Max(1, total);
+
+                if (counts[index] > 0 && angle < sliceStart + sweepAngle)
+                {
+                    return index;
+                }
+
+                sliceStart += sweepAngle;
+            }
+
+            return -1;
+        }
+
+        private void PanelOutcomesChart_MouseMove(object? sender, MouseEventArgs e)
+        {
+            int outcomeIndex = FindOutcomeIndex(e.Location);
+            panelOutcomesChart.Cursor = outcomeIndex == -1 ? Cursors.Default : Cursors.Hand;
+
+            if (outcomeIndex == -1)
+            {
+                HideChartToolTip(panelOutcomesChart);
+                return;
+            }
+
+            int[] counts = GetOutcomeCounts();
+            int percent = (int)Math.Round(counts[outcomeIndex] * 100.0 / Math.Max(1, counts.Sum()));
+            string reportWord = counts[outcomeIndex] == 1 ? " report" : " reports";
+            ShowChartToolTip(outcomeNames[outcomeIndex] + ":  " + counts[outcomeIndex] + reportWord + " (" + percent + "%)",
+                panelOutcomesChart, e.Location);
+        }
+
+        private void PanelOutcomesChart_MouseClick(object? sender, MouseEventArgs e)
+        {
+            int outcomeIndex = FindOutcomeIndex(e.Location);
+
+            if (outcomeIndex == -1 || selectedOutcomeIndex == outcomeIndex)
+            {
+                selectedOutcomeIndex = -1;
+            }
+            else
+            {
+                selectedOutcomeIndex = outcomeIndex;
+            }
+
+            panelOutcomesChart.Invalidate();
         }
     }
 

@@ -417,6 +417,12 @@ namespace DateConnect
                             .Where(postLike => postLike.UserID == profile.UserID)
                             .ToList();
 
+                        databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
+                            .Where(request => request.SenderUserID == profile.UserID || request.ReceiverUserID == profile.UserID));
+
+                        databaseContext.Notifications.RemoveRange(databaseContext.Notifications
+                            .Where(notification => notification.UserID == profile.UserID || notification.RelatedUserID == profile.UserID));
+
                         databaseContext.PostLikes.RemoveRange(userPostLikes);
 
                         // Find and delete the user's profile

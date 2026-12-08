@@ -18,6 +18,8 @@ namespace DateConnect
         private bool drawSlidersIcon = false;
         private bool drawDotsIcon = false;
 
+        private bool drawPhotoIcon = false;
+
         public RoundedButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint |
@@ -86,6 +88,13 @@ namespace DateConnect
             set { drawDotsIcon = value; Invalidate(); }
         }
 
+        [Category("Appearance"), DefaultValue(false)]
+        public bool DrawPhotoIcon
+        {
+            get { return drawPhotoIcon; }
+            set { drawPhotoIcon = value; Invalidate(); }
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             isHovering = true;
@@ -138,7 +147,7 @@ namespace DateConnect
                 return;
             }
 
-            if (iconText == "" && !drawSparkleIcon && !drawSlidersIcon)
+            if (iconText == "" && !drawSparkleIcon && !drawSlidersIcon && !drawPhotoIcon)
             {
                 TextRenderer.DrawText(graphics, Text, Font, ClientRectangle, ForeColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
@@ -150,7 +159,7 @@ namespace DateConnect
 
             using (Font iconFont = new Font("Segoe MDL2 Assets", Font.Size + 1, FontStyle.Regular))
             {
-                string measuredIcon = drawSparkleIcon || drawSlidersIcon ? "\uE713" : iconText;
+                string measuredIcon = drawSparkleIcon || drawSlidersIcon || drawPhotoIcon ? "\uE713" : iconText;
                 Size iconSize = TextRenderer.MeasureText(graphics, measuredIcon, iconFont, Size.Empty, flags);
 
                 if (drawSlidersIcon)
@@ -178,12 +187,59 @@ namespace DateConnect
                 {
                     DrawSliders(graphics, iconArea, iconSize.Height, fillColor);
                 }
+                else if (drawPhotoIcon)
+                {
+                    DrawPhoto(graphics, iconArea);
+                }
                 else
                 {
                     TextRenderer.DrawText(graphics, iconText, iconFont, iconArea, ForeColor, flags);
                 }
 
                 TextRenderer.DrawText(graphics, Text, Font, textArea, ForeColor, flags);
+            }
+        }
+
+        private void DrawPhoto(Graphics graphics, Rectangle iconArea)
+        {
+            float unit = Math.Min(iconArea.Width / 20f, iconArea.Height / 36f);
+
+            float width = 18 * unit;
+            float height = 15 * unit;
+
+            float left = iconArea.X + (iconArea.Width - width) / 2f;
+            float top = iconArea.Y + (iconArea.Height - height) / 2f;
+
+            using (Pen iconPen = new Pen(ForeColor, Math.Max(2f, 2.2f * unit)))
+            using (SolidBrush iconBrush = new SolidBrush(ForeColor))
+            {
+                iconPen.LineJoin = LineJoin.Round;
+                iconPen.StartCap = LineCap.Round;
+                iconPen.EndCap = LineCap.Round;
+
+                using (GraphicsPath framePath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle((int)left, (int)top, (int)width, (int)height),
+                    (int)Math.Max(2, 3 * unit)))
+                {
+                    graphics.DrawPath(iconPen, framePath);
+                }
+
+                graphics.FillEllipse(iconBrush,
+                    left + 11.5f * unit,
+                    top + 3 * unit,
+                    3 * unit,
+                    3 * unit);
+
+                PointF[] mountain =
+                {
+            new PointF(left + 2 * unit, top + height - 2.5f * unit),
+            new PointF(left + 7 * unit, top + 6.5f * unit),
+            new PointF(left + 11 * unit, top + 10.5f * unit),
+            new PointF(left + 13 * unit, top + 8.5f * unit),
+            new PointF(left + width - 2 * unit, top + height - 2.5f * unit)
+        };
+
+                graphics.DrawLines(iconPen, mountain);
             }
         }
 

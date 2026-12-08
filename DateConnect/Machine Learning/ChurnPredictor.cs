@@ -322,7 +322,7 @@ namespace DateConnect
                         profile.Age,
                         HasBio = profile.Bio != null && profile.Bio != "",
                         HasInterests = profile.Interests != null && profile.Interests != "",
-                        HasPicture = profile.ProfilePicture != null
+                        HasPicture = profile.ProfilePictureData != null
                     })
                     .ToList();
 

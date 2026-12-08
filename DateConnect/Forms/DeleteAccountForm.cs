@@ -118,6 +118,12 @@ namespace DateConnect
                             databaseContext.PostLikes.RemoveRange(databaseContext.PostLikes
                                 .Where(postLike => postLike.UserID == userID));
 
+                            databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
+                                .Where(request => request.SenderUserID == userID || request.ReceiverUserID == userID));
+
+                            databaseContext.Notifications.RemoveRange(databaseContext.Notifications
+                                .Where(notification => notification.UserID == userID || notification.RelatedUserID == userID));
+
                             // Delete the user's profile and related data
                             DatingProfile? profileToDelete = databaseContext.Profiles
                                 .FirstOrDefault(profile => profile.UserID == userID);
