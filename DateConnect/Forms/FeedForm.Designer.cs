@@ -24,7 +24,6 @@ namespace DateConnect
             flowLayoutPanelFeed = new FlowLayoutPanel();
             panelIntro = new Panel();
             labelPageTitle = new Label();
-            labelPageSubtitle = new Label();
             buttonTabEveryone = new RoundedButton();
             buttonTabMatches = new RoundedButton();
             buttonTabMyPosts = new RoundedButton();
@@ -52,9 +51,9 @@ namespace DateConnect
             roundedPanelPostText.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBoxPostPhoto).BeginInit();
             SuspendLayout();
-            //
+            // 
             // panelHeader
-            //
+            // 
             panelHeader.BackColor = Color.FromArgb(128, 0, 32);
             panelHeader.Controls.Add(labelHeaderTitle);
             panelHeader.Controls.Add(buttonGoBack);
@@ -63,9 +62,9 @@ namespace DateConnect
             panelHeader.Name = "panelHeader";
             panelHeader.Size = new Size(1060, 52);
             panelHeader.TabIndex = 0;
-            //
+            // 
             // labelHeaderTitle
-            //
+            // 
             labelHeaderTitle.Anchor = AnchorStyles.Top;
             labelHeaderTitle.BackColor = Color.Transparent;
             labelHeaderTitle.Font = new Font("Segoe UI", 15F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -76,9 +75,9 @@ namespace DateConnect
             labelHeaderTitle.TabIndex = 1;
             labelHeaderTitle.Text = "Moments";
             labelHeaderTitle.TextAlign = ContentAlignment.MiddleCenter;
-            //
+            // 
             // buttonGoBack
-            //
+            // 
             buttonGoBack.BackColor = Color.FromArgb(128, 0, 32);
             buttonGoBack.BorderColor = Color.FromArgb(196, 120, 140);
             buttonGoBack.CornerRadius = 10;
@@ -95,9 +94,9 @@ namespace DateConnect
             buttonGoBack.Text = "Go back";
             buttonGoBack.UseVisualStyleBackColor = false;
             buttonGoBack.Click += ButtonGoBack_Click;
-            //
+            // 
             // panelBody
-            //
+            // 
             panelBody.AutoScroll = true;
             panelBody.BackColor = Color.FromArgb(255, 248, 245);
             panelBody.Controls.Add(flowLayoutPanelFeed);
@@ -107,9 +106,9 @@ namespace DateConnect
             panelBody.Size = new Size(1060, 848);
             panelBody.TabIndex = 1;
             panelBody.Resize += PanelBody_Resize;
-            //
+            // 
             // flowLayoutPanelFeed
-            //
+            // 
             flowLayoutPanelFeed.AutoSize = true;
             flowLayoutPanelFeed.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flowLayoutPanelFeed.BackColor = Color.FromArgb(255, 248, 245);
@@ -120,45 +119,36 @@ namespace DateConnect
             flowLayoutPanelFeed.Location = new Point(220, 0);
             flowLayoutPanelFeed.Name = "flowLayoutPanelFeed";
             flowLayoutPanelFeed.Padding = new Padding(0, 20, 0, 30);
-            flowLayoutPanelFeed.Size = new Size(620, 300);
+            flowLayoutPanelFeed.Size = new Size(620, 314);
             flowLayoutPanelFeed.TabIndex = 0;
             flowLayoutPanelFeed.WrapContents = false;
-            //
+            // 
             // panelIntro
-            //
+            // 
             panelIntro.BackColor = Color.FromArgb(255, 248, 245);
             panelIntro.Controls.Add(labelPageTitle);
-            panelIntro.Controls.Add(labelPageSubtitle);
             panelIntro.Controls.Add(buttonTabEveryone);
             panelIntro.Controls.Add(buttonTabMatches);
             panelIntro.Controls.Add(buttonTabMyPosts);
+            panelIntro.Location = new Point(0, 20);
             panelIntro.Margin = new Padding(0, 0, 0, 14);
             panelIntro.Name = "panelIntro";
             panelIntro.Size = new Size(620, 120);
             panelIntro.TabIndex = 0;
-            //
+            // 
             // labelPageTitle
-            //
+            // 
             labelPageTitle.AutoSize = true;
             labelPageTitle.Font = new Font("Segoe UI", 21F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelPageTitle.ForeColor = Color.FromArgb(128, 0, 32);
-            labelPageTitle.Location = new Point(0, 0);
+            labelPageTitle.Location = new Point(3, 0);
             labelPageTitle.Name = "labelPageTitle";
+            labelPageTitle.Size = new Size(176, 47);
             labelPageTitle.TabIndex = 0;
             labelPageTitle.Text = "Moments";
-            //
-            // labelPageSubtitle
-            //
-            labelPageSubtitle.AutoSize = true;
-            labelPageSubtitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            labelPageSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
-            labelPageSubtitle.Location = new Point(3, 48);
-            labelPageSubtitle.Name = "labelPageSubtitle";
-            labelPageSubtitle.TabIndex = 1;
-            labelPageSubtitle.Text = "See what people on DateConnect are sharing.";
-            //
+            // 
             // buttonTabEveryone
-            //
+            // 
             buttonTabEveryone.BackColor = Color.FromArgb(139, 30, 63);
             buttonTabEveryone.BorderColor = Color.FromArgb(139, 30, 63);
             buttonTabEveryone.CornerRadius = 16;
@@ -167,7 +157,6 @@ namespace DateConnect
             buttonTabEveryone.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonTabEveryone.ForeColor = Color.White;
             buttonTabEveryone.HoverBackColor = Color.FromArgb(112, 22, 50);
-            buttonTabEveryone.IconText = "";
             buttonTabEveryone.Location = new Point(0, 84);
             buttonTabEveryone.Name = "buttonTabEveryone";
             buttonTabEveryone.Size = new Size(110, 32);
@@ -175,9 +164,9 @@ namespace DateConnect
             buttonTabEveryone.Text = "Everyone";
             buttonTabEveryone.UseVisualStyleBackColor = false;
             buttonTabEveryone.Click += ButtonTabEveryone_Click;
-            //
+            // 
             // buttonTabMatches
-            //
+            // 
             buttonTabMatches.BackColor = Color.White;
             buttonTabMatches.BorderColor = Color.FromArgb(223, 197, 204);
             buttonTabMatches.CornerRadius = 16;
@@ -186,7 +175,6 @@ namespace DateConnect
             buttonTabMatches.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonTabMatches.ForeColor = Color.FromArgb(139, 30, 63);
             buttonTabMatches.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonTabMatches.IconText = "";
             buttonTabMatches.Location = new Point(118, 84);
             buttonTabMatches.Name = "buttonTabMatches";
             buttonTabMatches.Size = new Size(128, 32);
@@ -194,9 +182,9 @@ namespace DateConnect
             buttonTabMatches.Text = "My matches";
             buttonTabMatches.UseVisualStyleBackColor = false;
             buttonTabMatches.Click += ButtonTabMatches_Click;
-            //
+            // 
             // buttonTabMyPosts
-            //
+            // 
             buttonTabMyPosts.BackColor = Color.White;
             buttonTabMyPosts.BorderColor = Color.FromArgb(223, 197, 204);
             buttonTabMyPosts.CornerRadius = 16;
@@ -205,7 +193,6 @@ namespace DateConnect
             buttonTabMyPosts.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonTabMyPosts.ForeColor = Color.FromArgb(139, 30, 63);
             buttonTabMyPosts.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonTabMyPosts.IconText = "";
             buttonTabMyPosts.Location = new Point(254, 84);
             buttonTabMyPosts.Name = "buttonTabMyPosts";
             buttonTabMyPosts.Size = new Size(110, 32);
@@ -213,9 +200,9 @@ namespace DateConnect
             buttonTabMyPosts.Text = "My posts";
             buttonTabMyPosts.UseVisualStyleBackColor = false;
             buttonTabMyPosts.Click += ButtonTabMyPosts_Click;
-            //
+            // 
             // roundedPanelComposer
-            //
+            // 
             roundedPanelComposer.BackColor = Color.White;
             roundedPanelComposer.BorderColor = Color.FromArgb(232, 205, 213);
             roundedPanelComposer.Controls.Add(labelComposerAvatar);
@@ -230,13 +217,14 @@ namespace DateConnect
             roundedPanelComposer.Controls.Add(buttonCancelPost);
             roundedPanelComposer.Controls.Add(buttonPost);
             roundedPanelComposer.CornerRadius = 14;
+            roundedPanelComposer.Location = new Point(0, 154);
             roundedPanelComposer.Margin = new Padding(0, 0, 0, 14);
             roundedPanelComposer.Name = "roundedPanelComposer";
             roundedPanelComposer.Size = new Size(620, 72);
             roundedPanelComposer.TabIndex = 1;
-            //
+            // 
             // labelComposerAvatar
-            //
+            // 
             labelComposerAvatar.BackColor = Color.FromArgb(250, 228, 234);
             labelComposerAvatar.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelComposerAvatar.ForeColor = Color.FromArgb(139, 30, 63);
@@ -245,13 +233,12 @@ namespace DateConnect
             labelComposerAvatar.Size = new Size(40, 40);
             labelComposerAvatar.TabIndex = 0;
             labelComposerAvatar.TextAlign = ContentAlignment.MiddleCenter;
-            //
+            // 
             // roundedPanelPrompt
-            //
+            // 
             roundedPanelPrompt.BackColor = Color.White;
             roundedPanelPrompt.BorderColor = Color.FromArgb(223, 197, 204);
             roundedPanelPrompt.Controls.Add(labelPrompt);
-            roundedPanelPrompt.CornerRadius = 20;
             roundedPanelPrompt.Cursor = Cursors.IBeam;
             roundedPanelPrompt.Location = new Point(66, 16);
             roundedPanelPrompt.Name = "roundedPanelPrompt";
@@ -259,33 +246,36 @@ namespace DateConnect
             roundedPanelPrompt.Size = new Size(424, 40);
             roundedPanelPrompt.TabIndex = 1;
             roundedPanelPrompt.Click += Prompt_Click;
-            //
+            // 
             // labelPrompt
-            //
+            // 
             labelPrompt.BackColor = Color.White;
             labelPrompt.Cursor = Cursors.IBeam;
             labelPrompt.Dock = DockStyle.Fill;
             labelPrompt.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelPrompt.ForeColor = Color.FromArgb(154, 136, 144);
+            labelPrompt.Location = new Point(16, 2);
             labelPrompt.Name = "labelPrompt";
+            labelPrompt.Size = new Size(392, 36);
             labelPrompt.TabIndex = 0;
             labelPrompt.Text = "Share a moment...";
             labelPrompt.TextAlign = ContentAlignment.MiddleLeft;
             labelPrompt.Click += Prompt_Click;
-            //
+            // 
             // labelComposerTitle
-            //
+            // 
             labelComposerTitle.AutoSize = true;
             labelComposerTitle.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelComposerTitle.ForeColor = Color.FromArgb(40, 30, 35);
             labelComposerTitle.Location = new Point(66, 24);
             labelComposerTitle.Name = "labelComposerTitle";
+            labelComposerTitle.Size = new Size(153, 25);
             labelComposerTitle.TabIndex = 2;
             labelComposerTitle.Text = "Share a moment";
             labelComposerTitle.Visible = false;
-            //
+            // 
             // roundedPanelPostText
-            //
+            // 
             roundedPanelPostText.BackColor = Color.White;
             roundedPanelPostText.BorderColor = Color.FromArgb(139, 30, 63);
             roundedPanelPostText.Controls.Add(textBoxPost);
@@ -296,25 +286,27 @@ namespace DateConnect
             roundedPanelPostText.Size = new Size(588, 96);
             roundedPanelPostText.TabIndex = 3;
             roundedPanelPostText.Visible = false;
-            //
+            // 
             // textBoxPost
-            //
+            // 
             textBoxPost.AcceptsReturn = true;
             textBoxPost.BackColor = Color.White;
             textBoxPost.BorderStyle = BorderStyle.None;
             textBoxPost.Dock = DockStyle.Fill;
             textBoxPost.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             textBoxPost.ForeColor = Color.FromArgb(40, 30, 35);
+            textBoxPost.Location = new Point(12, 10);
             textBoxPost.MaxLength = 300;
             textBoxPost.Multiline = true;
             textBoxPost.Name = "textBoxPost";
             textBoxPost.PlaceholderText = "What's on your mind?";
             textBoxPost.ScrollBars = ScrollBars.Vertical;
+            textBoxPost.Size = new Size(564, 76);
             textBoxPost.TabIndex = 0;
             textBoxPost.TextChanged += TextBoxPost_TextChanged;
-            //
+            // 
             // labelCharacterCount
-            //
+            // 
             labelCharacterCount.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelCharacterCount.ForeColor = Color.FromArgb(130, 100, 112);
             labelCharacterCount.Location = new Point(484, 168);
@@ -324,9 +316,9 @@ namespace DateConnect
             labelCharacterCount.Text = "0 / 300";
             labelCharacterCount.TextAlign = ContentAlignment.MiddleRight;
             labelCharacterCount.Visible = false;
-            //
+            // 
             // pictureBoxPostPhoto
-            //
+            // 
             pictureBoxPostPhoto.BackColor = Color.FromArgb(242, 211, 220);
             pictureBoxPostPhoto.Location = new Point(16, 192);
             pictureBoxPostPhoto.Name = "pictureBoxPostPhoto";
@@ -335,9 +327,9 @@ namespace DateConnect
             pictureBoxPostPhoto.TabIndex = 5;
             pictureBoxPostPhoto.TabStop = false;
             pictureBoxPostPhoto.Visible = false;
-            //
+            // 
             // buttonRemovePhoto
-            //
+            // 
             buttonRemovePhoto.BackColor = Color.White;
             buttonRemovePhoto.BorderColor = Color.FromArgb(223, 197, 204);
             buttonRemovePhoto.CornerRadius = 8;
@@ -355,27 +347,28 @@ namespace DateConnect
             buttonRemovePhoto.UseVisualStyleBackColor = false;
             buttonRemovePhoto.Visible = false;
             buttonRemovePhoto.Click += ButtonRemovePhoto_Click;
-            //
+            // 
             // labelPostError
-            //
+            // 
             labelPostError.AutoSize = true;
             labelPostError.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             labelPostError.ForeColor = Color.Firebrick;
             labelPostError.Location = new Point(16, 168);
             labelPostError.Name = "labelPostError";
+            labelPostError.Size = new Size(0, 21);
             labelPostError.TabIndex = 7;
-            //
+            // 
             // buttonAddPhoto
-            //
-            buttonAddPhoto.BackColor = Color.White;
-            buttonAddPhoto.BorderColor = Color.FromArgb(223, 197, 204);
+            // 
+            buttonAddPhoto.BackColor = Color.FromArgb(250, 228, 234);
+            buttonAddPhoto.BorderColor = Color.FromArgb(250, 228, 234);
             buttonAddPhoto.CornerRadius = 10;
             buttonAddPhoto.Cursor = Cursors.Hand;
+            buttonAddPhoto.DrawPhotoIcon = true;
             buttonAddPhoto.FlatStyle = FlatStyle.Flat;
             buttonAddPhoto.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            buttonAddPhoto.ForeColor = Color.FromArgb(139, 30, 63);
-            buttonAddPhoto.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonAddPhoto.IconText = "";
+            buttonAddPhoto.ForeColor = Color.FromArgb(128, 0, 32);
+            buttonAddPhoto.HoverBackColor = Color.FromArgb(244, 200, 214);
             buttonAddPhoto.Location = new Point(500, 16);
             buttonAddPhoto.Name = "buttonAddPhoto";
             buttonAddPhoto.Size = new Size(104, 40);
@@ -383,9 +376,9 @@ namespace DateConnect
             buttonAddPhoto.Text = "Photo";
             buttonAddPhoto.UseVisualStyleBackColor = false;
             buttonAddPhoto.Click += ButtonAddPhoto_Click;
-            //
+            // 
             // buttonCancelPost
-            //
+            // 
             buttonCancelPost.BackColor = Color.White;
             buttonCancelPost.BorderColor = Color.White;
             buttonCancelPost.CornerRadius = 10;
@@ -394,7 +387,6 @@ namespace DateConnect
             buttonCancelPost.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonCancelPost.ForeColor = Color.FromArgb(139, 30, 63);
             buttonCancelPost.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonCancelPost.IconText = "";
             buttonCancelPost.Location = new Point(394, 200);
             buttonCancelPost.Name = "buttonCancelPost";
             buttonCancelPost.Size = new Size(96, 40);
@@ -403,9 +395,9 @@ namespace DateConnect
             buttonCancelPost.UseVisualStyleBackColor = false;
             buttonCancelPost.Visible = false;
             buttonCancelPost.Click += ButtonCancelPost_Click;
-            //
+            // 
             // buttonPost
-            //
+            // 
             buttonPost.BackColor = Color.FromArgb(139, 30, 63);
             buttonPost.BorderColor = Color.FromArgb(139, 30, 63);
             buttonPost.CornerRadius = 10;
@@ -414,7 +406,6 @@ namespace DateConnect
             buttonPost.Font = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonPost.ForeColor = Color.White;
             buttonPost.HoverBackColor = Color.FromArgb(112, 22, 50);
-            buttonPost.IconText = "";
             buttonPost.Location = new Point(500, 200);
             buttonPost.Name = "buttonPost";
             buttonPost.Size = new Size(104, 40);
@@ -423,9 +414,9 @@ namespace DateConnect
             buttonPost.UseVisualStyleBackColor = false;
             buttonPost.Visible = false;
             buttonPost.Click += ButtonPost_Click;
-            //
+            // 
             // buttonShowMore
-            //
+            // 
             buttonShowMore.Anchor = AnchorStyles.None;
             buttonShowMore.BackColor = Color.White;
             buttonShowMore.BorderColor = Color.FromArgb(223, 197, 204);
@@ -435,7 +426,7 @@ namespace DateConnect
             buttonShowMore.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonShowMore.ForeColor = Color.FromArgb(139, 30, 63);
             buttonShowMore.HoverBackColor = Color.FromArgb(250, 228, 234);
-            buttonShowMore.IconText = "";
+            buttonShowMore.Location = new Point(367, 244);
             buttonShowMore.Margin = new Padding(245, 4, 0, 0);
             buttonShowMore.Name = "buttonShowMore";
             buttonShowMore.Size = new Size(130, 40);
@@ -444,9 +435,9 @@ namespace DateConnect
             buttonShowMore.UseVisualStyleBackColor = false;
             buttonShowMore.Visible = false;
             buttonShowMore.Click += ButtonShowMore_Click;
-            //
+            // 
             // FeedForm
-            //
+            // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(255, 248, 245);
@@ -481,7 +472,6 @@ namespace DateConnect
         private FlowLayoutPanel flowLayoutPanelFeed;
         private Panel panelIntro;
         private Label labelPageTitle;
-        private Label labelPageSubtitle;
         private RoundedButton buttonTabEveryone;
         private RoundedButton buttonTabMatches;
         private RoundedButton buttonTabMyPosts;

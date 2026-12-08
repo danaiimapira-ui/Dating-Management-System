@@ -357,8 +357,9 @@ namespace DateConnect
             panelOutcomesChart.Size = new Size(423, 410);
             panelOutcomesChart.TabIndex = 0;
             panelOutcomesChart.Paint += PanelOutcomesChart_Paint;
+            panelOutcomesChart.MouseClick += PanelOutcomesChart_MouseClick;
             panelOutcomesChart.MouseLeave += ChartPanel_MouseLeave;
-            panelOutcomesChart.MouseMove += TrendChart_MouseMove;
+            panelOutcomesChart.MouseMove += PanelOutcomesChart_MouseMove;
             panelOutcomesChart.Resize += ChartPanel_Resize;
             // 
             // panelTrendsArea

@@ -457,12 +457,22 @@ namespace DateConnect.Forms
         {
             TimeSpan age = DateTime.Now - createdAt;
 
-            if (age.TotalMinutes < 1) return "Just now";
-            if (age.TotalMinutes < 60) return (int)age.TotalMinutes + (age.TotalMinutes < 2 ? " minute ago" : " minutes ago");
-            if (createdAt.Date == DateTime.Now.Date) return (int)age.TotalHours + (age.TotalHours < 2 ? " hour ago" : " hours ago");
-            if (createdAt.Date == DateTime.Now.Date.AddDays(-1)) return "Yesterday";
-            if (age.TotalDays < 7) return createdAt.ToString("dddd");
-            return createdAt.ToString("d MMM yyyy");
+            if (age.TotalMinutes < 1)
+                return "Just now";
+
+            if (age.TotalMinutes < 60)
+                return (int)age.TotalMinutes + "m ago";
+
+            if (age.TotalHours < 24)
+                return (int)age.TotalHours + "h ago";
+
+            if (createdAt.Date == DateTime.Today.AddDays(-1))
+                return "Yesterday";
+
+            if (age.TotalDays < 7)
+                return (int)age.TotalDays + "d ago";
+
+            return createdAt.ToString("dd MMM yyyy");
         }
 
         private void RoundControl(Control control, int radius)
@@ -520,6 +530,18 @@ namespace DateConnect.Forms
                         notification.IsRead = true;
                         databaseContext.SaveChanges();
                     }
+                }
+
+                if (item.NotificationType == "ACCOUNT" &&
+                    item.Title == "Profile updated")
+                {
+                    using (ProfileForm profileForm = new ProfileForm(userID))
+                    {
+                        profileForm.ShowDialog(this);
+                    }
+
+                    LoadNotifications(true);
+                    return;
                 }
 
                 bool opensProfile = item.NotificationType == "LIKE" ||

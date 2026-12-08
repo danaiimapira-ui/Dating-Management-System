@@ -686,16 +686,15 @@ namespace DateConnect
             Close();
         }
 
+        private int ScaleForScreen(int value)
+        {
+            return (int)Math.Round(value * DeviceDpi / 96f);
+        }
+
         private void CreateMoreMenu()
         {
-            Font itemFont = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
-            int longestText = Math.Max(
-                TextRenderer.MeasureText("Report account", itemFont).Width,
-                TextRenderer.MeasureText("Unblock user", itemFont).Width);
-            int itemWidth = longestText + (int)Math.Round(80 * DeviceDpi / 96f);
-            int itemHeight = TextRenderer.MeasureText("Ag", itemFont).Height + (int)Math.Round(20 * DeviceDpi / 96f);
-
-            moreMenu.ShowImageMargin = false;
+            moreMenu.ShowImageMargin = true;
+            moreMenu.ImageScalingSize = new Size(24, 24);
             moreMenu.ShowCheckMargin = false;
             moreMenu.BackColor = Color.White;
             moreMenu.Padding = new Padding(8);
@@ -706,29 +705,29 @@ namespace DateConnect
             moreMenu.Opened += (sender, e) => buttonMore.BackColor = Color.FromArgb(96, 0, 24);
             moreMenu.Closed += (sender, e) => buttonMore.BackColor = Color.FromArgb(128, 0, 32);
 
-            SetUpMenuItem(reportMenuItem, "Report account", "Flag", itemWidth, itemHeight);
+            SetUpMenuItem(reportMenuItem, "Report account", "Flag");
             reportMenuItem.Click += ReportMenuItem_Click;
 
-            SetUpMenuItem(blockMenuItem, "Block user", "Block", itemWidth, itemHeight);
+            SetUpMenuItem(blockMenuItem, "Block user", "Block");
             blockMenuItem.Click += BlockMenuItem_Click;
 
             ToolStripSeparator menuLine = new ToolStripSeparator();
             menuLine.AutoSize = false;
-            menuLine.Size = new Size(itemWidth, (int)Math.Round(9 * DeviceDpi / 96f));
+            menuLine.Size = new Size(ScaleForScreen(40), ScaleForScreen(9));
 
             moreMenu.Items.Add(reportMenuItem);
             moreMenu.Items.Add(menuLine);
             moreMenu.Items.Add(blockMenuItem);
         }
 
-        private void SetUpMenuItem(ToolStripMenuItem menuItem, string text, string iconName, int itemWidth, int itemHeight)
+        private void SetUpMenuItem(ToolStripMenuItem menuItem, string text, string iconName)
         {
             menuItem.Text = text;
             menuItem.Tag = iconName;
-            menuItem.AutoSize = false;
-            menuItem.Size = new Size(itemWidth, itemHeight);
+            menuItem.AutoSize = true;
             menuItem.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
             menuItem.ForeColor = Color.FromArgb(139, 30, 63);
+            menuItem.Padding = new Padding(ScaleForScreen(8), ScaleForScreen(10), ScaleForScreen(24), ScaleForScreen(10));
         }
 
         private void MoreMenu_SizeChanged(object? sender, EventArgs e)
@@ -890,8 +889,10 @@ namespace DateConnect
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
+                e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
                 using (GraphicsPath borderPath = RoundedPanel.CreateRoundedPath(
-                    new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1), 12))
+                    new Rectangle(1, 1, e.ToolStrip.Width - 3, e.ToolStrip.Height - 3), 11))
                 using (Pen borderPen = new Pen(Color.FromArgb(232, 205, 213)))
                 {
                     e.Graphics.DrawPath(borderPen, borderPath);
@@ -925,16 +926,22 @@ namespace DateConnect
                 }
             }
 
+            protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+            {
+            }
+
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 float scale = e.ToolStrip != null ? e.ToolStrip.DeviceDpi / 96f : 1f;
-                float iconSize = 16 * scale;
-                float iconLeft = 20 * scale;
-                float iconTop = (e.Item.Height - iconSize) / 2f;
+                float iconSize = (float)Math.Round(16 * scale);
+                float iconLeft = (float)Math.Round(Math.Max(6 * scale, e.TextRectangle.Left - iconSize - 10 * scale));
+                float iconTop = (float)Math.Round((e.Item.Height - iconSize) / 2f);
+                float penWidth = (float)Math.Max(1.5, Math.Round(1.6 * scale));
 
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-                using (Pen iconPen = new Pen(burgundy, 2f * scale))
+                using (Pen iconPen = new Pen(burgundy, penWidth))
                 {
                     iconPen.LineJoin = LineJoin.Round;
                     iconPen.StartCap = LineCap.Round;
@@ -950,11 +957,11 @@ namespace DateConnect
                     }
                 }
 
-                int textLeft = (int)Math.Round(iconLeft + iconSize + 12 * scale);
+                int textLeft = e.TextRectangle.Left;
                 Rectangle textArea = new Rectangle(textLeft, 0, e.Item.Width - textLeft, e.Item.Height);
 
                 TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, textArea, burgundy,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
 
             private static void DrawFlag(Graphics graphics, Pen iconPen, float left, float top, float size)
