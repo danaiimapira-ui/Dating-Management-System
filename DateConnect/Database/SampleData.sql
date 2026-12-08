@@ -109,13 +109,13 @@ VALUES
 ('kol.m', 'kol.m@example.test', 'TEST_PASSWORD', 'Kol Mikaelson', 28, 'Male', 7, 'History, Magic, Adventure', 'A little unpredictable but never boring.', 23, 34),
 ('amaia.o', 'amaia.o@example.test', 'TEST_PASSWORD', 'Amaia Olaberria', 23, 'Female', 34, 'Swimming, Fitness, Leadership', 'Competitive by nature and always pushing myself to improve.', 21, 29),
 ('zoe.m', 'zoe.m@example.test', 'TEST_PASSWORD', 'Zoe Moral', 22, 'Female', 29, 'Athletics, Adventure, Music', 'Independent, adventurous and never afraid of a new challenge.', 20, 28),
-('nuria.b', 'nuria.b@example.test', 'TEST_PASSWORD', 'Núria Borges', 23, 'Female', 21, 'Swimming, Photography, Travelling', 'Calm, thoughtful and happiest around the water.', 21, 30),
-('roque.p', 'roque.p@example.test', 'TEST_PASSWORD', 'Roque Pérez', 25, 'Male', 27, 'Rugby, Fitness, Music', 'Sport is my passion but I always make time for friends.', 22, 32),
+('nuria.b', 'nuria.b@example.test', 'TEST_PASSWORD', 'NÃºria Borges', 23, 'Female', 21, 'Swimming, Photography, Travelling', 'Calm, thoughtful and happiest around the water.', 21, 30),
+('roque.p', 'roque.p@example.test', 'TEST_PASSWORD', 'Roque PÃ©rez', 25, 'Male', 27, 'Rugby, Fitness, Music', 'Sport is my passion but I always make time for friends.', 22, 32),
 ('cristian.d', 'cristian.d@example.test', 'TEST_PASSWORD', 'Cristian Delallave', 24, 'Male', 8, 'Rugby, Fitness, Travelling', 'Driven, competitive and always working towards my goals.', 21, 30),
 ('renata.a', 'renata.a@example.test', 'TEST_PASSWORD', 'Renata Aguilera', 22, 'Female', 32, 'Athletics, Running, Reading', 'Focused on my goals and always looking for ways to improve.', 20, 28),
-('fatima.a', 'fatima.a@example.test', 'TEST_PASSWORD', 'Fátima Amazian', 23, 'Female', 35, 'Swimming, Fashion, Music', 'Creative, confident and passionate about what I do.', 21, 30),
+('fatima.a', 'fatima.a@example.test', 'TEST_PASSWORD', 'FÃ¡tima Amazian', 23, 'Female', 35, 'Swimming, Fashion, Music', 'Creative, confident and passionate about what I do.', 21, 30),
 ('charlie.l', 'charlie.l@example.test', 'TEST_PASSWORD', 'Charlie Lago', 24, 'Male', 10, 'Rugby, Gaming, Music', 'Easygoing, competitive and always ready for a laugh.', 21, 31),
-('sebas.s', 'sebas.s@example.test', 'TEST_PASSWORD', 'Sebas Sendón', 25, 'Male', 14, 'Rugby, Fitness, Gaming', 'I enjoy competition and never back down from a challenge.', 22, 32),
+('sebas.s', 'sebas.s@example.test', 'TEST_PASSWORD', 'Sebas SendÃ³n', 25, 'Male', 14, 'Rugby, Fitness, Gaming', 'I enjoy competition and never back down from a challenge.', 22, 32),
 ('yumeko.j', 'yumeko.j@example.test', 'TEST_PASSWORD', 'Yumeko Jabami', 23, 'Female', 30, 'Gaming, Psychology, Strategy', 'I love a challenge, calculated risks and discovering what makes people tick.', 21, 30);
 
 INSERT INTO UserAccounts
@@ -175,56 +175,34 @@ WHERE NOT EXISTS
 );
 
 
+DELETE pgp
+FROM ProfileGenderPreferences pgp
+INNER JOIN UserAccounts u ON u.UserID = pgp.UserID
+INNER JOIN #SampleUsers s ON s.Username = u.Username;
 
+-- Generate consistent preferences
 INSERT INTO ProfileGenderPreferences (UserID, PreferredGender)
 SELECT
     u.UserID,
     g.PreferredGender
 FROM UserAccounts u
-INNER JOIN Profiles p
-    ON p.UserID = u.UserID
-INNER JOIN #SampleUsers s
-    ON s.Username = u.Username
+INNER JOIN #SampleUsers s ON s.Username = u.Username
 CROSS APPLY
 (
-    SELECT TOP (1 + ABS(CHECKSUM(NEWID()) % 4))
-        PreferenceOptions.PreferredGender
+    SELECT TOP (
+        ((CHECKSUM(s.Username) & 2147483647) % 4) + 1
+    )
+        v.PreferredGender
     FROM (VALUES
         ('Male'),
         ('Female'),
         ('Other'),
         ('Prefer not to say')
-    ) AS PreferenceOptions(PreferredGender)
-    ORDER BY NEWID()
-) g
-WHERE NOT EXISTS
-(
-    SELECT 1
-    FROM ProfileGenderPreferences existing
-    WHERE existing.UserID = u.UserID
-      AND existing.PreferredGender = g.PreferredGender
-);
-
-SELECT COUNT(*) AS TotalSampleUsers
-FROM #SampleUsers;
-
-SELECT
-    u.Username,
-    p.Name,
-    p.Age,
-    p.Gender,
-    l.Name AS Location,
-    p.Interests,
-    p.Bio
-FROM Profiles p
-INNER JOIN UserAccounts u
-    ON p.UserID = u.UserID
-INNER JOIN Locations l
-    ON p.LocationID = l.LocationID
-INNER JOIN #SampleUsers s
-    ON s.Username = u.Username
-ORDER BY p.ProfileID;
-
+    ) AS v(PreferredGender)
+    ORDER BY
+        CHECKSUM(CONCAT(s.Username, '|', v.PreferredGender)),
+        v.PreferredGender
+) g;
 
 
 DROP TABLE #SampleUsers;
