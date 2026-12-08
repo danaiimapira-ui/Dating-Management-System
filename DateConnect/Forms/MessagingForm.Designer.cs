@@ -41,6 +41,10 @@
             panelChatHeaderLine = new Panel();
             panelSendLine = new Panel();
             labelBannerIcon = new Label();
+            panelEmptyChat = new Panel();
+            labelEmptyIcon = new Label();
+            labelEmptyTitle = new Label();
+            labelEmptySubtitle = new Label();
             flowLayoutPanelMessages = new FlowLayoutPanel();
             panelSend = new Panel();
             roundedButtonEmoji = new RoundedButton();
@@ -64,6 +68,7 @@
             roundedPanelSearch.SuspendLayout();
             panelChat.SuspendLayout();
             panelChatCard.SuspendLayout();
+            panelEmptyChat.SuspendLayout();
             panelSend.SuspendLayout();
             roundedPaneChatlMessage.SuspendLayout();
             panelChatHeader.SuspendLayout();
@@ -187,6 +192,7 @@
             // panelChatCard
             // 
             panelChatCard.BackColor = Color.White;
+            panelChatCard.Controls.Add(panelEmptyChat);
             panelChatCard.Controls.Add(flowLayoutPanelMessages);
             panelChatCard.Controls.Add(panelSend);
             panelChatCard.Controls.Add(panelChatHeader);
@@ -196,6 +202,52 @@
             panelChatCard.Size = new Size(1662, 1340);
             panelChatCard.TabIndex = 0;
             panelChatCard.Resize += panelChatCard_Resize;
+            // 
+            // panelEmptyChat
+            // 
+            panelEmptyChat.BackColor = Color.White;
+            panelEmptyChat.Controls.Add(labelEmptyIcon);
+            panelEmptyChat.Controls.Add(labelEmptyTitle);
+            panelEmptyChat.Controls.Add(labelEmptySubtitle);
+            panelEmptyChat.Dock = DockStyle.Fill;
+            panelEmptyChat.Location = new Point(0, 0);
+            panelEmptyChat.Name = "panelEmptyChat";
+            panelEmptyChat.Size = new Size(1662, 1340);
+            panelEmptyChat.TabIndex = 6;
+            panelEmptyChat.Resize += panelEmptyChat_Resize;
+            // 
+            // labelEmptyIcon
+            // 
+            labelEmptyIcon.BackColor = Color.FromArgb(250, 228, 234);
+            labelEmptyIcon.Font = new Font("Segoe MDL2 Assets", 22F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelEmptyIcon.ForeColor = Color.FromArgb(128, 0, 32);
+            labelEmptyIcon.Location = new Point(754, 480);
+            labelEmptyIcon.Name = "labelEmptyIcon";
+            labelEmptyIcon.Size = new Size(153, 153);
+            labelEmptyIcon.TabIndex = 0;
+            labelEmptyIcon.Text = "\uE8BD";
+            labelEmptyIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // labelEmptyTitle
+            // 
+            labelEmptyTitle.AutoSize = true;
+            labelEmptyTitle.Font = new Font("Segoe UI", 13.8F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelEmptyTitle.ForeColor = Color.FromArgb(128, 0, 32);
+            labelEmptyTitle.Location = new Point(680, 660);
+            labelEmptyTitle.Name = "labelEmptyTitle";
+            labelEmptyTitle.TabIndex = 1;
+            labelEmptyTitle.Text = "Your messages";
+            // 
+            // labelEmptySubtitle
+            // 
+            labelEmptySubtitle.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelEmptySubtitle.ForeColor = Color.FromArgb(110, 100, 105);
+            labelEmptySubtitle.Location = new Point(531, 740);
+            labelEmptySubtitle.Name = "labelEmptySubtitle";
+            labelEmptySubtitle.Size = new Size(600, 100);
+            labelEmptySubtitle.TabIndex = 2;
+            labelEmptySubtitle.Text = "Choose a conversation on the left to start chatting with your matches.";
+            labelEmptySubtitle.TextAlign = ContentAlignment.TopCenter;
             // 
             // flowLayoutPanelMessages
             // 
@@ -502,6 +554,8 @@
             roundedPanelSearch.PerformLayout();
             panelChat.ResumeLayout(false);
             panelChatCard.ResumeLayout(false);
+            panelEmptyChat.ResumeLayout(false);
+            panelEmptyChat.PerformLayout();
             panelSend.ResumeLayout(false);
             roundedPaneChatlMessage.ResumeLayout(false);
             roundedPaneChatlMessage.PerformLayout();
@@ -545,5 +599,9 @@
         private Panel panelChatHeaderLine;
         private Panel panelSendLine;
         private Label labelBannerIcon;
+        private Panel panelEmptyChat;
+        private Label labelEmptyIcon;
+        private Label labelEmptyTitle;
+        private Label labelEmptySubtitle;
     }
 }

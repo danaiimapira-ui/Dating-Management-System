@@ -119,6 +119,8 @@ namespace DateConnect.Controls
             labelSearchIcon.Location = new Point(10, 10);
             labelSearchIcon.Name = "labelSearchIcon";
             labelSearchIcon.Size = new Size(24, 22);
+            labelSearchIcon.Text = "\uE721";
+            labelSearchIcon.TextAlign = ContentAlignment.MiddleCenter;
             labelSearchIcon.Text = "";
             //
             // txtSearch

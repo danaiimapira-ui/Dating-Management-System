@@ -19,6 +19,7 @@ namespace DateConnect
         public int ReactivatedCount { get; private set; }
         public int DeactivatedCount { get; private set; }
         public int DeletedCount { get; private set; }
+        public int BannedCount { get; private set; }
         public int ProfileCount { get; private set; }
 
         public int[,] MessageCounts { get; } = new int[TimeSlotCount, DayCount];
@@ -79,7 +80,8 @@ namespace DateConnect
                     int activeTotal = accounts.Count(account => account.AccountStatus == "Active");
                     ReactivatedCount = accounts.Count(account => account.AccountStatus == "Active" && reactivatedNames.Contains(account.Username));
                     ActiveCount = activeTotal - ReactivatedCount;
-                    DeactivatedCount = accounts.Count - activeTotal;
+                    BannedCount = accounts.Count(account => account.AccountStatus == "Banned");
+                    DeactivatedCount = accounts.Count - activeTotal - BannedCount;
                     DeletedCount = logs
                         .Where(log => log.Action.StartsWith("Deleted") && !currentNames.Contains(log.Username))
                         .Select(log => log.Username)

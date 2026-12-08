@@ -163,7 +163,8 @@ namespace DateConnect.Controls
             SearchTheme.StyleSecondaryButton(buttonClearFilters);
             SearchTheme.StylePrimaryButton(buttonApplyFilters);
 
-            buttonFilters.IconText = "\uE71C";
+            buttonFilters.IconText = "";
+            buttonFilters.DrawSlidersIcon = true;
             UpdateFiltersButton();
         }
 
@@ -199,7 +200,8 @@ namespace DateConnect.Controls
                 }
                 else
                 {
-                    SearchTheme.StyleSecondaryButton(chip);
+                    SearchTheme.StyleSecondaryButton(buttonFilters);
+                    buttonFilters.ForeColor = SearchTheme.Burgundy;
                 }
 
                 chip.CornerRadius = SearchTheme.Scale(SearchTheme.PillCornerRadius);
@@ -220,6 +222,7 @@ namespace DateConnect.Controls
             else
             {
                 SearchTheme.StyleSecondaryButton(buttonFilters);
+                buttonFilters.ForeColor = SearchTheme.Burgundy;
             }
         }
 

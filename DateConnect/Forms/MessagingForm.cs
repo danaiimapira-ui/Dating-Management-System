@@ -45,6 +45,8 @@ namespace DateConnect
             InitializeComponent();
             this.userID = userID;
 
+            ShowEmptyChat(true);
+
             // Configure the search delay
             searchTimer.Interval = 350;
             searchTimer.Tick += searchTimer_Tick;
@@ -394,7 +396,7 @@ namespace DateConnect
                     labelUnreadCount.Visible = unreadCount > 0;
 
                     // Make the unread message badge circular
-                    MakeRoundedCorners(labelUnreadCount, badgeSize);
+                    MakeSmoothCircle(labelUnreadCount);
 
                     chatPanel.Controls.Add(labelInitials);
                     chatPanel.Controls.Add(labelName);
@@ -422,6 +424,12 @@ namespace DateConnect
 
                     flowLayoutChats.Controls.Add(chatPanel);
                 }
+
+                labelEmptySubtitle.Text = chatDetails.Count == 0
+                    ? "No conversations yet. When you match with someone, you can message them here."
+                    : "Choose a conversation on the left to start chatting with your matches.";
+
+                CenterEmptyState();
             }
             catch (Exception exception)
             {
@@ -552,6 +560,7 @@ namespace DateConnect
 
                 // Update the selected conversation after loading
                 selectedUserID = otherUserID;
+                ShowEmptyChat(false);
                 labelChatName.Text = contactName;
 
                 // Display the profile picture or initials
@@ -817,6 +826,61 @@ namespace DateConnect
             panel.Controls.Add(chip);
 
             return panel;
+        }
+
+        private void MakeSmoothCircle(Label circleLabel)
+        {
+            circleLabel.Region = null;
+            circleLabel.Paint += CircleLabel_Paint;
+            circleLabel.ParentChanged += (sender, e) =>
+            {
+                if (circleLabel.Parent != null)
+                {
+                    circleLabel.Parent.BackColorChanged += (parentSender, parentEvent) => circleLabel.Invalidate();
+                }
+            };
+        }
+
+        private void CircleLabel_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Label circleLabel)
+                return;
+
+            Graphics graphics = e.Graphics;
+            graphics.Clear(circleLabel.Parent?.BackColor ?? Color.White);
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            Rectangle circleArea = new Rectangle(0, 0, circleLabel.Width - 1, circleLabel.Height - 1);
+
+            if (circleLabel.BackgroundImage != null)
+            {
+                using TextureBrush pictureBrush = new TextureBrush(circleLabel.BackgroundImage);
+                graphics.FillEllipse(pictureBrush, circleArea);
+                return;
+            }
+
+            using (SolidBrush circleBrush = new SolidBrush(circleLabel.BackColor))
+            {
+                graphics.FillEllipse(circleBrush, circleArea);
+            }
+
+            TextRenderer.DrawText(graphics, circleLabel.Text, circleLabel.Font, circleLabel.ClientRectangle,
+                circleLabel.ForeColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+        }
+
+        private void ChatAvatar_Paint(object? sender, PaintEventArgs e)
+        {
+            if (pictureBoxChatAvatar.Image == null)
+                return;
+
+            Graphics graphics = e.Graphics;
+            graphics.Clear(pictureBoxChatAvatar.Parent?.BackColor ?? Color.White);
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using TextureBrush pictureBrush = new TextureBrush(pictureBoxChatAvatar.Image);
+            graphics.FillEllipse(pictureBrush, 0, 0, pictureBoxChatAvatar.Width - 1, pictureBoxChatAvatar.Height - 1);
         }
 
         // Applies rounded corners to a control
@@ -1673,20 +1737,48 @@ namespace DateConnect
         {
             string[] emojis =
             {
-                "😀", "😂", "😊", "😍", "🥰",
-                "😘", "😉", "❤️", "💕", "👍",
-                "😭", "😅", "😎", "🤔", "👋",
-                "🔥", "🎉", "🙈", "💖", "😇"
+                "😀", "😁", "😂", "🤣", "😊", "😇", "🙂", "😉",
+                "😍", "🥰", "😘", "😋", "😜", "🤗", "🤩", "😎",
+                "🤔", "😏", "😅", "😳", "🥺", "😢", "😭", "😴",
+                "😆", "😄", "😃", "🥳", "😌", "🙄", "😬", "🤭",
+                "❤️", "💕", "💖", "💘", "💋", "🌹", "🔥", "✨",
+                "🧡", "💛", "💚", "💙", "💜", "🖤", "💔", "💞",
+                "👍", "👏", "🙏", "👋", "🙈", "🎉", "☕", "🍕",
+                "🌟", "💫", "⚡", "🎆", "🎇", "🎈", "🎁", "🎊",
+                "👫", "💑", "💏", "👭", "👬", "🤝", "💃", "🕺",
+                "🌸", "🌺", "🌻", "🌷", "🌼", "🌳", "🌴", "🍀",
+                "🌙", "⭐", "🌈", "☀️", "🌤️", "⛅", "☁️", "🌧️",
+                "⛈️", "❄️", "☔", "🌊", "🎂", "🍰", "🧁", "🍫",
+                "🐶", "🐱", "🐰", "🦊", "🐻", "🐼", "🦋", "🦄",
+                "🐕", "🐈", "🐹", "🐨", "🐯", "🦁", "🐸", "🐧",
+                "🐥", "🐠", "🐬", "🐳", "🐍", "🐢", "🐝", "🐞",
+                "🍩", "🍪", "🍦", "🍨", "🍭", "🍬", "🍮", "🍯",
+                "🍓", "🍒", "🍉", "🍑", "🍌", "🍇", "🍍", "🍎",
+                "🍔", "🍟", "🌮", "🍣", "🍜", "🍝", "🥗", "🍿"
             };
 
-            int cellSize = (int)(44 * DeviceDpi / 96f);
+            int columns = 8;
+            int rows = (emojis.Length + columns - 1) / columns;
+            int visibleRows = 6;
+
+            int cellSize = (int)(40 * DeviceDpi / 96f);
             int gap = (int)(8 * DeviceDpi / 96f);
 
             RoundedPanel pickerPanel = new RoundedPanel();
             pickerPanel.BackColor = Color.White;
             pickerPanel.BorderColor = cardBorder;
             pickerPanel.CornerRadius = 12;
-            pickerPanel.Size = new Size(cellSize * 5 + gap * 2, cellSize * 4 + gap * 2);
+            pickerPanel.Size = new Size(
+                cellSize * columns + SystemInformation.VerticalScrollBarWidth + gap * 2,
+                cellSize * visibleRows + gap * 2);
+
+            Panel emojiGrid = new Panel();
+            emojiGrid.AutoScroll = true;
+            emojiGrid.BackColor = Color.White;
+            emojiGrid.Bounds = new Rectangle(gap, gap,
+                cellSize * columns + SystemInformation.VerticalScrollBarWidth,
+                cellSize * visibleRows);
+            pickerPanel.Controls.Add(emojiGrid);
 
             for (int index = 0; index < emojis.Length; index++)
             {
@@ -1695,8 +1787,8 @@ namespace DateConnect
                 Label emojiLabel = new Label();
                 emojiLabel.AutoSize = false;
                 emojiLabel.Size = new Size(cellSize, cellSize);
-                emojiLabel.Location = new Point(gap + (index % 5) * cellSize, gap + (index / 5) * cellSize);
-                emojiLabel.Font = new Font("Segoe UI Emoji", 15F);
+                emojiLabel.Location = new Point((index % columns) * cellSize, (index / columns) * cellSize);
+                emojiLabel.Font = new Font("Segoe UI Emoji", 14F);
                 emojiLabel.TextAlign = ContentAlignment.MiddleCenter;
                 emojiLabel.BackColor = Color.White;
                 emojiLabel.Cursor = Cursors.Hand;
@@ -1718,7 +1810,7 @@ namespace DateConnect
                     textBoxMessage.SelectedText = emoji;
                 };
 
-                pickerPanel.Controls.Add(emojiLabel);
+                emojiGrid.Controls.Add(emojiLabel);
             }
 
             ToolStripControlHost pickerHost = new ToolStripControlHost(pickerPanel);
@@ -1756,6 +1848,49 @@ namespace DateConnect
             };
 
             return picker;
+        }
+
+        private void ShowEmptyChat(bool isEmpty)
+        {
+            panelEmptyChat.Visible = isEmpty;
+            panelChatHeader.Visible = !isEmpty;
+            flowLayoutPanelMessages.Visible = !isEmpty;
+            panelSend.Visible = !isEmpty;
+
+            if (isEmpty)
+            {
+                panelEmptyChat.BringToFront();
+                CenterEmptyState();
+            }
+        }
+
+        private void CenterEmptyState()
+        {
+            int gap = (int)(10 * DeviceDpi / 96f);
+            int centre = panelEmptyChat.ClientSize.Width / 2;
+
+            using (GraphicsPath circlePath = new GraphicsPath())
+            {
+                circlePath.AddEllipse(0, 0, labelEmptyIcon.Width, labelEmptyIcon.Height);
+                labelEmptyIcon.Region = new Region(circlePath);
+            }
+
+            labelEmptySubtitle.Width = Math.Min((int)(320 * DeviceDpi / 96f),
+                Math.Max(1, panelEmptyChat.ClientSize.Width - gap * 4));
+            labelEmptySubtitle.Height = labelEmptySubtitle.GetPreferredSize(
+                new Size(labelEmptySubtitle.Width, 0)).Height;
+
+            int totalHeight = labelEmptyIcon.Height + gap * 2 + labelEmptyTitle.Height + gap + labelEmptySubtitle.Height;
+            int top = Math.Max(gap, (panelEmptyChat.ClientSize.Height - totalHeight) / 2);
+
+            labelEmptyIcon.Location = new Point(centre - labelEmptyIcon.Width / 2, top);
+            labelEmptyTitle.Location = new Point(centre - labelEmptyTitle.Width / 2, labelEmptyIcon.Bottom + gap * 2);
+            labelEmptySubtitle.Location = new Point(centre - labelEmptySubtitle.Width / 2, labelEmptyTitle.Bottom + gap);
+        }
+
+        private void panelEmptyChat_Resize(object? sender, EventArgs e)
+        {
+            CenterEmptyState();
         }
 
         private void IncomingBubble_Paint(object? sender, PaintEventArgs e)

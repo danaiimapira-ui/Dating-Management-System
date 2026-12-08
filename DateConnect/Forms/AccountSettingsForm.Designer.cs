@@ -55,6 +55,12 @@
             panelSecurityLine = new Panel();
             labelSecuritySubtitle = new Label();
             labelSecurityTitle = new Label();
+            panelSecurityLineMiddle = new Panel();
+            roundedPanelBlockedIcon = new RoundedPanel();
+            labelBlockedIcon = new Label();
+            labelBlockedTitle = new Label();
+            labelBlockedText = new Label();
+            buttonBlockedAccounts = new RoundedButton();
             labelSubtitle = new Label();
             labelAccountSettings = new Label();
             panelBody.SuspendLayout();
@@ -64,6 +70,7 @@
             roundedPanelBinIcon.SuspendLayout();
             roundedPanelSecurityCard.SuspendLayout();
             roundedPanelLockIcon.SuspendLayout();
+            roundedPanelBlockedIcon.SuspendLayout();
             SuspendLayout();
             // 
             // buttonGoBackSettings
@@ -105,16 +112,16 @@
             panelContent.Controls.Add(roundedPanelSecurityCard);
             panelContent.Controls.Add(labelSubtitle);
             panelContent.Controls.Add(labelAccountSettings);
-            panelContent.Location = new Point(100, 80);
+            panelContent.Location = new Point(100, 20);
             panelContent.Name = "panelContent";
-            panelContent.Size = new Size(900, 690);
+            panelContent.Size = new Size(900, 798);
             panelContent.TabIndex = 0;
             // 
             // labelFooter
             // 
             labelFooter.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelFooter.ForeColor = Color.FromArgb(139, 30, 63);
-            labelFooter.Location = new Point(0, 654);
+            labelFooter.Location = new Point(0, 762);
             labelFooter.Name = "labelFooter";
             labelFooter.Size = new Size(900, 26);
             labelFooter.TabIndex = 4;
@@ -137,7 +144,7 @@
             roundedPanelAccountCard.Controls.Add(panelAccountLine);
             roundedPanelAccountCard.Controls.Add(labelAccountManagementTitle);
             roundedPanelAccountCard.CornerRadius = 14;
-            roundedPanelAccountCard.Location = new Point(0, 332);
+            roundedPanelAccountCard.Location = new Point(0, 440);
             roundedPanelAccountCard.Name = "roundedPanelAccountCard";
             roundedPanelAccountCard.Size = new Size(900, 300);
             roundedPanelAccountCard.TabIndex = 3;
@@ -298,6 +305,11 @@
             // 
             roundedPanelSecurityCard.BackColor = Color.White;
             roundedPanelSecurityCard.BorderColor = Color.FromArgb(232, 205, 213);
+            roundedPanelSecurityCard.Controls.Add(buttonBlockedAccounts);
+            roundedPanelSecurityCard.Controls.Add(labelBlockedText);
+            roundedPanelSecurityCard.Controls.Add(labelBlockedTitle);
+            roundedPanelSecurityCard.Controls.Add(roundedPanelBlockedIcon);
+            roundedPanelSecurityCard.Controls.Add(panelSecurityLineMiddle);
             roundedPanelSecurityCard.Controls.Add(buttonChangePassword);
             roundedPanelSecurityCard.Controls.Add(labelChangePasswordText);
             roundedPanelSecurityCard.Controls.Add(labelChangePasswordTitle);
@@ -308,7 +320,7 @@
             roundedPanelSecurityCard.CornerRadius = 14;
             roundedPanelSecurityCard.Location = new Point(0, 108);
             roundedPanelSecurityCard.Name = "roundedPanelSecurityCard";
-            roundedPanelSecurityCard.Size = new Size(900, 200);
+            roundedPanelSecurityCard.Size = new Size(900, 308);
             roundedPanelSecurityCard.TabIndex = 2;
             // 
             // buttonChangePassword
@@ -372,6 +384,76 @@
             labelLockIcon.TabIndex = 0;
             labelLockIcon.Text = "";
             labelLockIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelSecurityLineMiddle
+            // 
+            panelSecurityLineMiddle.BackColor = Color.FromArgb(240, 225, 230);
+            panelSecurityLineMiddle.Location = new Point(28, 202);
+            panelSecurityLineMiddle.Name = "panelSecurityLineMiddle";
+            panelSecurityLineMiddle.Size = new Size(844, 1);
+            panelSecurityLineMiddle.TabIndex = 6;
+            // 
+            // roundedPanelBlockedIcon
+            // 
+            roundedPanelBlockedIcon.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelBlockedIcon.Controls.Add(labelBlockedIcon);
+            roundedPanelBlockedIcon.CornerRadius = 12;
+            roundedPanelBlockedIcon.Location = new Point(28, 220);
+            roundedPanelBlockedIcon.Name = "roundedPanelBlockedIcon";
+            roundedPanelBlockedIcon.Size = new Size(68, 68);
+            roundedPanelBlockedIcon.TabIndex = 7;
+            // 
+            // labelBlockedIcon
+            // 
+            labelBlockedIcon.BackColor = Color.Transparent;
+            labelBlockedIcon.Dock = DockStyle.Fill;
+            labelBlockedIcon.Font = new Font("Segoe MDL2 Assets", 20F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelBlockedIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelBlockedIcon.Location = new Point(0, 0);
+            labelBlockedIcon.Name = "labelBlockedIcon";
+            labelBlockedIcon.Size = new Size(68, 68);
+            labelBlockedIcon.TabIndex = 0;
+            labelBlockedIcon.Text = "\uE8F8";
+            labelBlockedIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // labelBlockedTitle
+            // 
+            labelBlockedTitle.AutoSize = true;
+            labelBlockedTitle.Font = new Font("Segoe UI", 13.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelBlockedTitle.ForeColor = Color.FromArgb(40, 30, 35);
+            labelBlockedTitle.Location = new Point(114, 224);
+            labelBlockedTitle.Name = "labelBlockedTitle";
+            labelBlockedTitle.Size = new Size(196, 30);
+            labelBlockedTitle.TabIndex = 8;
+            labelBlockedTitle.Text = "Blocked accounts";
+            // 
+            // labelBlockedText
+            // 
+            labelBlockedText.AutoSize = true;
+            labelBlockedText.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labelBlockedText.ForeColor = Color.FromArgb(100, 80, 88);
+            labelBlockedText.Location = new Point(117, 258);
+            labelBlockedText.Name = "labelBlockedText";
+            labelBlockedText.Size = new Size(320, 23);
+            labelBlockedText.TabIndex = 9;
+            labelBlockedText.Text = "See who you've blocked and unblock them.";
+            // 
+            // buttonBlockedAccounts
+            // 
+            buttonBlockedAccounts.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonBlockedAccounts.BackColor = Color.FromArgb(139, 30, 63);
+            buttonBlockedAccounts.CornerRadius = 10;
+            buttonBlockedAccounts.FlatStyle = FlatStyle.Flat;
+            buttonBlockedAccounts.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonBlockedAccounts.ForeColor = Color.White;
+            buttonBlockedAccounts.HoverBackColor = Color.FromArgb(112, 22, 50);
+            buttonBlockedAccounts.Location = new Point(652, 229);
+            buttonBlockedAccounts.Name = "buttonBlockedAccounts";
+            buttonBlockedAccounts.Size = new Size(220, 50);
+            buttonBlockedAccounts.TabIndex = 10;
+            buttonBlockedAccounts.Text = "Blocked Accounts";
+            buttonBlockedAccounts.UseVisualStyleBackColor = false;
+            buttonBlockedAccounts.Click += buttonBlockedAccounts_Click;
             // 
             // panelSecurityLine
             // 
@@ -446,6 +528,7 @@
             roundedPanelSecurityCard.ResumeLayout(false);
             roundedPanelSecurityCard.PerformLayout();
             roundedPanelLockIcon.ResumeLayout(false);
+            roundedPanelBlockedIcon.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -480,5 +563,11 @@
         private Label labelDeactivateText;
         private RoundedButton buttonDeactivateAccount;
         private Panel panelAccountLineMiddle;
+        private Panel panelSecurityLineMiddle;
+        private RoundedPanel roundedPanelBlockedIcon;
+        private Label labelBlockedIcon;
+        private Label labelBlockedTitle;
+        private Label labelBlockedText;
+        private RoundedButton buttonBlockedAccounts;
     }
 }

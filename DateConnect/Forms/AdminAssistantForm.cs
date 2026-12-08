@@ -62,7 +62,7 @@ namespace DateConnect
 
         private void ShowWelcomeMessage()
         {
-            AddBubble("Welcome. I can answer questions about users, profiles and platform activity. " +
+            AddBubble("Welcome. I can answer questions about users, profiles, trends, reports, bans and platform activity. " +
                       "Access is read-only, so no account can be changed or deleted.", false, "");
         }
 
@@ -310,6 +310,8 @@ namespace DateConnect
                                   "because the data may have changed and the admin needs the latest numbers. " +
                                   "You can only read data. If the admin asks you to delete, deactivate or change anything, " +
                                   "say they must do it themselves in User management. " +
+                                  "Banned users cannot log in and are hidden from other users. Reports and blocks come from users. " +
+                                  "When the admin asks for a percentage, use the percentages given by the tools. Do not work them out yourself. " +
                                   "Answer with short bullet points starting with •, no more than 8. " +
                                   "Use plain text only, no markdown and no asterisks. " +
                                   "If the question is not about DateConnect users or activity, politely say you can only help with that. " +
@@ -558,6 +560,26 @@ namespace DateConnect
             {
                 AddUserDetailsCard(tools.LastUserDetails);
             }
+            else if (toolName == "get_safety_overview" && tools.LastSafety != null)
+            {
+                AddSafetyCard(tools.LastSafety, tools.LastSafetyUserCount);
+            }
+            else if (toolName == "get_banned_users" && tools.LastBannedUsers != null)
+            {
+                AddBannedUsersCard(tools.LastBannedUsers);
+            }
+            else if (toolName == "get_match_trend" && tools.LastTrends != null)
+            {
+                AddMatchTrendCard(tools.LastTrends);
+            }
+            else if (toolName == "get_top_interests" && tools.LastTrends != null)
+            {
+                AddInterestsCard(tools.LastTrends);
+            }
+            else if (toolName == "get_busiest_times" && tools.LastTrends != null)
+            {
+                AddBusiestTimesCard(tools.LastTrends);
+            }
         }
 
         private void AddUserDetailsCard(AssistantUserDetails details)
@@ -615,6 +637,8 @@ namespace DateConnect
             top = AddDetailRow(card, "Photos", details.Photos.ToString(), top);
             top = AddDetailRow(card, "Likes given", details.LikesGiven.ToString(), top);
             top = AddDetailRow(card, "Messages", details.MessagesSent + " sent  ·  " + details.MessagesReceived + " received", top);
+            top = AddDetailRow(card, "Reports", details.ReportsReceived + " against them  ·  " + details.ReportsMade + " made by them", top);
+            top = AddDetailRow(card, "Blocks", "Blocked " + details.BlockedCount + "  ·  Blocked by " + details.BlockedByCount, top);
 
             top += 10;
             top = AddSectionTitle(card, "Recent activity", top);
@@ -881,12 +905,310 @@ namespace DateConnect
 
         private void AddUserCountsCard(int[] userCounts)
         {
-            RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 196);
+            RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 270);
 
-            string[] captions = { "Total users", "Active", "Deactivated" };
-            AddNumberTiles(card, 78, new[] { userCounts[0].ToString(), userCounts[1].ToString(), userCounts[2].ToString() }, captions);
+            string[] captions = { "Total users", "Active", "Deactivated", "Banned" };
+            string[] values = userCounts.Select(count => count.ToString()).ToArray();
+            AddNumberTiles(card, 78, values, captions);
+
+            List<KeyValuePair<string, int>> shares = new List<KeyValuePair<string, int>>
+            {
+                new KeyValuePair<string, int>("Active", userCounts[1]),
+                new KeyValuePair<string, int>("Deactivated", userCounts[2]),
+                new KeyValuePair<string, int>("Banned", userCounts[3])
+            };
+
+            Color[] shareColours =
+            {
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(237, 147, 177),
+                Color.FromArgb(110, 80, 95)
+            };
+
+            Panel shareBar = new Panel();
+            shareBar.BackColor = Color.White;
+            shareBar.Location = new Point(20, 196);
+            shareBar.Size = new Size(card.Width - 40, 56);
+            shareBar.Paint += (sender, e) => DrawShareBar(e.Graphics, shareBar.Width, shares, shareColours);
+            card.Controls.Add(shareBar);
 
             AddCardRow(card);
+        }
+
+        private void DrawShareBar(Graphics graphics, int width, List<KeyValuePair<string, int>> shares, Color[] colours)
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int total = shares.Sum(share => share.Value);
+
+            if (total == 0)
+            {
+                return;
+            }
+
+            float barX = 0;
+            int legendX = 0;
+
+            using (Font legendFont = new Font("Segoe UI", 9.6F))
+            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(100, 80, 88)))
+            {
+                for (int index = 0; index < shares.Count; index++)
+                {
+                    float segmentWidth = shares[index].Value * (float)width / total;
+
+                    using (SolidBrush brush = new SolidBrush(colours[index % colours.Length]))
+                    {
+                        graphics.FillRectangle(brush, barX, 0, segmentWidth, 14);
+                        graphics.FillEllipse(brush, legendX, 30, 10, 10);
+                    }
+
+                    string legendText = shares[index].Key + " " + shares[index].Value + " (" +
+                                        Math.Round(shares[index].Value * 100.0 / total, 1) + "%)";
+                    graphics.DrawString(legendText, legendFont, textBrush, legendX + 14, 25);
+
+                    barX += segmentWidth;
+                    legendX += 14 + (int)graphics.MeasureString(legendText, legendFont).Width + 16;
+                }
+            }
+        }
+
+        private void AddSafetyCard(SafetyStatistics safety, int userCount)
+        {
+            int reasonRowHeight = 30;
+            int reasonsTop = 78 + 98 + 20 + 38 + 190 + 16 + 38;
+            int outcomesTop = reasonsTop + safety.ReasonCounts.Count * reasonRowHeight + 14;
+
+            RoundedPanel card = CreateCard("Safety overview",
+                safety.TotalReports + " reports in total  ·  " + safety.BannedAccounts + " of " + userCount + " users banned", outcomesTop + 50);
+
+            string[] values =
+            {
+                safety.PendingReports.ToString(),
+                safety.ReportsLastMonth.ToString(),
+                safety.BannedAccounts.ToString(),
+                safety.BlocksLastMonth.ToString()
+            };
+            string[] captions = { "Pending reports", "Reports (30 days)", "Banned", "Blocks (30 days)" };
+            AddNumberTiles(card, 78, values, captions);
+
+            int top = AddSectionTitle(card, "Reports and blocks per week", 78 + 98 + 20);
+
+            int[] reportCounts = safety.ReportsPerWeek.ToArray();
+            int[] blockCounts = safety.BlocksPerWeek.ToArray();
+            string[] weekNames = safety.WeekNames.ToArray();
+
+            Panel weeksChart = new Panel();
+            weeksChart.BackColor = Color.White;
+            weeksChart.Location = new Point(20, top);
+            weeksChart.Size = new Size(card.Width - 40, 190);
+            weeksChart.Paint += (sender, e) => DrawGroupedBarChart(e.Graphics, weeksChart.Width, weeksChart.Height,
+                reportCounts, blockCounts, weekNames, "Reports", "Blocks");
+            card.Controls.Add(weeksChart);
+
+            top = AddSectionTitle(card, "Reports by reason", top + 190 + 16);
+
+            List<KeyValuePair<string, int>> reasons = safety.ReasonCounts;
+
+            Panel reasonsChart = new Panel();
+            reasonsChart.BackColor = Color.White;
+            reasonsChart.Location = new Point(20, top);
+            reasonsChart.Size = new Size(card.Width - 40, reasons.Count * reasonRowHeight);
+            reasonsChart.Paint += (sender, e) => DrawLocationBars(e.Graphics, reasonsChart.Width, reasonRowHeight, reasons);
+            card.Controls.Add(reasonsChart);
+
+            int total = Math.Max(1, safety.TotalReports);
+            string outcomeText = "Outcomes:  Banned " + safety.BannedReports + " (" + Math.Round(safety.BannedReports * 100.0 / total) + "%)" +
+                                 "  ·  Dismissed " + safety.DismissedReports + " (" + Math.Round(safety.DismissedReports * 100.0 / total) + "%)" +
+                                 "  ·  Pending " + safety.PendingReports + " (" + Math.Round(safety.PendingReports * 100.0 / total) + "%)";
+
+            Label outcomeLabel = CreateCardLabel(outcomeText, 10.2F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
+            outcomeLabel.MaximumSize = new Size(card.Width - 40, 0);
+            outcomeLabel.Location = new Point(20, top + reasons.Count * reasonRowHeight + 14);
+            card.Controls.Add(outcomeLabel);
+
+            AddCardRow(card);
+        }
+
+        private void AddBannedUsersCard(List<AssistantBannedUser> bannedUsers)
+        {
+            RoundedPanel card = CreateCard("Banned accounts",
+                bannedUsers.Count + (bannedUsers.Count == 1 ? " account is" : " accounts are") + " banned", 100);
+
+            int top = 84;
+
+            if (bannedUsers.Count == 0)
+            {
+                top = AddDetailRow(card, "", "No banned accounts", top);
+            }
+
+            foreach (AssistantBannedUser bannedUser in bannedUsers)
+            {
+                string bannedDate = bannedUser.BannedAt.HasValue
+                    ? "Banned " + bannedUser.BannedAt.Value.ToString("dd MMM yyyy")
+                    : "Ban date not recorded";
+
+                string reasons = bannedUser.Reasons.Count == 0
+                    ? "No reports"
+                    : string.Join(", ", bannedUser.Reasons);
+
+                top = AddDetailRow(card, bannedUser.Name,
+                    "@" + bannedUser.Username + "  ·  " + bannedDate + Environment.NewLine + reasons, top);
+            }
+
+            card.Height = top + 14;
+
+            AddCardRow(card);
+        }
+
+        private void AddMatchTrendCard(TrendStatistics trends)
+        {
+            RoundedPanel card = CreateCard("Matches and swipes",
+                trends.MatchMonthCounts.Sum() + " matches in the last " + TrendStatistics.MatchMonthCount + " months", 520);
+
+            int top = AddSectionTitle(card, "Matches per month", 78);
+
+            int[] matchCounts = trends.MatchMonthCounts.ToArray();
+            string[] matchMonths = trends.MatchMonthNames.ToArray();
+
+            Panel matchChart = new Panel();
+            matchChart.BackColor = Color.White;
+            matchChart.Location = new Point(20, top);
+            matchChart.Size = new Size(card.Width - 40, 170);
+            matchChart.Paint += (sender, e) => DrawBarChart(e.Graphics, matchChart.Width, matchChart.Height, matchCounts, matchMonths);
+            card.Controls.Add(matchChart);
+
+            top = AddSectionTitle(card, "Likes and dislikes per month", top + 170 + 16);
+
+            int[] likeCounts = trends.LikeMonthCounts.ToArray();
+            int[] dislikeCounts = trends.DislikeMonthCounts.ToArray();
+            string[] swipeMonths = trends.SwipeMonthNames.ToArray();
+
+            Panel swipeChart = new Panel();
+            swipeChart.BackColor = Color.White;
+            swipeChart.Location = new Point(20, top);
+            swipeChart.Size = new Size(card.Width - 40, 190);
+            swipeChart.Paint += (sender, e) => DrawGroupedBarChart(e.Graphics, swipeChart.Width, swipeChart.Height,
+                likeCounts, dislikeCounts, swipeMonths, "Likes", "Dislikes");
+            card.Controls.Add(swipeChart);
+
+            card.Height = top + 190 + 18;
+
+            AddCardRow(card);
+        }
+
+        private void AddInterestsCard(TrendStatistics trends)
+        {
+            int rowHeight = 30;
+            List<KeyValuePair<string, int>> interests = trends.TopInterests;
+
+            RoundedPanel card = CreateCard("Top interests",
+                "Most common interests across " + trends.ProfileCount + " profiles", 84 + interests.Count * rowHeight + 16);
+
+            Panel interestsChart = new Panel();
+            interestsChart.BackColor = Color.White;
+            interestsChart.Location = new Point(20, 80);
+            interestsChart.Size = new Size(card.Width - 40, interests.Count * rowHeight);
+            interestsChart.Paint += (sender, e) => DrawLocationBars(e.Graphics, interestsChart.Width, rowHeight, interests);
+            card.Controls.Add(interestsChart);
+
+            AddCardRow(card);
+        }
+
+        private void AddBusiestTimesCard(TrendStatistics trends)
+        {
+            int[] dayTotals = AdminAssistantTools.GetMessagesByDay(trends);
+            int[] slotTotals = AdminAssistantTools.GetMessagesByTimeSlot(trends);
+            string[] dayNames = AdminAssistantTools.WeekDayNames.Select(day => day.Substring(0, 3)).ToArray();
+            string[] slotNames = AdminAssistantTools.TimeSlotNames.Select(slot => slot.Substring(0, 5)).ToArray();
+
+            RoundedPanel card = CreateCard("Busiest times", "All " + dayTotals.Sum() + " messages by day and time", 520);
+
+            int top = AddSectionTitle(card, "Messages by day of the week", 78);
+
+            Panel dayChart = new Panel();
+            dayChart.BackColor = Color.White;
+            dayChart.Location = new Point(20, top);
+            dayChart.Size = new Size(card.Width - 40, 170);
+            dayChart.Paint += (sender, e) => DrawBarChart(e.Graphics, dayChart.Width, dayChart.Height, dayTotals, dayNames);
+            card.Controls.Add(dayChart);
+
+            top = AddSectionTitle(card, "Messages by time of day (start of each 4 hours)", top + 170 + 16);
+
+            Panel slotChart = new Panel();
+            slotChart.BackColor = Color.White;
+            slotChart.Location = new Point(20, top);
+            slotChart.Size = new Size(card.Width - 40, 170);
+            slotChart.Paint += (sender, e) => DrawBarChart(e.Graphics, slotChart.Width, slotChart.Height, slotTotals, slotNames);
+            card.Controls.Add(slotChart);
+
+            card.Height = top + 170 + 18;
+
+            AddCardRow(card);
+        }
+
+        private void DrawGroupedBarChart(Graphics graphics, int width, int height, int[] firstCounts, int[] secondCounts,
+                                         string[] labels, string firstName, string secondName)
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int legendHeight = 22;
+            int bottom = height - 26;
+            int top = legendHeight + 22;
+            int chartHeight = bottom - top;
+            int slotWidth = width / Math.Max(1, labels.Length);
+            int barWidth = Math.Min(40, slotWidth * 28 / 100);
+            int biggestCount = Math.Max(1, Math.Max(firstCounts.Max(), secondCounts.Max()));
+
+            Color firstColour = Color.FromArgb(139, 30, 63);
+            Color secondColour = Color.FromArgb(232, 180, 195);
+
+            using (Font numberFont = new Font("Segoe UI", 9F, FontStyle.Bold))
+            using (Font labelFont = new Font("Segoe UI", 9F))
+            using (Pen axisPen = new Pen(Color.FromArgb(236, 220, 226), 2))
+            using (SolidBrush firstBrush = new SolidBrush(firstColour))
+            using (SolidBrush secondBrush = new SolidBrush(secondColour))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(90, 60, 72)))
+            using (SolidBrush labelBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            {
+                float legendX = width;
+                string[] legendNames = { secondName, firstName };
+                SolidBrush[] legendBrushes = { secondBrush, firstBrush };
+
+                for (int index = 0; index < legendNames.Length; index++)
+                {
+                    SizeF legendSize = graphics.MeasureString(legendNames[index], labelFont);
+                    legendX -= legendSize.Width;
+                    graphics.DrawString(legendNames[index], labelFont, labelBrush, legendX, 0);
+                    legendX -= 16;
+                    graphics.FillRectangle(legendBrushes[index], legendX, (legendSize.Height - 11) / 2, 11, 11);
+                    legendX -= 18;
+                }
+
+                graphics.DrawLine(axisPen, 0, bottom, width, bottom);
+
+                for (int index = 0; index < labels.Length; index++)
+                {
+                    float groupCentre = index * slotWidth + slotWidth / 2f;
+                    int[] values = { firstCounts[index], secondCounts[index] };
+                    SolidBrush[] brushes = { firstBrush, secondBrush };
+
+                    for (int series = 0; series < 2; series++)
+                    {
+                        float barX = groupCentre - barWidth - 3 + series * (barWidth + 6);
+                        int barHeight = values[series] * chartHeight / biggestCount;
+
+                        graphics.FillRectangle(brushes[series], barX, bottom - barHeight, barWidth, barHeight);
+
+                        string countText = values[series].ToString();
+                        SizeF countSize = graphics.MeasureString(countText, numberFont);
+                        graphics.DrawString(countText, numberFont, numberBrush,
+                            barX + (barWidth - countSize.Width) / 2, bottom - barHeight - countSize.Height);
+                    }
+
+                    SizeF labelSize = graphics.MeasureString(labels[index], labelFont);
+                    graphics.DrawString(labels[index], labelFont, labelBrush, groupCentre - labelSize.Width / 2, bottom + 4);
+                }
+            }
         }
 
         private void AddProfileStatisticsCard(Dictionary<string, int> genderCounts, List<KeyValuePair<string, int>> topLocations)
@@ -941,7 +1263,7 @@ namespace DateConnect
         private void AddNumberTiles(RoundedPanel card, int top, string[] values, string[] captions)
         {
             int gap = 10;
-            int tileWidth = (card.Width - 40 - gap * 2) / 3;
+            int tileWidth = (card.Width - 40 - gap * (values.Length - 1)) / values.Length;
 
             for (int index = 0; index < values.Length; index++)
             {
@@ -1128,6 +1450,11 @@ namespace DateConnect
         private void RoundedPanelMessage_Click(object sender, EventArgs e)
         {
             textBoxMessage.Focus();
+        }
+
+        private void labelAssistantSubtitle_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

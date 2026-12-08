@@ -99,6 +99,17 @@ namespace DateConnect
 
                     failedAttempts = 0;
 
+                    if (userAccount.AccountStatus == "Banned")
+                    {
+                        labelMessage.Text = "This account has been banned.";
+                        MessageBox.Show(
+                            "This account has been banned for breaking the community rules.",
+                            "Account banned",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                        return;
+                    }
+
                     if (userAccount.AccountStatus == "Deactivated")
                     {
                         DialogResult answer = MessageBox.Show(

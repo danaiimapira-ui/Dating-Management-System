@@ -217,6 +217,36 @@ CREATE TABLE SearchHistorySettings
     UpdatedAt            DATETIME NOT NULL DEFAULT GETDATE(),
         CONSTRAINT FK_SearchHistorySettings_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
 );
+
+IF OBJECT_ID('dbo.Reports', 'U') IS NULL
+CREATE TABLE Reports
+(
+    ReportID       INT IDENTITY(1,1) PRIMARY KEY,
+    ReporterUserID INT NOT NULL,
+    ReportedUserID INT NOT NULL,
+    Reason         VARCHAR(50) NOT NULL,
+    Details        NVARCHAR(500) NULL,
+    Status         VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+                   CHECK (Status IN ('PENDING', 'BANNED', 'DISMISSED')),
+    CreatedAt      DATETIME NOT NULL DEFAULT GETDATE(),
+    ReviewedAt     DATETIME NULL,
+    CONSTRAINT CK_Reports_DifferentUsers CHECK (ReporterUserID <> ReportedUserID),
+    CONSTRAINT FK_Reports_Reporter FOREIGN KEY (ReporterUserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+    CONSTRAINT FK_Reports_Reported FOREIGN KEY (ReportedUserID) REFERENCES UserAccounts(UserID)
+);
+
+IF OBJECT_ID('dbo.BlockedUsers', 'U') IS NULL
+CREATE TABLE BlockedUsers
+(
+    BlockID       INT IDENTITY(1,1) PRIMARY KEY,
+    BlockerUserID INT NOT NULL,
+    BlockedUserID INT NOT NULL,
+    BlockedAt     DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_BlockedUsers UNIQUE (BlockerUserID, BlockedUserID),
+    CONSTRAINT CK_BlockedUsers_DifferentUsers CHECK (BlockerUserID <> BlockedUserID),
+    CONSTRAINT FK_BlockedUsers_Blocker FOREIGN KEY (BlockerUserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+    CONSTRAINT FK_BlockedUsers_Blocked FOREIGN KEY (BlockedUserID) REFERENCES UserAccounts(UserID)
+);
 GO
 
 DECLARE @NotificationTypeConstraint NVARCHAR(200);

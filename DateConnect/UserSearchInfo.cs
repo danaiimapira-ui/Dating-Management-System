@@ -25,11 +25,12 @@ namespace DateConnect
     public class UserSearchInfo
     {
         // Returns up to take matching profiles, after leaving out the first skip.
-        public async Task<SearchResults> SearchProfilesAsync(SearchCriteria criteria, int skip, int take)
+        public async Task<SearchResults> SearchProfilesAsync(SearchCriteria criteria, int skip, int take, int currentUserID = 0)
         {
             using (DateConnectDbContext context = new DateConnectDbContext())
             {
                 IQueryable<DatingProfile> query = ApplyCriteria(context.Profiles, criteria);
+                query = HideUnavailableProfiles(query, context, currentUserID);
 
                 int totalCount = await query.CountAsync();
 
@@ -91,6 +92,23 @@ namespace DateConnect
             return query;
         }
 
+        private static IQueryable<DatingProfile> HideUnavailableProfiles(
+            IQueryable<DatingProfile> query, DateConnectDbContext context, int currentUserID)
+        {
+            query = query.Where(profile => !context.UserAccounts.Any(account =>
+                account.UserID == profile.UserID &&
+                account.AccountStatus == "Banned"));
+
+            if (currentUserID > 0)
+            {
+                query = query.Where(profile => !context.BlockedUsers.Any(block =>
+                    block.BlockerUserID == profile.UserID &&
+                    block.BlockedUserID == currentUserID));
+            }
+
+            return query;
+        }
+
         // Suggestions for the top-bar dropdown: up to max profiles whose name
         // contains the text, without the user's own profile.
         // Take(max) becomes SQL "TOP (max)", so only those rows are loaded.
@@ -100,7 +118,9 @@ namespace DateConnect
             {
                 string name = text.Trim();
 
-                return await context.Profiles
+                IQueryable<DatingProfile> query = HideUnavailableProfiles(context.Profiles, context, excludeUserID);
+
+                return await query
                     .AsNoTracking()
                     .Where(profile => profile.UserID != excludeUserID &&
                                       profile.Name.Contains(name))

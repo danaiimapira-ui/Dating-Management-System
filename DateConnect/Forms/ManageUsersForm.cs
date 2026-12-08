@@ -24,6 +24,8 @@ namespace DateConnect
         private int chosenSortIndex = 0;
         private Font statusFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
 
+        public event EventHandler? UsersChanged;
+
         public int TreeHeight
         {
             get { return profileTree.Height(); }
@@ -35,6 +37,14 @@ namespace DateConnect
             FitSortListToText();
             SetUpColumns();
             comboBoxSort.SelectedIndex = 0;
+            dataGridViewUsers.SelectionChanged += DataGridViewUsers_SelectionChanged;
+            LoadUsers();
+            ShowProfilesInTable(profileTree.GetAllProfiles());
+        }
+
+        public void RefreshUsers()
+        {
+            textBoxSearch.Clear();
             LoadUsers();
             ShowProfilesInTable(profileTree.GetAllProfiles());
         }
@@ -107,7 +117,8 @@ namespace DateConnect
                             Location = profile.Location,
                             Username = userAccount.Username,
                             Email = userAccount.Email,
-                            RegisteredAt = userAccount.RegisteredAt
+                            RegisteredAt = userAccount.RegisteredAt,
+                            AccountStatus = userAccount.AccountStatus
                         }
                     ).ToList();
                 }
@@ -156,6 +167,101 @@ namespace DateConnect
             }
 
             labelSearchResult.Text = "";
+            UpdateBanButton();
+        }
+
+        private DatingProfile? GetSelectedProfile()
+        {
+            if (dataGridViewUsers.SelectedRows.Count == 0)
+            {
+                return null;
+            }
+
+            int profileID = Convert.ToInt32(dataGridViewUsers.SelectedRows[0].Cells["ProfileID"].Value);
+            return profileTree.Search(profileID);
+        }
+
+        private void UpdateBanButton()
+        {
+            DatingProfile? profile = GetSelectedProfile();
+            buttonBanUser.Text = profile != null && profile.AccountStatus == "Banned" ? "Unban user" : "Ban user";
+        }
+
+        private void DataGridViewUsers_SelectionChanged(object? sender, EventArgs e)
+        {
+            UpdateBanButton();
+        }
+
+        private void buttonBanUser_Click(object? sender, EventArgs e)
+        {
+            DatingProfile? profile = GetSelectedProfile();
+
+            if (profile == null)
+            {
+                labelSearchResult.ForeColor = Color.Firebrick;
+                labelSearchResult.Text = "Please select a user to ban or unban.";
+                return;
+            }
+
+            bool isBanned = profile.AccountStatus == "Banned";
+
+            string question = isBanned
+                ? "Unban " + profile.Username + "?\n\nThey will be able to log in again and their profile will be visible to other users."
+                : "Ban " + profile.Username + "?\n\nThey won't be able to log in and their profile will be hidden from other users.";
+
+            DialogResult answer = MessageBox.Show(
+                question,
+                isBanned ? "Unban user" : "Ban user",
+                MessageBoxButtons.YesNo,
+                isBanned ? MessageBoxIcon.Question : MessageBoxIcon.Warning);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                if (isBanned)
+                {
+                    AccountBanManager.UnbanAccount(profile.UserID);
+                    profile.AccountStatus = "Active";
+                }
+                else
+                {
+                    AccountBanManager.BanAccount(profile.UserID);
+                    profile.AccountStatus = "Banned";
+                }
+
+                int profileID = profile.ProfileID;
+                ShowProfilesInTable(currentProfiles);
+                SelectProfileRow(profileID);
+
+                labelSearchResult.ForeColor = Color.FromArgb(130, 100, 112);
+                labelSearchResult.Text = profile.Username + (isBanned ? " was unbanned." : " was banned.");
+
+                UsersChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                labelSearchResult.ForeColor = Color.Firebrick;
+                labelSearchResult.Text = "Could not update user: " + (ex.InnerException ?? ex).Message;
+            }
+        }
+
+        private void SelectProfileRow(int profileID)
+        {
+            foreach (DataGridViewRow row in dataGridViewUsers.Rows)
+            {
+                if (Convert.ToInt32(row.Cells["ProfileID"].Value) == profileID)
+                {
+                    row.Selected = true;
+                    dataGridViewUsers.CurrentCell = row.Cells["Name"];
+                    break;
+                }
+            }
+
+            UpdateBanButton();
         }
 
         private List<DatingProfile> SortProfiles(List<DatingProfile> profiles)
@@ -293,6 +399,20 @@ namespace DateConnect
 
                         databaseContext.MatchActions.RemoveRange(userActions);
 
+                        var userReports = databaseContext.Reports
+                            .Where(report => report.ReporterUserID == profile.UserID ||
+                                             report.ReportedUserID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.Reports.RemoveRange(userReports);
+
+                        var userBlocks = databaseContext.BlockedUsers
+                            .Where(block => block.BlockerUserID == profile.UserID ||
+                                            block.BlockedUserID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.BlockedUsers.RemoveRange(userBlocks);
+
                         // Find and delete the user's profile
                         DatingProfile? databaseProfile = databaseContext.Profiles
                             .FirstOrDefault(databaseProfile => databaseProfile.UserID == profile.UserID);
@@ -327,6 +447,8 @@ namespace DateConnect
 
                 labelSearchResult.ForeColor = Color.FromArgb(130, 100, 112);
                 labelSearchResult.Text = profile.Username + " was deleted.";
+
+                UsersChanged?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception ex)
             {
@@ -563,7 +685,7 @@ namespace DateConnect
                 return;
             }
 
-            if (e.Value?.ToString() == "Deactivated")
+            if (e.Value?.ToString() == "Deactivated" || e.Value?.ToString() == "Banned")
             {
                 e.CellStyle.ForeColor = Color.FromArgb(140, 130, 134);
             }
