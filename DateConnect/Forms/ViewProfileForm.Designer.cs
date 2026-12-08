@@ -131,18 +131,20 @@ namespace DateConnect
             // 
             buttonMore.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             buttonMore.BackColor = Color.FromArgb(128, 0, 32);
-            buttonMore.BorderColor = Color.FromArgb(196, 120, 140);
-            buttonMore.CornerRadius = 10;
+            buttonMore.BorderColor = Color.Transparent;
+            buttonMore.BorderThickness = 0;
+            buttonMore.CornerRadius = 19;
             buttonMore.Cursor = Cursors.Hand;
+            buttonMore.DrawDotsIcon = true;
             buttonMore.FlatStyle = FlatStyle.Flat;
-            buttonMore.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            buttonMore.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             buttonMore.ForeColor = Color.White;
             buttonMore.HoverBackColor = Color.FromArgb(96, 0, 24);
             buttonMore.IconText = "";
-            buttonMore.Location = new Point(1004, 8);
+            buttonMore.Location = new Point(1006, 7);
             buttonMore.Name = "buttonMore";
-            buttonMore.Size = new Size(40, 36);
-            buttonMore.Text = "\u22EE";
+            buttonMore.Size = new Size(38, 38);
+            buttonMore.Text = "";
             buttonMore.UseVisualStyleBackColor = false;
             buttonMore.Click += buttonMore_Click;
             // 

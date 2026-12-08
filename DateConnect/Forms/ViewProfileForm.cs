@@ -688,29 +688,57 @@ namespace DateConnect
 
         private void CreateMoreMenu()
         {
-            moreMenu.ShowImageMargin = false;
-            moreMenu.BackColor = Color.White;
-            moreMenu.Font = new Font("Segoe UI", 10.2F);
-            moreMenu.Padding = new Padding(4);
-            moreMenu.Renderer = new MoreMenuRenderer();
+            int itemWidth = (int)Math.Round(220 * DeviceDpi / 96f);
+            int itemHeight = (int)Math.Round(42 * DeviceDpi / 96f);
 
-            reportMenuItem.Text = "Report account";
-            reportMenuItem.ForeColor = Color.FromArgb(40, 30, 35);
-            reportMenuItem.Padding = new Padding(8, 6, 24, 6);
+            moreMenu.ShowImageMargin = false;
+            moreMenu.ShowCheckMargin = false;
+            moreMenu.BackColor = Color.White;
+            moreMenu.Padding = new Padding(8);
+            moreMenu.DropShadowEnabled = false;
+            moreMenu.Renderer = new MoreMenuRenderer();
+            moreMenu.SizeChanged += MoreMenu_SizeChanged;
+            moreMenu.Opened += (sender, e) => buttonMore.BackColor = Color.FromArgb(96, 0, 24);
+            moreMenu.Closed += (sender, e) => buttonMore.BackColor = Color.FromArgb(128, 0, 32);
+
+            SetUpMenuItem(reportMenuItem, "Report account", "Flag", itemWidth, itemHeight);
             reportMenuItem.Click += ReportMenuItem_Click;
 
-            blockMenuItem.Text = "Block user";
-            blockMenuItem.ForeColor = Color.FromArgb(40, 30, 35);
-            blockMenuItem.Padding = new Padding(8, 6, 24, 6);
+            SetUpMenuItem(blockMenuItem, "Block user", "Block", itemWidth, itemHeight);
             blockMenuItem.Click += BlockMenuItem_Click;
 
+            ToolStripSeparator menuLine = new ToolStripSeparator();
+            menuLine.AutoSize = false;
+            menuLine.Size = new Size(itemWidth, (int)Math.Round(9 * DeviceDpi / 96f));
+
             moreMenu.Items.Add(reportMenuItem);
+            moreMenu.Items.Add(menuLine);
             moreMenu.Items.Add(blockMenuItem);
+        }
+
+        private void SetUpMenuItem(ToolStripMenuItem menuItem, string text, string iconName, int itemWidth, int itemHeight)
+        {
+            menuItem.Text = text;
+            menuItem.Tag = iconName;
+            menuItem.AutoSize = false;
+            menuItem.Size = new Size(itemWidth, itemHeight);
+            menuItem.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+            menuItem.ForeColor = Color.FromArgb(139, 30, 63);
+        }
+
+        private void MoreMenu_SizeChanged(object? sender, EventArgs e)
+        {
+            using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(
+                new Rectangle(0, 0, moreMenu.Width, moreMenu.Height), 12))
+            {
+                moreMenu.Region = new Region(menuPath);
+            }
         }
 
         private void buttonMore_Click(object? sender, EventArgs e)
         {
-            moreMenu.Show(buttonMore, new Point(buttonMore.Width, buttonMore.Height + 4), ToolStripDropDownDirection.BelowLeft);
+            int gap = (int)Math.Round(6 * DeviceDpi / 96f);
+            moreMenu.Show(buttonMore, new Point(buttonMore.Width, buttonMore.Height + gap), ToolStripDropDownDirection.BelowLeft);
         }
 
         private void ReportMenuItem_Click(object? sender, EventArgs e)
@@ -846,6 +874,8 @@ namespace DateConnect
 
         private class MoreMenuRenderer : ToolStripProfessionalRenderer
         {
+            private readonly Color burgundy = Color.FromArgb(139, 30, 63);
+
             protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
             {
                 e.Graphics.Clear(Color.White);
@@ -853,23 +883,98 @@ namespace DateConnect
 
             protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
             {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                using (GraphicsPath borderPath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1), 12))
                 using (Pen borderPen = new Pen(Color.FromArgb(232, 205, 213)))
                 {
-                    e.Graphics.DrawRectangle(borderPen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+                    e.Graphics.DrawPath(borderPen, borderPath);
                 }
             }
 
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
-                Rectangle itemArea = new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height);
-                Color itemColour = e.Item.Selected ? Color.FromArgb(250, 228, 234) : Color.White;
+                if (!e.Item.Selected)
+                {
+                    return;
+                }
 
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (GraphicsPath itemPath = RoundedPanel.CreateRoundedPath(itemArea, 6))
-                using (SolidBrush itemBrush = new SolidBrush(itemColour))
+
+                using (GraphicsPath itemPath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle(0, 0, e.Item.Width - 1, e.Item.Height - 1), 8))
+                using (SolidBrush itemBrush = new SolidBrush(Color.FromArgb(250, 228, 234)))
                 {
                     e.Graphics.FillPath(itemBrush, itemPath);
                 }
+            }
+
+            protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+            {
+                int lineY = e.Item.Height / 2;
+
+                using (Pen linePen = new Pen(Color.FromArgb(240, 225, 230)))
+                {
+                    e.Graphics.DrawLine(linePen, 8, lineY, e.Item.Width - 8, lineY);
+                }
+            }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                float scale = e.ToolStrip != null ? e.ToolStrip.DeviceDpi / 96f : 1f;
+                float iconSize = 16 * scale;
+                float iconLeft = 20 * scale;
+                float iconTop = (e.Item.Height - iconSize) / 2f;
+
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                using (Pen iconPen = new Pen(burgundy, 2f * scale))
+                {
+                    iconPen.LineJoin = LineJoin.Round;
+                    iconPen.StartCap = LineCap.Round;
+                    iconPen.EndCap = LineCap.Round;
+
+                    if (e.Item.Tag as string == "Flag")
+                    {
+                        DrawFlag(e.Graphics, iconPen, iconLeft, iconTop, iconSize);
+                    }
+                    else
+                    {
+                        DrawBlock(e.Graphics, iconPen, iconLeft, iconTop, iconSize);
+                    }
+                }
+
+                int textLeft = (int)Math.Round(iconLeft + iconSize + 12 * scale);
+                Rectangle textArea = new Rectangle(textLeft, 0, e.Item.Width - textLeft, e.Item.Height);
+
+                TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, textArea, burgundy,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+            }
+
+            private static void DrawFlag(Graphics graphics, Pen iconPen, float left, float top, float size)
+            {
+                float poleX = left + size * 0.15f;
+                graphics.DrawLine(iconPen, poleX, top, poleX, top + size);
+
+                PointF[] flag =
+                {
+                    new PointF(poleX, top + size * 0.05f),
+                    new PointF(left + size * 0.95f, top + size * 0.05f),
+                    new PointF(left + size * 0.72f, top + size * 0.3f),
+                    new PointF(left + size * 0.95f, top + size * 0.55f),
+                    new PointF(poleX, top + size * 0.55f)
+                };
+
+                graphics.DrawPolygon(iconPen, flag);
+            }
+
+            private static void DrawBlock(Graphics graphics, Pen iconPen, float left, float top, float size)
+            {
+                graphics.DrawEllipse(iconPen, left, top, size, size);
+
+                float inset = size * 0.15f;
+                graphics.DrawLine(iconPen, left + inset, top + inset, left + size - inset, top + size - inset);
             }
         }
 

@@ -16,6 +16,7 @@ namespace DateConnect
         private string iconText = "";
         private bool drawSparkleIcon = false;
         private bool drawSlidersIcon = false;
+        private bool drawDotsIcon = false;
 
         public RoundedButton()
         {
@@ -78,6 +79,13 @@ namespace DateConnect
             set { drawSlidersIcon = value; Invalidate(); }
         }
 
+        [Category("Appearance"), DefaultValue(false)]
+        public bool DrawDotsIcon
+        {
+            get { return drawDotsIcon; }
+            set { drawDotsIcon = value; Invalidate(); }
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             isHovering = true;
@@ -124,6 +132,12 @@ namespace DateConnect
                 }
             }
 
+            if (drawDotsIcon)
+            {
+                DrawDots(graphics);
+                return;
+            }
+
             if (iconText == "" && !drawSparkleIcon && !drawSlidersIcon)
             {
                 TextRenderer.DrawText(graphics, Text, Font, ClientRectangle, ForeColor,
@@ -138,6 +152,12 @@ namespace DateConnect
             {
                 string measuredIcon = drawSparkleIcon || drawSlidersIcon ? "\uE713" : iconText;
                 Size iconSize = TextRenderer.MeasureText(graphics, measuredIcon, iconFont, Size.Empty, flags);
+
+                if (drawSlidersIcon)
+                {
+                    iconSize.Width = (int)Math.Ceiling(iconSize.Height * 1.75f) + 2;
+                }
+
                 Size textSize = TextRenderer.MeasureText(graphics, Text, Font, Size.Empty, flags);
                 int gap = Text == "" ? 0 : 8;
                 int left = (Width - (iconSize.Width + gap + textSize.Width)) / 2;
@@ -167,18 +187,35 @@ namespace DateConnect
             }
         }
 
+        private void DrawDots(Graphics graphics)
+        {
+            float dotSize = Math.Max(3.5f, Height * 0.11f);
+            float gap = dotSize * 0.85f;
+            float centreX = Width / 2f;
+            float totalHeight = dotSize * 3 + gap * 2;
+            float top = (Height - totalHeight) / 2f;
+
+            using (SolidBrush dotBrush = new SolidBrush(ForeColor))
+            {
+                for (int index = 0; index < 3; index++)
+                {
+                    graphics.FillEllipse(dotBrush, centreX - dotSize / 2f, top + index * (dotSize + gap), dotSize, dotSize);
+                }
+            }
+        }
+
         private void DrawSliders(Graphics graphics, Rectangle iconArea, int iconHeight, Color fillColor)
         {
-            float width = iconHeight * 1.4f;
+            float width = iconHeight * 1.75f;
             float left = iconArea.X + (iconArea.Width - width) / 2f;
             float right = left + width;
             float centreY = iconArea.Y + iconArea.Height / 2f;
-            float lineGap = iconHeight * 0.36f;
-            float knobRadius = iconHeight * 0.17f;
+            float lineGap = iconHeight * 0.42f;
+            float knobRadius = iconHeight * 0.2f;
             float[] knobPositions = { 0.3f, 0.72f, 0.45f };
 
-            using (Pen linePen = new Pen(ForeColor, 1.7f))
-            using (Pen knobPen = new Pen(ForeColor, 1.6f))
+            using (Pen linePen = new Pen(ForeColor, 2f))
+            using (Pen knobPen = new Pen(ForeColor, 1.9f))
             using (SolidBrush knobBrush = new SolidBrush(fillColor))
             {
                 linePen.StartCap = LineCap.Round;
