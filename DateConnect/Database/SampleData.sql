@@ -80,7 +80,7 @@ VALUES
 ('benjamin.h', 'benjamin.h@example.test', 'TEST_PASSWORD', 'Benjamin Harris', 23, 'Male', 9, 'Music, Football, Swimming', 'Always up for a game or a beach day.', 21, 30),
 ('scarlett.j', 'scarlett.j@example.test', 'TEST_PASSWORD', 'Scarlett James', 31, 'Female', 16, 'Art, History, Reading', 'Museums, old architecture and thoughtful discussions.', 27, 38),
 ('elijah.m', 'elijah.m@example.test', 'TEST_PASSWORD', 'Elijah Moore', 28, 'Male', 13, 'Fitness, Travelling, Photography', 'Collecting memories and passport stamps.', 24, 35),
-('violet.k', 'violet.k@example.test', 'TEST_PASSWORD', 'Violet Knight', 26, 'Female', 2, 'Writing, Music, Coffee', 'Writer, coffee drinker and lover of rainy days.', 23, 33),
+('violet.k', 'violet.k@example.test', 'TEST_PASSWORD', 'Violet Knight', 26, 'Female', 1002, 'Writing, Music, Coffee', 'Writer, coffee drinker and lover of rainy days.', 23, 33),
 ('charles.b', 'charles.b@example.test', 'TEST_PASSWORD', 'Charles Bailey', 40, 'Male', 18, 'Sailing, History, Travel', 'Enjoying the outdoors and learning something new.', 34, 48),
 ('nina.t', 'nina.t@example.test', 'TEST_PASSWORD', 'Nina Taylor', 20, 'Female', 21, 'Fashion, Music, Photography', 'Finding inspiration in everyday life.', 20, 26),
 ('ryan.s', 'ryan.s@example.test', 'TEST_PASSWORD', 'Ryan Scott', 30, 'Male', 29, 'Technology, Football, Cooking', 'Tech professional who enjoys cooking after work.', 26, 37),
@@ -176,26 +176,43 @@ WHERE NOT EXISTS
 
 
 
-SELECT COUNT(*) AS TotalSampleUsers
-FROM #SampleUsers;
 
+-- =============================================
+-- INSERT DETERMINISTIC SAMPLE GENDER PREFERENCES
+-- Each user receives between 1 and 4 preferences
+-- =============================================
+
+-- Remove existing preferences for these sample users
+-- so rerunning the script regenerates the same results.
+
+DELETE pgp
+FROM ProfileGenderPreferences pgp
+INNER JOIN UserAccounts u ON u.UserID = pgp.UserID
+INNER JOIN #SampleUsers s ON s.Username = u.Username;
+
+-- Generate consistent preferences
+INSERT INTO ProfileGenderPreferences (UserID, PreferredGender)
 SELECT
-    u.Username,
-    p.Name,
-    p.Age,
-    p.Gender,
-    l.Name AS Location,
-    p.Interests,
-    p.Bio
-FROM Profiles p
-INNER JOIN UserAccounts u
-    ON p.UserID = u.UserID
-INNER JOIN Locations l
-    ON p.LocationID = l.LocationID
-INNER JOIN #SampleUsers s
-    ON s.Username = u.Username
-ORDER BY p.ProfileID;
-
+    u.UserID,
+    g.PreferredGender
+FROM UserAccounts u
+INNER JOIN #SampleUsers s ON s.Username = u.Username
+CROSS APPLY
+(
+    SELECT TOP (
+        ((CHECKSUM(s.Username) & 2147483647) % 4) + 1
+    )
+        v.PreferredGender
+    FROM (VALUES
+        ('Male'),
+        ('Female'),
+        ('Other'),
+        ('Prefer not to say')
+    ) AS v(PreferredGender)
+    ORDER BY
+        CHECKSUM(CONCAT(s.Username, '|', v.PreferredGender)),
+        v.PreferredGender
+) g;
 
 
 DROP TABLE #SampleUsers;
