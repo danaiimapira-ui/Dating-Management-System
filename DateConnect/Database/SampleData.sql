@@ -80,7 +80,7 @@ VALUES
 ('benjamin.h', 'benjamin.h@example.test', 'TEST_PASSWORD', 'Benjamin Harris', 23, 'Male', 9, 'Music, Football, Swimming', 'Always up for a game or a beach day.', 21, 30),
 ('scarlett.j', 'scarlett.j@example.test', 'TEST_PASSWORD', 'Scarlett James', 31, 'Female', 16, 'Art, History, Reading', 'Museums, old architecture and thoughtful discussions.', 27, 38),
 ('elijah.m', 'elijah.m@example.test', 'TEST_PASSWORD', 'Elijah Moore', 28, 'Male', 13, 'Fitness, Travelling, Photography', 'Collecting memories and passport stamps.', 24, 35),
-('violet.k', 'violet.k@example.test', 'TEST_PASSWORD', 'Violet Knight', 26, 'Female', 2, 'Writing, Music, Coffee', 'Writer, coffee drinker and lover of rainy days.', 23, 33),
+('violet.k', 'violet.k@example.test', 'TEST_PASSWORD', 'Violet Knight', 26, 'Female', 1002, 'Writing, Music, Coffee', 'Writer, coffee drinker and lover of rainy days.', 23, 33),
 ('charles.b', 'charles.b@example.test', 'TEST_PASSWORD', 'Charles Bailey', 40, 'Male', 18, 'Sailing, History, Travel', 'Enjoying the outdoors and learning something new.', 34, 48),
 ('nina.t', 'nina.t@example.test', 'TEST_PASSWORD', 'Nina Taylor', 20, 'Female', 21, 'Fashion, Music, Photography', 'Finding inspiration in everyday life.', 20, 26),
 ('ryan.s', 'ryan.s@example.test', 'TEST_PASSWORD', 'Ryan Scott', 30, 'Male', 29, 'Technology, Football, Cooking', 'Tech professional who enjoys cooking after work.', 26, 37),
@@ -175,6 +175,35 @@ WHERE NOT EXISTS
 );
 
 
+
+INSERT INTO ProfileGenderPreferences (UserID, PreferredGender)
+SELECT
+    u.UserID,
+    g.PreferredGender
+FROM UserAccounts u
+INNER JOIN Profiles p
+    ON p.UserID = u.UserID
+INNER JOIN #SampleUsers s
+    ON s.Username = u.Username
+CROSS APPLY
+(
+    SELECT TOP (1 + ABS(CHECKSUM(NEWID()) % 4))
+        PreferenceOptions.PreferredGender
+    FROM (VALUES
+        ('Male'),
+        ('Female'),
+        ('Other'),
+        ('Prefer not to say')
+    ) AS PreferenceOptions(PreferredGender)
+    ORDER BY NEWID()
+) g
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM ProfileGenderPreferences existing
+    WHERE existing.UserID = u.UserID
+      AND existing.PreferredGender = g.PreferredGender
+);
 
 SELECT COUNT(*) AS TotalSampleUsers
 FROM #SampleUsers;
