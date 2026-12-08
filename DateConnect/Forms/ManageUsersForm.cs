@@ -413,6 +413,12 @@ namespace DateConnect
 
                         databaseContext.BlockedUsers.RemoveRange(userBlocks);
 
+                        var userPostLikes = databaseContext.PostLikes
+                            .Where(postLike => postLike.UserID == profile.UserID)
+                            .ToList();
+
+                        databaseContext.PostLikes.RemoveRange(userPostLikes);
+
                         // Find and delete the user's profile
                         DatingProfile? databaseProfile = databaseContext.Profiles
                             .FirstOrDefault(databaseProfile => databaseProfile.UserID == profile.UserID);

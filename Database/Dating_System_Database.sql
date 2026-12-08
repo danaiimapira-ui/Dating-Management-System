@@ -247,6 +247,30 @@ CREATE TABLE BlockedUsers
     CONSTRAINT FK_BlockedUsers_Blocker FOREIGN KEY (BlockerUserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
     CONSTRAINT FK_BlockedUsers_Blocked FOREIGN KEY (BlockedUserID) REFERENCES UserAccounts(UserID)
 );
+
+IF OBJECT_ID('dbo.Posts', 'U') IS NULL
+CREATE TABLE Posts
+(
+    PostID    INT IDENTITY(1,1) PRIMARY KEY,
+    UserID    INT NOT NULL,
+    PostText  NVARCHAR(300) NULL,
+    Photo     VARBINARY(MAX) NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT CK_Posts_HasContent CHECK (PostText IS NOT NULL OR Photo IS NOT NULL),
+    CONSTRAINT FK_Posts_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE
+);
+
+IF OBJECT_ID('dbo.PostLikes', 'U') IS NULL
+CREATE TABLE PostLikes
+(
+    PostLikeID INT IDENTITY(1,1) PRIMARY KEY,
+    PostID     INT NOT NULL,
+    UserID     INT NOT NULL,
+    LikedAt    DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_PostLikes UNIQUE (PostID, UserID),
+    CONSTRAINT FK_PostLikes_Posts FOREIGN KEY (PostID) REFERENCES Posts(PostID) ON DELETE CASCADE,
+    CONSTRAINT FK_PostLikes_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
+);
 GO
 
 DECLARE @NotificationTypeConstraint NVARCHAR(200);

@@ -23,6 +23,8 @@ namespace DateConnect.Data
         public DbSet<SearchHistorySettings> SearchHistorySettings { get; set; }
         public DbSet<Report> Reports { get; set; }
         public DbSet<BlockedUser> BlockedUsers { get; set; }
+        public DbSet<Post> Posts { get; set; }
+        public DbSet<PostLike> PostLikes { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -425,6 +427,45 @@ namespace DateConnect.Data
                 {
                     block.BlockerUserID,
                     block.BlockedUserID
+                }).IsUnique();
+            });
+
+            modelBuilder.Entity<Post>(entity =>
+            {
+                entity.ToTable("Posts");
+
+                entity.HasKey(post => post.PostID);
+
+                entity.Property(post => post.PostID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(post => post.PostText)
+                    .HasMaxLength(300)
+                    .IsRequired(false);
+
+                entity.Property(post => post.Photo)
+                    .IsRequired(false);
+
+                entity.Property(post => post.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<PostLike>(entity =>
+            {
+                entity.ToTable("PostLikes");
+
+                entity.HasKey(postLike => postLike.PostLikeID);
+
+                entity.Property(postLike => postLike.PostLikeID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(postLike => postLike.LikedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasIndex(postLike => new
+                {
+                    postLike.PostID,
+                    postLike.UserID
                 }).IsUnique();
             });
         }

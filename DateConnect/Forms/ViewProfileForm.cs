@@ -688,8 +688,12 @@ namespace DateConnect
 
         private void CreateMoreMenu()
         {
-            int itemWidth = (int)Math.Round(220 * DeviceDpi / 96f);
-            int itemHeight = (int)Math.Round(42 * DeviceDpi / 96f);
+            Font itemFont = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+            int longestText = Math.Max(
+                TextRenderer.MeasureText("Report account", itemFont).Width,
+                TextRenderer.MeasureText("Unblock user", itemFont).Width);
+            int itemWidth = longestText + (int)Math.Round(80 * DeviceDpi / 96f);
+            int itemHeight = TextRenderer.MeasureText("Ag", itemFont).Height + (int)Math.Round(20 * DeviceDpi / 96f);
 
             moreMenu.ShowImageMargin = false;
             moreMenu.ShowCheckMargin = false;
@@ -698,6 +702,7 @@ namespace DateConnect
             moreMenu.DropShadowEnabled = false;
             moreMenu.Renderer = new MoreMenuRenderer();
             moreMenu.SizeChanged += MoreMenu_SizeChanged;
+            moreMenu.Opened += MoreMenu_SizeChanged;
             moreMenu.Opened += (sender, e) => buttonMore.BackColor = Color.FromArgb(96, 0, 24);
             moreMenu.Closed += (sender, e) => buttonMore.BackColor = Color.FromArgb(128, 0, 32);
 

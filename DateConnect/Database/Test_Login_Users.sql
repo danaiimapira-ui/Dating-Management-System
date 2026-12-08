@@ -16,6 +16,8 @@ IF OBJECT_ID('tempdb..#NewUserMessages') IS NOT NULL DROP TABLE #NewUserMessages
 IF OBJECT_ID('tempdb..#NewUserReports') IS NOT NULL DROP TABLE #NewUserReports;
 IF OBJECT_ID('tempdb..#NewUserBlocks') IS NOT NULL DROP TABLE #NewUserBlocks;
 IF OBJECT_ID('tempdb..#NewUserBans') IS NOT NULL DROP TABLE #NewUserBans;
+IF OBJECT_ID('tempdb..#SamplePostLikes') IS NOT NULL DROP TABLE #SamplePostLikes;
+IF OBJECT_ID('tempdb..#SamplePosts') IS NOT NULL DROP TABLE #SamplePosts;
 GO
 
 SET NOCOUNT ON;
@@ -6912,6 +6914,79 @@ GROUP BY report.Status;
 
 SELECT COUNT(*) AS TotalBlocks FROM BlockedUsers;
 
+CREATE TABLE #SamplePosts (Username VARCHAR(50), PostText NVARCHAR(300), DaysAgo INT, MinuteOfDay INT);
+INSERT INTO #SamplePosts (Username, PostText, DaysAgo, MinuteOfDay) VALUES
+('nina.s', N'Sunset swim at Pereybere, best way to end the week', 0, 1080),
+('priya.r', N'Finally tried the dholl puri stall everyone talks about in Rose Hill. Worth the queue!', 0, 610),
+('kevin.l', N'Le Pouce hike this morning. The view over Port Louis was unreal', 1, 560),
+('emma.l', N'Looking for a tennis partner in Curepipe on Saturdays. Anyone?', 1, 900),
+('ravi.d', N'Made my grandmother''s rougaille recipe tonight. Still not as good as hers', 2, 1230),
+('clara.v', N'Coffee and a good book this morning. Currently reading a mystery novel', 2, 500),
+('jordan.a', N'First time kayaking at Ile aux Cerfs. Highly recommend', 3, 840),
+('chloe.m', N'Sega night at the beach with friends was so much fun', 4, 1260),
+('kavita.n', N'Bollywood dance class every Thursday in Quatre Bornes if anyone wants to join', 4, 700),
+('leo.r', N'Who else thinks the north has the best sunsets on the island?', 5, 1110),
+('sofia.a', N'Tried paddle boarding for the first time. Fell in twice, still loved it', 6, 950),
+('dev.r', N'Weekend cricket match won by 3 runs. Great game', 7, 1020),
+('aanya.p', N'Sunrise at Flic en Flac, worth waking up at 5', 8, 370),
+('elise.b', N'Just finished a new book and need recommendations. Mystery or romance?', 9, 1180);
+
+INSERT INTO Posts (UserID, PostText, Photo, CreatedAt)
+SELECT account.UserID, samplePost.PostText, NULL,
+    DATEADD(MINUTE, samplePost.MinuteOfDay, DATEADD(DAY, -samplePost.DaysAgo, @Today))
+FROM #SamplePosts samplePost
+INNER JOIN UserAccounts account ON account.Username = samplePost.Username
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM Posts existingPost
+    WHERE existingPost.UserID = account.UserID AND existingPost.PostText = samplePost.PostText
+);
+
+CREATE TABLE #SamplePostLikes (LikerUsername VARCHAR(50), PosterUsername VARCHAR(50));
+INSERT INTO #SamplePostLikes (LikerUsername, PosterUsername) VALUES
+('kevin.l', 'nina.s'),
+('jordan.a', 'nina.s'),
+('leo.r', 'nina.s'),
+('dev.r', 'nina.s'),
+('clara.v', 'priya.r'),
+('ravi.d', 'priya.r'),
+('emma.l', 'priya.r'),
+('priya.r', 'kevin.l'),
+('omar.t', 'kevin.l'),
+('isha.d', 'emma.l'),
+('priya.r', 'ravi.d'),
+('neha.k', 'ravi.d'),
+('kevin.l', 'clara.v'),
+('emma.l', 'clara.v'),
+('maya.f', 'jordan.a'),
+('nina.s', 'jordan.a'),
+('zara.h', 'chloe.m'),
+('sofia.a', 'chloe.m'),
+('ravi.d', 'kavita.n'),
+('leo.r', 'sofia.a'),
+('nina.s', 'leo.r'),
+('jordan.a', 'leo.r'),
+('aanya.p', 'dev.r'),
+('lea.f', 'aanya.p'),
+('dev.r', 'aanya.p'),
+('mathieu.g', 'elise.b'),
+('rayan.h', 'elise.b');
+
+INSERT INTO PostLikes (PostID, UserID, LikedAt)
+SELECT savedPost.PostID, liker.UserID, DATEADD(MINUTE, 45, savedPost.CreatedAt)
+FROM #SamplePostLikes sampleLike
+INNER JOIN UserAccounts liker ON liker.Username = sampleLike.LikerUsername
+INNER JOIN UserAccounts poster ON poster.Username = sampleLike.PosterUsername
+INNER JOIN #SamplePosts samplePost ON samplePost.Username = sampleLike.PosterUsername
+INNER JOIN Posts savedPost ON savedPost.UserID = poster.UserID AND savedPost.PostText = samplePost.PostText
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM PostLikes existingLike
+    WHERE existingLike.PostID = savedPost.PostID AND existingLike.UserID = liker.UserID
+);
+
+SELECT COUNT(*) AS TotalPosts FROM Posts;
+
 SELECT
     account.Username,
     account.AccountStatus,
@@ -6949,4 +7024,6 @@ IF OBJECT_ID('tempdb..#NewUserMessages') IS NOT NULL DROP TABLE #NewUserMessages
 IF OBJECT_ID('tempdb..#NewUserReports') IS NOT NULL DROP TABLE #NewUserReports;
 IF OBJECT_ID('tempdb..#NewUserBlocks') IS NOT NULL DROP TABLE #NewUserBlocks;
 IF OBJECT_ID('tempdb..#NewUserBans') IS NOT NULL DROP TABLE #NewUserBans;
+IF OBJECT_ID('tempdb..#SamplePostLikes') IS NOT NULL DROP TABLE #SamplePostLikes;
+IF OBJECT_ID('tempdb..#SamplePosts') IS NOT NULL DROP TABLE #SamplePosts;
 GO
