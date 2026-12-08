@@ -808,6 +808,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please search for your location and choose a place from the list.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 comboLocation.Focus();
                 return;
             }
@@ -816,6 +817,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter your interests.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
 
                 textInterests.Focus();
                 return;
@@ -825,6 +827,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter your bio.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textBio.Focus();
                 return;
             }
@@ -833,6 +836,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter your name.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textName.Focus();
                 return;
             }
@@ -841,6 +845,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter a valid age between 18 and 100.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textAge.Focus();
                 return;
             }
@@ -849,6 +854,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter a minimum preferred age between 18 and 100.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textMinAge.Focus();
                 return;
             }
@@ -857,6 +863,7 @@ namespace DateConnect
             {
                 labelProfileError.Text = "Please enter a maximum preferred age between 18 and 100.";
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textMaxAge.Focus();
                 return;
             }
@@ -867,6 +874,7 @@ namespace DateConnect
                     "Your minimum preferred age cannot be higher than your maximum preferred age.";
 
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 textMinAge.Focus();
                 return;
             }
@@ -881,6 +889,7 @@ namespace DateConnect
                     "Some of your profile information is too long. Please shorten it before saving.";
 
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 return;
             }
 
@@ -891,6 +900,7 @@ namespace DateConnect
                     "Please select at least one preferred gender.";
 
                 labelProfileError.Visible = true;
+                ScrollControlIntoView(labelProfileError);
                 checkedListBoxPreferredGender.Focus();
                 return;
             }
@@ -965,6 +975,16 @@ namespace DateConnect
 
                     profile.ProfilePictureData = pictureBytes;
 
+                    databaseContext.Notifications.Add(new Notification
+                    {
+                        UserID = userID,
+                        Title = "Profile updated",
+                        Message = "Your profile information was saved.",
+                        NotificationType = "ACCOUNT",
+                        IsRead = false,
+                        CreatedAt = DateTime.Now
+                    });
+
                     databaseContext.SaveChanges();
                 }
 
@@ -995,7 +1015,7 @@ namespace DateConnect
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Unable to save your profile: " + ex.Message,
+                    "Unable to save your profile: " + (ex.InnerException ?? ex).Message,
                     "Save Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
