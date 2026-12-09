@@ -832,7 +832,7 @@ namespace DateConnect
         {
             if (post.LikeCount == 0)
             {
-                return "No hearts yet";
+                return "No likes yet";
             }
 
             List<string> names = post.LikerNames.Take(2).ToList();
