@@ -8,14 +8,14 @@ using DateConnect.DataStructures;
 using DateConnect.Matching;
 using DateConnect.Models;
 
-namespace DateConnect
+namespace DateConnect.Helpers
 {
     // Helper methods for working with locations and the location search box.
     public static class LocationHelpers
     {
-        public static DynamicArray<DateConnect.Matching.PlaceResult> LoadStoredPlaces()
+        public static DynamicArray<Matching.PlaceResult> LoadStoredPlaces()
         {
-            DynamicArray<DateConnect.Matching.PlaceResult> places = new DynamicArray<DateConnect.Matching.PlaceResult>();
+            DynamicArray<Matching.PlaceResult> places = new DynamicArray<Matching.PlaceResult>();
 
             try
             {
@@ -27,7 +27,7 @@ namespace DateConnect
 
                     foreach (Location location in storedLocations)
                     {
-                        DateConnect.Matching.PlaceResult storedPlace = new DateConnect.Matching.PlaceResult
+                        Matching.PlaceResult storedPlace = new Matching.PlaceResult
                         {
                             Name = location.Name,
                             Region = location.District,
@@ -47,7 +47,7 @@ namespace DateConnect
         }
 
         // Gets the ID of a place in the database, creating it if it doesn't exist.
-        public static int GetOrCreateLocationId(DateConnectDbContext databaseContext, DateConnect.Matching.PlaceResult place)
+        public static int GetOrCreateLocationId(DateConnectDbContext databaseContext, Matching.PlaceResult place)
         {
             if (place == null)
                 throw new ArgumentNullException(nameof(place));
@@ -195,13 +195,13 @@ namespace DateConnect
         }
 
         // Gets the selected PlaceResult from a ComboBox, returning null if none is selected or if the selected item is not a PlaceResult.
-        public static DateConnect.Matching.PlaceResult? GetSelected(ComboBox combo)
+        public static Matching.PlaceResult? GetSelected(ComboBox combo)
         {
-            return combo.SelectedItem as DateConnect.Matching.PlaceResult;
+            return (combo.SelectedItem as Matching.PlaceResult);
         }
 
         // Sets the selected PlaceResult in a ComboBox, clearing the selection if the provided place is null.
-        public static void SetSaved(ComboBox combo, DateConnect.Matching.PlaceResult place)
+        public static void SetSaved(ComboBox combo, Matching.PlaceResult place)
         {
             combo.Items.Clear();
             combo.Items.Add(place);

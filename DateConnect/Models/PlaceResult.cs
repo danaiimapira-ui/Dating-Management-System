@@ -1,4 +1,4 @@
-﻿namespace DateConnect
+﻿namespace DateConnect.Models
 {
     public class PlaceResult
     {

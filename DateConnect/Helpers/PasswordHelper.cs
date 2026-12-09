@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Security.Cryptography;
 
-namespace DateConnect
+namespace DateConnect.Helpers
 {
     internal class PasswordHelper
     {

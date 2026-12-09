@@ -1,12 +1,11 @@
 using DateConnect.Data;
-using DateConnect.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace DateConnect
+namespace DateConnect.Models
 {
     // Data access for "Recently viewed" (the ProfileViews table), EF Core only
     public class ProfileViewInfo

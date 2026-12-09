@@ -1,11 +1,10 @@
 using DateConnect.Data;
-using DateConnect.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace DateConnect
+namespace DateConnect.Models
 {
     // What the user searched for. Kept together so "Show more" can ask for the
     // next results of the SAME search, even if the boxes have changed since.

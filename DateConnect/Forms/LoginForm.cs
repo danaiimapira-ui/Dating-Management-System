@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using Microsoft.EntityFrameworkCore;
 using DateConnect.Data;
 using DateConnect.Models;
+using DateConnect.Helpers;
 
 namespace DateConnect
 {

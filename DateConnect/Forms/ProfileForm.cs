@@ -9,6 +9,7 @@ using DateConnect.Matching;
 using System.Drawing.Imaging;
 using DateConnect.Data;
 using DateConnect.Models;
+using DateConnect.Helpers;
 
 namespace DateConnect
 {
