@@ -2261,7 +2261,18 @@ namespace DateConnect
                 }
 
                 int percentWidth = (int)Math.Ceiling(graphics.MeasureString("(100%)", legendFont).Width);
-                int legendWidth = Math.Min(panelOutcomesChart.Width - 20, 260);
+                int nameWidth = 0;
+
+                foreach (string name in outcomeNames)
+                {
+                    nameWidth = Math.Max(nameWidth,
+                        (int)Math.Ceiling(graphics.MeasureString(name, legendFont).Width));
+                }
+
+                int requiredWidth = 20 + nameWidth + 30 + countWidth + 6 + percentWidth;
+
+                int legendWidth = Math.Min(panelOutcomesChart.Width - 20,
+                    Math.Max(260, requiredWidth));
                 int legendLeft = (panelOutcomesChart.Width - legendWidth) / 2;
                 int legendRight = legendLeft + legendWidth;
                 int countRight = legendRight - percentWidth - 6;

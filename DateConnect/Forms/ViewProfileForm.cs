@@ -957,7 +957,8 @@ namespace DateConnect
                     }
                 }
 
-                int textLeft = e.TextRectangle.Left;
+                int textLeft = Math.Max(e.TextRectangle.Left,
+                    (int)Math.Ceiling(iconLeft + iconSize + 10 * scale));
                 Rectangle textArea = new Rectangle(textLeft, 0, e.Item.Width - textLeft, e.Item.Height);
 
                 TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, textArea, burgundy,
