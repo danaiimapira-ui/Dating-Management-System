@@ -4,10 +4,10 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.EntityFrameworkCore;
 using DateConnect.Data;
-using DateConnect.Models;
 using DateConnect.Helpers;
+using DateConnect.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace DateConnect
 {
@@ -195,6 +195,32 @@ namespace DateConnect
         private void textBoxPassword_TextChanged(object sender, EventArgs e)
         {
             labelMessage.Text = "";
+        }
+
+        private void labelForgotPassword_Click(object? sender, EventArgs e)
+        {
+            using (ForgotPasswordForm forgotPasswordForm = new ForgotPasswordForm(textBoxUsername.Text.Trim()))
+            {
+                if (forgotPasswordForm.ShowDialog(this) == DialogResult.OK)
+                {
+                    textBoxUsername.Text = forgotPasswordForm.ResetUsername;
+                    textBoxPassword.Clear();
+                    failedAttempts = 0;
+                    lockedUntil = DateTime.MinValue;
+                    labelMessage.Text = "";
+                    textBoxPassword.Focus();
+                }
+            }
+        }
+
+        private void labelForgotPassword_MouseEnter(object? sender, EventArgs e)
+        {
+            labelForgotPassword.Font = new Font(labelForgotPassword.Font, FontStyle.Bold | FontStyle.Underline);
+        }
+
+        private void labelForgotPassword_MouseLeave(object? sender, EventArgs e)
+        {
+            labelForgotPassword.Font = new Font(labelForgotPassword.Font, FontStyle.Bold);
         }
 
         private void buttonRegister_Click(object sender, EventArgs e)
