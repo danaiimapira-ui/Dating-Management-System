@@ -27,6 +27,10 @@ namespace DateConnect
         public int LastSafetyUserCount { get; private set; }
         public List<AssistantBannedUser>? LastBannedUsers { get; private set; }
         public TrendStatistics? LastTrends { get; private set; }
+        public int[]? LastAgeCounts { get; private set; }
+        public string[]? LastAgeLabels { get; private set; }
+        public int LastYoungestAge { get; private set; }
+        public int LastOldestAge { get; private set; }
 
         public void ClearLastResults()
         {
@@ -40,6 +44,8 @@ namespace DateConnect
             LastSafety = null;
             LastBannedUsers = null;
             LastTrends = null;
+            LastAgeCounts = null;
+            LastAgeLabels = null;
         }
 
         public object[] GetToolDeclarations()
@@ -116,7 +122,12 @@ namespace DateConnect
                 new
                 {
                     name = "get_profile_statistics",
-                    description = "Gets an overview of all profiles: number of profiles, average age, gender split, top locations and total matches. Use this only for general profile statistics."
+                    description = "Gets an overview of all profiles: number of profiles, average age, gender split, top locations and total matches. Use this only for general profile statistics. Do not use it for questions about age groups or age distribution."
+                },
+                new
+                {
+                    name = "get_age_distribution",
+                    description = "Gets how many profiles are in each age group (18-24, 25-29, 30-34, 35-39, 40-49, 50+) with percentages, plus the average, youngest and oldest age. Use this for any question about ages, age groups, age distribution or how old users are."
                 },
                 new
                 {
@@ -229,6 +240,11 @@ namespace DateConnect
                         return GetProfileStatistics(databaseContext);
                     }
 
+                    if (toolName == "get_age_distribution")
+                    {
+                        return GetAgeDistribution(databaseContext);
+                    }
+
                     if (toolName == "get_gender_split")
                     {
                         return GetGenderSplit(databaseContext);
@@ -298,13 +314,13 @@ namespace DateConnect
             int deactivated = users.Count(account => account.AccountStatus == "Deactivated");
             int banned = users.Count(account => account.AccountStatus == "Banned");
 
+            LastUserCounts = new int[] { total, active, deactivated, banned };
+
             if (status == "Active" || status == "Deactivated" || status == "Banned")
             {
                 int count = users.Count(account => account.AccountStatus == status);
                 return count + " " + status + " users out of " + total + " (" + GetPercent(count, total) + "% of all users).";
             }
-
-            LastUserCounts = new int[] { total, active, deactivated, banned };
 
             return "Total users: " + total + ". " +
                    "Active: " + active + " (" + GetPercent(active, total) + "%). " +
@@ -468,6 +484,71 @@ namespace DateConnect
             result.AppendLine("Genders: " + string.Join(", ", genderCounts.Select(gender => gender.Key + " " + gender.Value)));
             result.AppendLine("Top locations: " + string.Join(", ", topLocations.Select(location => location.Key + " " + location.Value)));
             result.AppendLine("Total matches: " + totalMatches);
+
+            return result.ToString();
+        }
+
+        private string GetAgeDistribution(DateConnectDbContext databaseContext)
+        {
+            List<int> ages = databaseContext.Profiles
+                .Select(profile => profile.Age)
+                .ToList();
+
+            if (ages.Count == 0)
+            {
+                return "There are no profiles yet.";
+            }
+
+            string[] labels = { "18-24", "25-29", "30-34", "35-39", "40-49", "50+" };
+            int[] counts = new int[labels.Length];
+
+            foreach (int age in ages)
+            {
+                int index = 5;
+
+                if (age < 25)
+                {
+                    index = 0;
+                }
+                else if (age < 30)
+                {
+                    index = 1;
+                }
+                else if (age < 35)
+                {
+                    index = 2;
+                }
+                else if (age < 40)
+                {
+                    index = 3;
+                }
+                else if (age < 50)
+                {
+                    index = 4;
+                }
+
+                counts[index]++;
+            }
+
+            int biggestGroup = Array.IndexOf(counts, counts.Max());
+
+            LastAgeCounts = counts;
+            LastAgeLabels = labels;
+            LastAverageAge = Math.Round(ages.Average(), 1);
+            LastYoungestAge = ages.Min();
+            LastOldestAge = ages.Max();
+
+            StringBuilder result = new StringBuilder();
+            result.AppendLine("Age distribution of " + ages.Count + " profiles:");
+
+            for (int index = 0; index < labels.Length; index++)
+            {
+                result.AppendLine(labels[index] + ": " + counts[index] + " (" + GetPercent(counts[index], ages.Count) + "%)");
+            }
+
+            result.AppendLine("Most common age group: " + labels[biggestGroup] + ".");
+            result.AppendLine("Average age: " + LastAverageAge.ToString(CultureInfo.InvariantCulture) +
+                              ". Youngest: " + LastYoungestAge + ". Oldest: " + LastOldestAge + ".");
 
             return result.ToString();
         }

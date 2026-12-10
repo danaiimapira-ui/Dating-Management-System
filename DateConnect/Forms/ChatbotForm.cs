@@ -355,11 +355,19 @@ namespace DateConnect
         private async Task<string> AskGemini(string question)
         {
             string instructions = "You are Cupid, a friendly dating assistant inside the DateConnect dating app. " +
-                                  "Answer with as many short bullet points starting with • as the question needs, but no more than 8. " +
-                                  "Use plain text only, no markdown and no asterisks. " +
-                                  "Keep advice kind, respectful and safe. " +
-                                  "If the question is not about dating, relationships or using the app, " +
-                                  "politely say you can only help with those topics.";
+                      "Answer with as many short bullet points starting with • as the question needs, but no more than 8. " +
+                      "Use plain text only, no markdown and no asterisks. " +
+                      "Keep advice kind, respectful and safe. " +
+                      "If the question is not about dating, relationships or using the app, " +
+                      "politely say you can only help with those topics. " +
+                      "When asked how to use the app, only use these steps: " +
+                      "edit profile is My Profile then Edit; " +
+                      "add a photo is My Profile then Upload Picture; " +
+                      "send a message is Messages then pick a chat; " +
+                      "block someone is open their profile or chat then click Block; " +
+                      "change password is Account Settings then Change Password; " +
+                      "deactivate account is Account Settings then Deactivate Account; " +
+                      "delete account is Account Settings then Delete Account.";
 
             List<object> contents = new List<object>();
 
@@ -804,7 +812,9 @@ namespace DateConnect
                 "• Edit your profile: Go to My Profile, then Edit.\n" +
                 "• Add a photo: Go to My Profile, then Upload Picture.\n" +
                 "• Send a message: Go to Messages, then pick a chat.\n" +
+                "• Block someone: Open their profile or chat, then click Block.\n" +
                 "• Change your password: Go to Account Settings, then Change Password.\n" +
+                "• Deactivate your account: Go to Account Settings, then Deactivate Account.\n" +
                 "• Delete your account: Go to Account Settings, then Delete Account.");
         }
 

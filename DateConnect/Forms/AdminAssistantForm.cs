@@ -17,7 +17,8 @@ namespace DateConnect
     {
         private const string GeminiModel = "gemini-3.5-flash-lite";
         private const int MemorySize = 10;
-        private const int MaximumSteps = 5;
+        private const int MaximumSteps = 7;
+        private const int MaximumPlanSteps = 5;
 
         private static readonly HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
@@ -81,6 +82,14 @@ namespace DateConnect
 
                     foreach (ChatbotMessage previousMessage in previousMessages)
                     {
+                        if (previousMessage.MessageType == "plan")
+                        {
+                            AddPlanCard(previousMessage.MessageText
+                                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                                .ToList(), true);
+                            continue;
+                        }
+
                         bool fromAdmin = previousMessage.MessageType == "admin";
                         AddBubble(previousMessage.MessageText, fromAdmin, previousMessage.AnswerSource);
                         RememberMessage(fromAdmin ? "user" : "model", previousMessage.MessageText);
@@ -205,19 +214,47 @@ namespace DateConnect
             string toolToForce = forcedToolName;
             forcedToolName = "";
 
+            List<PlanStep> plan = new List<PlanStep>();
+            PlanCard? planCard = null;
+
+            if (toolToForce == "")
+            {
+                plan = await MakePlan(question);
+
+                if (CountToolSteps(plan) >= 2)
+                {
+                    flowLayoutPanelChat.Controls.Remove(typingBubble);
+                    typingBubble.Dispose();
+
+                    planCard = AddPlanCard(plan.Select(planStep => planStep.Description).ToList(), false);
+                    typingBubble = AddBubble("Working through the plan...", false, "");
+                }
+            }
+
             List<string> toolsUsed = new List<string>();
             tools.ClearLastResults();
-            string answer = await AskAssistant(question, toolsUsed, toolToForce);
+            string answer = await AskAssistant(question, toolsUsed, toolToForce, plan);
 
             flowLayoutPanelChat.Controls.Remove(typingBubble);
             typingBubble.Dispose();
 
             if (answer == "")
             {
+                if (planCard != null)
+                {
+                    planCard.Subtitle.Text = planCard.StepCount + " steps · stopped before finishing";
+                }
+
                 AddBubble("Sorry, I couldn't reach the AI service. Please try again.", false, "");
             }
             else
             {
+                if (planCard != null)
+                {
+                    MarkPlanDone(planCard);
+                    SaveChatMessage(string.Join("\n", plan.Select(planStep => planStep.Description)), "plan", "");
+                }
+
                 AddBubble(answer, false, AnswerLabel);
                 SaveChatMessage(answer, "assistant", AnswerLabel);
 
@@ -233,7 +270,7 @@ namespace DateConnect
             SetBusy(false);
         }
 
-        private async Task<string> AskAssistant(string question, List<string> toolsUsed, string toolToForce)
+        private async Task<string> AskAssistant(string question, List<string> toolsUsed, string toolToForce, List<PlanStep> plan)
         {
             List<object> contents = new List<object>();
 
@@ -242,7 +279,16 @@ namespace DateConnect
                 contents.Add(new { role = message.Key, parts = new[] { new { text = message.Value } } });
             }
 
-            contents.Add(new { role = "user", parts = new[] { new { text = question } } });
+            string questionText = question;
+            List<PlanStep> toolSteps = plan.Where(planStep => planStep.Tool != "none").ToList();
+
+            if (toolSteps.Count >= 2)
+            {
+                questionText += "\n\nPlan to follow: call these tools in this order, then answer every part of the question. " +
+                                string.Join(" ", toolSteps.Select((planStep, position) => (position + 1) + ". " + planStep.Tool));
+            }
+
+            contents.Add(new { role = "user", parts = new[] { new { text = questionText } } });
 
             for (int step = 1; step <= MaximumSteps; step++)
             {
@@ -312,6 +358,7 @@ namespace DateConnect
                                   "say they must do it themselves in User management. " +
                                   "Banned users cannot log in and are hidden from other users. Reports and blocks come from users. " +
                                   "When the admin asks for a percentage, use the percentages given by the tools. Do not work them out yourself. " +
+                                  "For questions about ages or age groups, use get_age_distribution, not get_profile_statistics. " +
                                   "Answer with short bullet points starting with •, no more than 8. " +
                                   "Use plain text only, no markdown and no asterisks. " +
                                   "If the question is not about DateConnect users or activity, politely say you can only help with that. " +
@@ -342,6 +389,11 @@ namespace DateConnect
                 };
             }
 
+            return await PostToGemini(requestBody);
+        }
+
+        private async Task<JsonElement?> PostToGemini(object requestBody)
+        {
             string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent";
 
             try
@@ -374,6 +426,279 @@ namespace DateConnect
             {
                 return null;
             }
+        }
+
+        private async Task<List<PlanStep>> MakePlan(string question)
+        {
+            Dictionary<string, string> toolDescriptions = GetToolDescriptions();
+            StringBuilder toolList = new StringBuilder();
+
+            foreach (KeyValuePair<string, string> tool in toolDescriptions)
+            {
+                toolList.AppendLine("- " + tool.Key + ": " + tool.Value);
+            }
+
+            string instructions = "You plan the work for the DateConnect admin assistant before any tool is used. " +
+                                  "Read the admin's question and choose the tools needed to answer it, in the order they should run. " +
+                                  "These are the only tools:\n" + toolList +
+                                  "Reply with JSON only, in this shape: " +
+                                  "{\"steps\":[{\"tool\":\"tool_name\",\"step\":\"short description for the admin\"}]}. " +
+                                  "Each step description must be under 8 words and start with a verb, for example \"Get the safety overview\". " +
+                                  "Use at most " + MaximumPlanSteps + " tool steps and never use the same tool twice. " +
+                                  "If the question needs two or more tools, add one last step with the tool \"none\" " +
+                                  "that says what to compare or summarise. " +
+                                  "If the question needs no tool, reply with {\"steps\":[]}.";
+
+            List<object> contents = new List<object>();
+
+            foreach (KeyValuePair<string, string> message in conversationMemory)
+            {
+                contents.Add(new { role = message.Key, parts = new[] { new { text = message.Value } } });
+            }
+
+            contents.Add(new { role = "user", parts = new[] { new { text = question } } });
+
+            object requestBody = new
+            {
+                system_instruction = new { parts = new[] { new { text = instructions } } },
+                contents = contents,
+                generation_config = new { response_mime_type = "application/json" }
+            };
+
+            JsonElement? modelContent = await PostToGemini(requestBody);
+
+            if (modelContent == null)
+            {
+                return new List<PlanStep>();
+            }
+
+            string planText = "";
+
+            if (modelContent.Value.TryGetProperty("parts", out JsonElement parts))
+            {
+                foreach (JsonElement part in parts.EnumerateArray())
+                {
+                    if (part.TryGetProperty("text", out JsonElement textElement))
+                    {
+                        planText += textElement.GetString();
+                    }
+                }
+            }
+
+            return ReadPlan(planText, toolDescriptions);
+        }
+
+        private List<PlanStep> ReadPlan(string planText, Dictionary<string, string> toolDescriptions)
+        {
+            List<PlanStep> plan = new List<PlanStep>();
+            HashSet<string> usedTools = new HashSet<string>();
+            string summaryStep = "";
+
+            string cleanText = planText.Replace("```json", "").Replace("```", "").Trim();
+
+            try
+            {
+                using (JsonDocument document = JsonDocument.Parse(cleanText))
+                {
+                    if (!document.RootElement.TryGetProperty("steps", out JsonElement steps) ||
+                        steps.ValueKind != JsonValueKind.Array)
+                    {
+                        return plan;
+                    }
+
+                    foreach (JsonElement stepElement in steps.EnumerateArray())
+                    {
+                        string toolName = stepElement.TryGetProperty("tool", out JsonElement toolElement)
+                            ? (toolElement.GetString() ?? "").Trim()
+                            : "";
+
+                        string description = stepElement.TryGetProperty("step", out JsonElement descriptionElement)
+                            ? (descriptionElement.GetString() ?? "").Trim()
+                            : "";
+
+                        if (toolName == "none")
+                        {
+                            summaryStep = description == "" ? "Summarise the results" : description;
+                            continue;
+                        }
+
+                        if (!toolDescriptions.ContainsKey(toolName) ||
+                            !usedTools.Add(toolName) ||
+                            CountToolSteps(plan) >= MaximumPlanSteps)
+                        {
+                            continue;
+                        }
+
+                        plan.Add(new PlanStep
+                        {
+                            Tool = toolName,
+                            Description = description == "" ? "Use " + toolName.Replace("_", " ") : description
+                        });
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return new List<PlanStep>();
+            }
+
+            if (CountToolSteps(plan) >= 2)
+            {
+                plan.Add(new PlanStep
+                {
+                    Tool = "none",
+                    Description = summaryStep == "" ? "Summarise the results" : summaryStep
+                });
+            }
+
+            return plan;
+        }
+
+        private Dictionary<string, string> GetToolDescriptions()
+        {
+            Dictionary<string, string> descriptions = new Dictionary<string, string>();
+            string declarationsText = JsonSerializer.Serialize(tools.GetToolDeclarations());
+
+            using (JsonDocument document = JsonDocument.Parse(declarationsText))
+            {
+                foreach (JsonElement toolGroup in document.RootElement.EnumerateArray())
+                {
+                    if (!toolGroup.TryGetProperty("function_declarations", out JsonElement declarations))
+                    {
+                        continue;
+                    }
+
+                    foreach (JsonElement declaration in declarations.EnumerateArray())
+                    {
+                        string toolName = declaration.GetProperty("name").GetString() ?? "";
+                        string toolDescription = declaration.TryGetProperty("description", out JsonElement descriptionElement)
+                            ? descriptionElement.GetString() ?? ""
+                            : "";
+
+                        descriptions[toolName] = toolDescription;
+                    }
+                }
+            }
+
+            return descriptions;
+        }
+
+        private static int CountToolSteps(List<PlanStep> plan)
+        {
+            return plan.Count(planStep => planStep.Tool != "none");
+        }
+
+        private PlanCard AddPlanCard(List<string> steps, bool isDone)
+        {
+            int rowHeight = 36;
+            int top = 78;
+
+            RoundedPanel card = CreateCard("Plan",
+                steps.Count + " steps · " + (isDone ? "done" : "working on it"),
+                top + steps.Count * rowHeight + 12);
+
+            PlanCard planCard = new PlanCard();
+            planCard.Subtitle = (Label)card.Controls[1];
+            planCard.StepCount = steps.Count;
+
+            foreach (string step in steps)
+            {
+                Panel line = new Panel();
+                line.BackColor = Color.FromArgb(240, 225, 230);
+                line.Location = new Point(20, top);
+                line.Size = new Size(card.Width - 40, 1);
+                card.Controls.Add(line);
+
+                Panel marker = new Panel();
+                marker.BackColor = Color.White;
+                marker.Size = new Size(20, 20);
+                marker.Location = new Point(20, top + (rowHeight - marker.Height) / 2);
+                marker.Tag = isDone;
+                marker.Paint += PlanMarker_Paint;
+                card.Controls.Add(marker);
+                planCard.Markers.Add(marker);
+
+                Label stepLabel = CreateCardLabel(step, 10.2F, FontStyle.Regular, Color.FromArgb(40, 30, 35));
+                stepLabel.Location = new Point(52, top + (rowHeight - stepLabel.PreferredHeight) / 2);
+                card.Controls.Add(stepLabel);
+
+                top += rowHeight;
+            }
+
+            card.Height = top + 12;
+            AddCardRow(card);
+
+            return planCard;
+        }
+
+        private void MarkPlanDone(PlanCard planCard)
+        {
+            foreach (Panel marker in planCard.Markers)
+            {
+                marker.Tag = true;
+                marker.Invalidate();
+            }
+
+            planCard.Subtitle.Text = planCard.StepCount + " steps · done";
+        }
+
+        private void PlanMarker_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Panel marker)
+            {
+                return;
+            }
+
+            Graphics graphics = e.Graphics;
+            graphics.Clear(Color.White);
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            Rectangle circleArea = new Rectangle(1, 1, marker.Width - 3, marker.Height - 3);
+
+            if (marker.Tag is true)
+            {
+                using (SolidBrush doneBrush = new SolidBrush(Color.FromArgb(59, 109, 17)))
+                using (Pen tickPen = new Pen(Color.White, 2f))
+                {
+                    graphics.FillEllipse(doneBrush, circleArea);
+
+                    tickPen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                    tickPen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                    tickPen.LineJoin = System.Drawing.Drawing2D.LineJoin.Round;
+
+                    PointF[] tick =
+                    {
+                        new PointF(marker.Width * 0.28f, marker.Height * 0.52f),
+                        new PointF(marker.Width * 0.44f, marker.Height * 0.68f),
+                        new PointF(marker.Width * 0.74f, marker.Height * 0.36f)
+                    };
+
+                    graphics.DrawLines(tickPen, tick);
+                }
+
+                return;
+            }
+
+            using (Pen waitingPen = new Pen(Color.FromArgb(214, 160, 178), 2f))
+            {
+                graphics.DrawEllipse(waitingPen, circleArea);
+            }
+        }
+
+        private class PlanStep
+        {
+            public string Tool { get; set; } = "";
+
+            public string Description { get; set; } = "";
+        }
+
+        private class PlanCard
+        {
+            public Label Subtitle { get; set; } = null!;
+
+            public int StepCount { get; set; }
+
+            public List<Panel> Markers { get; } = new List<Panel>();
         }
 
         private void RememberMessage(string role, string text)
@@ -539,6 +864,10 @@ namespace DateConnect
             else if (toolName == "get_profile_statistics" && tools.LastGenderCounts != null && tools.LastTopLocations != null)
             {
                 AddProfileStatisticsCard(tools.LastGenderCounts, tools.LastTopLocations);
+            }
+            else if (toolName == "get_age_distribution" && tools.LastAgeCounts != null && tools.LastAgeLabels != null)
+            {
+                AddAgeDistributionCard(tools.LastAgeCounts, tools.LastAgeLabels);
             }
             else if (toolName == "get_gender_split" && tools.LastGenderCounts != null)
             {
@@ -977,9 +1306,11 @@ namespace DateConnect
             int reasonRowHeight = 30;
             int reasonsTop = 78 + 98 + 20 + 38 + 190 + 16 + 38;
             int outcomesTop = reasonsTop + safety.ReasonCounts.Count * reasonRowHeight + 14;
+            int donutHeight = 170;
 
             RoundedPanel card = CreateCard("Safety overview",
-                safety.TotalReports + " reports in total  ·  " + safety.BannedAccounts + " of " + userCount + " users banned", outcomesTop + 50);
+                safety.TotalReports + " reports in total  ·  " + safety.BannedAccounts + " of " + userCount + " users banned",
+                outcomesTop + 38 + donutHeight + 18);
 
             string[] values =
             {
@@ -1016,17 +1347,135 @@ namespace DateConnect
             reasonsChart.Paint += (sender, e) => DrawLocationBars(e.Graphics, reasonsChart.Width, reasonRowHeight, reasons);
             card.Controls.Add(reasonsChart);
 
-            int total = Math.Max(1, safety.TotalReports);
-            string outcomeText = "Outcomes:  Banned " + safety.BannedReports + " (" + Math.Round(safety.BannedReports * 100.0 / total) + "%)" +
-                                 "  ·  Dismissed " + safety.DismissedReports + " (" + Math.Round(safety.DismissedReports * 100.0 / total) + "%)" +
-                                 "  ·  Pending " + safety.PendingReports + " (" + Math.Round(safety.PendingReports * 100.0 / total) + "%)";
+            top = AddSectionTitle(card, "Report outcomes", outcomesTop);
 
-            Label outcomeLabel = CreateCardLabel(outcomeText, 10.2F, FontStyle.Regular, Color.FromArgb(100, 80, 88));
-            outcomeLabel.MaximumSize = new Size(card.Width - 40, 0);
-            outcomeLabel.Location = new Point(20, top + reasons.Count * reasonRowHeight + 14);
-            card.Controls.Add(outcomeLabel);
+            List<KeyValuePair<string, int>> outcomes = new List<KeyValuePair<string, int>>
+            {
+                new KeyValuePair<string, int>("Banned", safety.BannedReports),
+                new KeyValuePair<string, int>("Dismissed", safety.DismissedReports),
+                new KeyValuePair<string, int>("Pending", safety.PendingReports)
+            };
+
+            Color[] outcomeColours =
+            {
+                Color.FromArgb(139, 30, 63),
+                Color.FromArgb(237, 147, 177),
+                Color.FromArgb(110, 80, 95)
+            };
+
+            string centreText = safety.TotalReports.ToString();
+
+            Panel outcomesChart = new Panel();
+            outcomesChart.BackColor = Color.White;
+            outcomesChart.Location = new Point(20, top);
+            outcomesChart.Size = new Size(card.Width - 40, donutHeight);
+            outcomesChart.Paint += (sender, e) => DrawDonutChart(e.Graphics, outcomesChart.Width, outcomesChart.Height,
+                outcomes, outcomeColours, centreText, "reports");
+            card.Controls.Add(outcomesChart);
 
             AddCardRow(card);
+        }
+
+        private void AddAgeDistributionCard(int[] ageCounts, string[] ageLabels)
+        {
+            RoundedPanel card = CreateCard("Age distribution",
+                "Age groups of all " + ageCounts.Sum() + " profiles", 78 + 98 + 20 + 38 + 170 + 18);
+
+            string[] values = { tools.LastAverageAge + " yrs", tools.LastYoungestAge.ToString(), tools.LastOldestAge.ToString() };
+            string[] captions = { "Average age", "Youngest", "Oldest" };
+            AddNumberTiles(card, 78, values, captions);
+
+            int top = AddSectionTitle(card, "Profiles per age group", 78 + 98 + 20);
+
+            Panel ageChart = new Panel();
+            ageChart.BackColor = Color.White;
+            ageChart.Location = new Point(20, top);
+            ageChart.Size = new Size(card.Width - 40, 170);
+            ageChart.Paint += (sender, e) => DrawBarChart(e.Graphics, ageChart.Width, ageChart.Height, ageCounts, ageLabels);
+            card.Controls.Add(ageChart);
+
+            AddCardRow(card);
+        }
+
+        private void DrawDonutChart(Graphics graphics, int width, int height, List<KeyValuePair<string, int>> parts,
+                                    Color[] colours, string centreText, string centreCaption)
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            float scale = graphics.DpiX / 96f;
+            int total = parts.Sum(part => part.Value);
+            float diameter = Math.Min(height - 8 * scale, width * 0.42f);
+            float ringWidth = diameter * 0.2f;
+            float ringTop = (height - diameter) / 2f;
+
+            RectangleF ringArea = new RectangleF(
+                4 * scale + ringWidth / 2f,
+                ringTop + ringWidth / 2f,
+                diameter - ringWidth,
+                diameter - ringWidth);
+
+            using (Pen emptyPen = new Pen(Color.FromArgb(240, 225, 230), ringWidth))
+            {
+                graphics.DrawEllipse(emptyPen, ringArea);
+            }
+
+            if (total > 0)
+            {
+                float startAngle = -90f;
+
+                for (int index = 0; index < parts.Count; index++)
+                {
+                    float sweepAngle = parts[index].Value * 360f / total;
+
+                    if (sweepAngle > 0)
+                    {
+                        using (Pen partPen = new Pen(colours[index % colours.Length], ringWidth))
+                        {
+                            graphics.DrawArc(partPen, ringArea, startAngle, sweepAngle);
+                        }
+                    }
+
+                    startAngle += sweepAngle;
+                }
+            }
+
+            using (Font numberFont = new Font("Segoe UI", 16F, FontStyle.Bold))
+            using (Font captionFont = new Font("Segoe UI", 8.4F))
+            using (Font legendFont = new Font("Segoe UI", 10F))
+            using (SolidBrush numberBrush = new SolidBrush(Color.FromArgb(139, 30, 63)))
+            using (SolidBrush captionBrush = new SolidBrush(Color.FromArgb(130, 100, 112)))
+            using (SolidBrush legendBrush = new SolidBrush(Color.FromArgb(90, 60, 72)))
+            {
+                string shownCaption = total > 0 ? centreCaption : "no " + centreCaption + " yet";
+                SizeF numberSize = graphics.MeasureString(centreText, numberFont);
+                SizeF captionSize = graphics.MeasureString(shownCaption, captionFont);
+                float centreX = ringArea.X + ringArea.Width / 2f;
+                float blockTop = ringArea.Y + (ringArea.Height - numberSize.Height - captionSize.Height) / 2f;
+
+                graphics.DrawString(centreText, numberFont, numberBrush, centreX - numberSize.Width / 2f, blockTop);
+                graphics.DrawString(shownCaption, captionFont, captionBrush, centreX - captionSize.Width / 2f, blockTop + numberSize.Height);
+
+                float legendLeft = ringArea.Right + ringWidth / 2f + 28 * scale;
+                float rowHeight = 30 * scale;
+                float legendTop = (height - rowHeight * parts.Count) / 2f;
+                float dotSize = 11 * scale;
+
+                for (int index = 0; index < parts.Count; index++)
+                {
+                    float rowTop = legendTop + index * rowHeight;
+                    string percentText = total > 0 ? Math.Round(parts[index].Value * 100.0 / total) + "%" : "0%";
+                    string legendText = parts[index].Key + "   " + parts[index].Value + " (" + percentText + ")";
+                    SizeF legendSize = graphics.MeasureString(legendText, legendFont);
+
+                    using (SolidBrush dotBrush = new SolidBrush(colours[index % colours.Length]))
+                    {
+                        graphics.FillEllipse(dotBrush, legendLeft, rowTop + (rowHeight - dotSize) / 2f, dotSize, dotSize);
+                    }
+
+                    graphics.DrawString(legendText, legendFont, legendBrush,
+                        legendLeft + dotSize + 8 * scale, rowTop + (rowHeight - legendSize.Height) / 2f);
+                }
+            }
         }
 
         private void AddBannedUsersCard(List<AssistantBannedUser> bannedUsers)
