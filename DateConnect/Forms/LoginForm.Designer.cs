@@ -53,6 +53,7 @@
             labelUsername = new Label();
             labelSubtitle = new Label();
             labelWelcome = new Label();
+            labelForgotPassword = new Label();
             tableLayoutMain.SuspendLayout();
             roundedPanelPhoto.SuspendLayout();
             panelLoginArea.SuspendLayout();
@@ -136,6 +137,7 @@
             panelLoginContent.Controls.Add(panelDividerRight);
             panelLoginContent.Controls.Add(labelDividerHeart);
             panelLoginContent.Controls.Add(panelDividerLeft);
+            panelLoginContent.Controls.Add(labelForgotPassword);
             panelLoginContent.Controls.Add(buttonLogin);
             panelLoginContent.Controls.Add(labelMessage);
             panelLoginContent.Controls.Add(roundedPanelPassword);
@@ -144,9 +146,9 @@
             panelLoginContent.Controls.Add(labelUsername);
             panelLoginContent.Controls.Add(labelSubtitle);
             panelLoginContent.Controls.Add(labelWelcome);
-            panelLoginContent.Location = new Point(57, 101);
+            panelLoginContent.Location = new Point(57, 88);
             panelLoginContent.Name = "panelLoginContent";
-            panelLoginContent.Size = new Size(420, 610);
+            panelLoginContent.Size = new Size(420, 636);
             panelLoginContent.TabIndex = 0;
             // 
             // pictureBox1
@@ -168,7 +170,7 @@
             buttonRegister.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             buttonRegister.ForeColor = Color.FromArgb(139, 30, 63);
             buttonRegister.HoverBackColor = Color.FromArgb(249, 233, 236);
-            buttonRegister.Location = new Point(0, 550);
+            buttonRegister.Location = new Point(0, 576);
             buttonRegister.Name = "buttonRegister";
             buttonRegister.Size = new Size(420, 50);
             buttonRegister.TabIndex = 4;
@@ -180,7 +182,7 @@
             // 
             labelRegisterPrompt.Font = new Font("Segoe UI", 10.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelRegisterPrompt.ForeColor = Color.FromArgb(112, 64, 77);
-            labelRegisterPrompt.Location = new Point(0, 516);
+            labelRegisterPrompt.Location = new Point(0, 542);
             labelRegisterPrompt.Name = "labelRegisterPrompt";
             labelRegisterPrompt.Size = new Size(420, 28);
             labelRegisterPrompt.TabIndex = 13;
@@ -190,7 +192,7 @@
             // panelDividerRight
             // 
             panelDividerRight.BackColor = Color.FromArgb(223, 197, 204);
-            panelDividerRight.Location = new Point(240, 497);
+            panelDividerRight.Location = new Point(240, 523);
             panelDividerRight.Name = "panelDividerRight";
             panelDividerRight.Size = new Size(180, 1);
             panelDividerRight.TabIndex = 12;
@@ -199,7 +201,7 @@
             // 
             labelDividerHeart.Font = new Font("Segoe MDL2 Assets", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelDividerHeart.ForeColor = Color.FromArgb(139, 30, 63);
-            labelDividerHeart.Location = new Point(190, 485);
+            labelDividerHeart.Location = new Point(190, 511);
             labelDividerHeart.Name = "labelDividerHeart";
             labelDividerHeart.Size = new Size(40, 26);
             labelDividerHeart.TabIndex = 11;
@@ -209,7 +211,7 @@
             // panelDividerLeft
             // 
             panelDividerLeft.BackColor = Color.FromArgb(223, 197, 204);
-            panelDividerLeft.Location = new Point(0, 497);
+            panelDividerLeft.Location = new Point(0, 523);
             panelDividerLeft.Name = "panelDividerLeft";
             panelDividerLeft.Size = new Size(180, 1);
             panelDividerLeft.TabIndex = 10;
@@ -229,6 +231,22 @@
             buttonLogin.Text = "Log in";
             buttonLogin.UseVisualStyleBackColor = false;
             buttonLogin.Click += buttonLogin_Click;
+            // 
+            // labelForgotPassword
+
+            // 
+            labelForgotPassword.Cursor = Cursors.Hand;
+            labelForgotPassword.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            labelForgotPassword.ForeColor = Color.FromArgb(139, 30, 63);
+            labelForgotPassword.Location = new Point(110, 474);
+            labelForgotPassword.Name = "labelForgotPassword";
+            labelForgotPassword.Size = new Size(200, 28);
+            labelForgotPassword.TabIndex = 15;
+            labelForgotPassword.Text = "Forgot password?";
+            labelForgotPassword.TextAlign = ContentAlignment.MiddleCenter;
+            labelForgotPassword.Click += labelForgotPassword_Click;
+            labelForgotPassword.MouseEnter += labelForgotPassword_MouseEnter;
+            labelForgotPassword.MouseLeave += labelForgotPassword_MouseLeave;
             // 
             // labelMessage
             // 
@@ -435,5 +453,6 @@
         private Label labelRegisterPrompt;
         private RoundedButton buttonRegister;
         private PictureBox pictureBox1;
+        private Label labelForgotPassword;
     }
 }
