@@ -184,7 +184,7 @@ CREATE TABLE Notifications (
     Title NVARCHAR(100) NOT NULL,
     Message NVARCHAR(500) NOT NULL,
     NotificationType VARCHAR(20) NOT NULL
-                CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY')),
+                CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY', 'GAME_INVITE', 'GAME_RESULT')),
     RelatedUserID INT NULL,
     IsRead BIT NOT NULL DEFAULT 0,
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
@@ -286,6 +286,24 @@ CREATE TABLE PostComments
     CONSTRAINT FK_PostComments_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
     CONSTRAINT FK_PostComments_Parent FOREIGN KEY (ParentCommentID) REFERENCES PostComments(CommentID)
 );
+
+IF OBJECT_ID('dbo.GameSessions', 'U') IS NULL
+CREATE TABLE GameSessions
+(
+    GameSessionID  INT IDENTITY(1,1) PRIMARY KEY,
+    GameType       VARCHAR(20) NOT NULL CHECK (GameType IN ('ThisOrThat', 'Compatibility')),
+    Player1UserID  INT NOT NULL,
+    Player2UserID  INT NOT NULL,
+    QuestionIDs    VARCHAR(100) NOT NULL,
+    Player1Answers VARCHAR(100) NOT NULL,
+    Player2Answers VARCHAR(100) NULL,
+    Status         VARCHAR(12) NOT NULL DEFAULT 'Waiting' CHECK (Status IN ('Waiting', 'Completed')),
+    CreatedAt      DATETIME NOT NULL DEFAULT GETDATE(),
+    CompletedAt    DATETIME NULL,
+    CONSTRAINT CK_GameSessions_DifferentPlayers CHECK (Player1UserID <> Player2UserID),
+    CONSTRAINT FK_GameSessions_Player1 FOREIGN KEY (Player1UserID) REFERENCES UserAccounts(UserID) ON DELETE CASCADE,
+    CONSTRAINT FK_GameSessions_Player2 FOREIGN KEY (Player2UserID) REFERENCES UserAccounts(UserID)
+);
 GO
 
 DECLARE @NotificationTypeConstraint NVARCHAR(200);
@@ -294,7 +312,7 @@ SELECT @NotificationTypeConstraint = name
 FROM sys.check_constraints
 WHERE parent_object_id = OBJECT_ID('dbo.Notifications')
   AND definition LIKE '%NotificationType%'
-  AND definition NOT LIKE '%REPLY%';
+  AND definition NOT LIKE '%GAME_RESULT%';
 
 IF @NotificationTypeConstraint IS NOT NULL
 BEGIN
@@ -302,12 +320,22 @@ BEGIN
 
     ALTER TABLE dbo.Notifications
     ADD CONSTRAINT CK_Notifications_NotificationType
-    CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY'));
+    CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY', 'GAME_INVITE', 'GAME_RESULT'));
 END
 GO
 
 IF COL_LENGTH('dbo.Notifications', 'RelatedPostID') IS NULL
 ALTER TABLE dbo.Notifications ADD RelatedPostID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Notifications', 'RelatedGameID') IS NULL
+ALTER TABLE dbo.Notifications ADD RelatedGameID INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_GameSessions_Player2_Status'
+                 AND object_id = OBJECT_ID('dbo.GameSessions'))
+EXEC('CREATE INDEX IX_GameSessions_Player2_Status ON GameSessions (Player2UserID, Status)');
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes

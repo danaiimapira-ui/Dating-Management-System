@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Collections.Generic;
 using System.Linq;
+using DateConnect.Helpers;
 
 namespace DateConnect.Forms
 {
@@ -34,6 +35,12 @@ namespace DateConnect.Forms
             MakeIconCircular(labelMutualMatchesIcon);
             MakeIconCircular(labelConversationsIcon);
 
+            using (GraphicsPath gamesIconPath = new GraphicsPath())
+            {
+                gamesIconPath.AddEllipse(0, 0, labelGamesIcon.Width, labelGamesIcon.Height);
+                labelGamesIcon.Region = new Region(gamesIconPath);
+            }
+
             ResizeStatisticsPanels();
 
             roundedPanelTotalMatches.Parent!.Resize += (sender, e) =>
@@ -44,6 +51,7 @@ namespace DateConnect.Forms
             // Load the current user's matches when the form opens
             LoadMatches();
             LoadPendingRequests();
+            UpdateGamesCard();
         }
 
         // Display the mutual matches in the DataGridView
@@ -223,6 +231,74 @@ namespace DateConnect.Forms
         {
             LoadPendingRequests();
             LoadMatches();
+            UpdateGamesCard();
+        }
+
+        private int GetCurrentUserID()
+        {
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                return databaseContext.Profiles
+                    .Where(profile => profile.ProfileID == currentProfileID)
+                    .Select(profile => profile.UserID)
+                    .FirstOrDefault();
+            }
+        }
+
+        private void UpdateGamesCard()
+        {
+            try
+            {
+                int yourTurn = GameHelper.CountYourTurn(GetCurrentUserID());
+
+                if (yourTurn == 0)
+                {
+                    labelGamesSubtitle.Text = "Challenge your matches to a game";
+                }
+                else if (yourTurn == 1)
+                {
+                    labelGamesSubtitle.Text = "1 game waiting for you";
+                }
+                else
+                {
+                    labelGamesSubtitle.Text = yourTurn + " games waiting for you";
+                }
+            }
+            catch (Exception)
+            {
+                labelGamesSubtitle.Text = "Challenge your matches to a game";
+            }
+        }
+
+        private void buttonOpenGames_Click(object? sender, EventArgs e)
+        {
+            int userID;
+
+            try
+            {
+                userID = GetCurrentUserID();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not open games: " + (ex.InnerException ?? ex).Message, "Games",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (userID == 0)
+            {
+                MessageBox.Show("Your profile could not be found.", "Games",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (GamesForm gamesForm = new GamesForm(userID))
+            {
+                gamesForm.ShowDialog(this);
+            }
+
+            LoadMatches();
+            UpdateGamesCard();
         }
 
         // Filter mutual matches based on the search text

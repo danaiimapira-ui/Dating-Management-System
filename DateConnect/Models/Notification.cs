@@ -18,6 +18,8 @@ namespace DateConnect.Models
 
         public int? RelatedPostID { get; set; }
 
+        public int? RelatedGameID { get; set; }
+
         public bool IsRead { get; set; } = false;
 
         public DateTime CreatedAt { get; set; }

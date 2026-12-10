@@ -26,6 +26,7 @@ namespace DateConnect.Data
         public DbSet<Post> Posts { get; set; }
         public DbSet<PostLike> PostLikes { get; set; }
         public DbSet<PostComment> PostComments { get; set; }
+        public DbSet<GameSession> GameSessions { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -505,6 +506,55 @@ namespace DateConnect.Data
                 {
                     comment.PostID,
                     comment.CreatedAt
+                });
+            });
+
+            modelBuilder.Entity<GameSession>(entity =>
+            {
+                entity.ToTable("GameSessions");
+
+                entity.HasKey(session => session.GameSessionID);
+
+                entity.Property(session => session.GameSessionID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(session => session.GameType)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(session => session.QuestionIDs)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(session => session.Player1Answers)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(session => session.Player2Answers)
+                    .HasMaxLength(100)
+                    .IsRequired(false);
+
+                entity.Property(session => session.Status)
+                    .HasMaxLength(12)
+                    .IsRequired();
+
+                entity.Property(session => session.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(session => session.Player1UserID)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(session => session.Player2UserID)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasIndex(session => new
+                {
+                    session.Player2UserID,
+                    session.Status
                 });
             });
         }

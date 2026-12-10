@@ -37,6 +37,7 @@ namespace DateConnect.Forms
             public string NotificationType { get; set; } = "";
             public int? RelatedUserID { get; set; }
             public int? RelatedPostID { get; set; }
+            public int? RelatedGameID { get; set; }
             public string RelatedName { get; set; } = "";
             public bool IsRead { get; set; }
             public DateTime CreatedAt { get; set; }
@@ -185,6 +186,7 @@ namespace DateConnect.Forms
                             NotificationType = notification.NotificationType,
                             RelatedUserID = notification.RelatedUserID,
                             RelatedPostID = notification.RelatedPostID,
+                            RelatedGameID = notification.RelatedGameID,
                             RelatedName = relatedName,
                             IsRead = notification.IsRead,
                             CreatedAt = notification.CreatedAt
@@ -253,7 +255,9 @@ namespace DateConnect.Forms
                 shownItems = allItems.Where(item =>
                     item.NotificationType == "LIKE" ||
                     item.NotificationType == "MATCH" ||
-                    item.NotificationType == "MATCH_FAILED").ToList();
+                    item.NotificationType == "MATCH_FAILED" ||
+                    item.NotificationType == "GAME_INVITE" ||
+                    item.NotificationType == "GAME_RESULT").ToList();
             }
             else if (currentTab == "Messages")
             {
@@ -440,6 +444,8 @@ namespace DateConnect.Forms
             if (item.NotificationType == "MATCH") return "";
             if (item.NotificationType == "LIKE") return "";
             if (item.NotificationType == "MATCH_FAILED") return "";
+            if (item.NotificationType == "GAME_INVITE") return "\uE7FC";
+            if (item.NotificationType == "GAME_RESULT") return "\uE734";
             if (item.NotificationType == "COMMENT") return "";
             if (item.NotificationType == "REPLY") return "";
             if (item.Title.Contains("Password")) return "";
@@ -542,6 +548,22 @@ namespace DateConnect.Forms
                     using (ProfileForm profileForm = new ProfileForm(userID))
                     {
                         profileForm.ShowDialog(this);
+                    }
+
+                    LoadNotifications(true);
+                    return;
+                }
+
+                if (item.NotificationType == "GAME_INVITE" || item.NotificationType == "GAME_RESULT")
+                {
+                    if (item.RelatedGameID.HasValue)
+                    {
+                        GamesForm.OpenGame(this, userID, item.RelatedGameID.Value);
+                    }
+                    else
+                    {
+                        MessageBox.Show("This game is no longer available.", "Notifications",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
 
                     LoadNotifications(true);

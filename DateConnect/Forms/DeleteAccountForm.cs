@@ -121,6 +121,8 @@ namespace DateConnect
 
                             CommentHelper.RemoveUserComments(databaseContext, userID);
 
+                            GameHelper.RemoveUserGames(databaseContext, userID);
+
                             databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
                                 .Where(request => request.SenderUserID == userID || request.ReceiverUserID == userID));
 

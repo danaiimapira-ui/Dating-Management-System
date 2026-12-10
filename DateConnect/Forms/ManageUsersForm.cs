@@ -428,6 +428,8 @@ namespace DateConnect
 
                         CommentHelper.RemoveUserComments(databaseContext, profile.UserID);
 
+                        GameHelper.RemoveUserGames(databaseContext, profile.UserID);
+
                         // Find and delete the user's profile
                         DatingProfile? databaseProfile = databaseContext.Profiles
                             .FirstOrDefault(databaseProfile => databaseProfile.UserID == profile.UserID);

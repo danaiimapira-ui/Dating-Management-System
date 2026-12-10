@@ -46,6 +46,11 @@ namespace DateConnect.Forms
             labelTotalMutualMatches = new Label();
             labelTotalMatches = new Label();
             labelMutualUsersIcon = new Label();
+            roundedPanelGames = new RoundedPanel();
+            labelGamesIcon = new Label();
+            labelGamesTitle = new Label();
+            labelGamesSubtitle = new Label();
+            buttonOpenGames = new RoundedButton();
             roundedPanelYourMatches = new RoundedPanel();
             dataGridViewMatches = new DataGridView();
             panelHeader.SuspendLayout();
@@ -53,6 +58,7 @@ namespace DateConnect.Forms
             roundedPanelNewMatches.SuspendLayout();
             roundedPanelConversations.SuspendLayout();
             roundedPanelTotalMatches.SuspendLayout();
+            roundedPanelGames.SuspendLayout();
             roundedPanelYourMatches.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).BeginInit();
             SuspendLayout();
@@ -332,6 +338,74 @@ namespace DateConnect.Forms
             labelConversationsIcon.Text = "";
             labelConversationsIcon.TextAlign = ContentAlignment.MiddleCenter;
             // 
+            // roundedPanelGames
+            // 
+            roundedPanelGames.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            roundedPanelGames.BackColor = Color.FromArgb(250, 228, 234);
+            roundedPanelGames.BorderColor = Color.FromArgb(244, 192, 209);
+            roundedPanelGames.Controls.Add(buttonOpenGames);
+            roundedPanelGames.Controls.Add(labelGamesSubtitle);
+            roundedPanelGames.Controls.Add(labelGamesTitle);
+            roundedPanelGames.Controls.Add(labelGamesIcon);
+            roundedPanelGames.CornerRadius = 14;
+            roundedPanelGames.Location = new Point(24, 278);
+            roundedPanelGames.Name = "roundedPanelGames";
+            roundedPanelGames.Size = new Size(1012, 64);
+            roundedPanelGames.TabIndex = 16;
+            // 
+            // labelGamesIcon
+            // 
+            labelGamesIcon.BackColor = Color.White;
+            labelGamesIcon.Font = new Font("Segoe MDL2 Assets", 14F);
+            labelGamesIcon.ForeColor = Color.FromArgb(139, 30, 63);
+            labelGamesIcon.Location = new Point(14, 12);
+            labelGamesIcon.Name = "labelGamesIcon";
+            labelGamesIcon.Size = new Size(40, 40);
+            labelGamesIcon.TabIndex = 0;
+            labelGamesIcon.Text = "\uE7FC";
+            labelGamesIcon.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // labelGamesTitle
+            // 
+            labelGamesTitle.AutoSize = true;
+            labelGamesTitle.BackColor = Color.FromArgb(250, 228, 234);
+            labelGamesTitle.Font = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
+            labelGamesTitle.ForeColor = Color.FromArgb(139, 30, 63);
+            labelGamesTitle.Location = new Point(66, 9);
+            labelGamesTitle.Name = "labelGamesTitle";
+            labelGamesTitle.TabIndex = 1;
+            labelGamesTitle.Text = "Play games with your matches";
+            // 
+            // labelGamesSubtitle
+            // 
+            labelGamesSubtitle.AutoSize = true;
+            labelGamesSubtitle.BackColor = Color.FromArgb(250, 228, 234);
+            labelGamesSubtitle.Font = new Font("Segoe UI", 9.6F);
+            labelGamesSubtitle.ForeColor = Color.FromArgb(130, 100, 112);
+            labelGamesSubtitle.Location = new Point(67, 34);
+            labelGamesSubtitle.Name = "labelGamesSubtitle";
+            labelGamesSubtitle.TabIndex = 2;
+            labelGamesSubtitle.Text = "Challenge your matches to a game";
+            // 
+            // buttonOpenGames
+            // 
+            buttonOpenGames.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            buttonOpenGames.BackColor = Color.FromArgb(139, 30, 63);
+            buttonOpenGames.BorderColor = Color.FromArgb(139, 30, 63);
+            buttonOpenGames.CornerRadius = 10;
+            buttonOpenGames.Cursor = Cursors.Hand;
+            buttonOpenGames.FlatStyle = FlatStyle.Flat;
+            buttonOpenGames.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+            buttonOpenGames.ForeColor = Color.White;
+            buttonOpenGames.HoverBackColor = Color.FromArgb(112, 22, 50);
+            buttonOpenGames.Location = new Point(856, 12);
+            buttonOpenGames.Name = "buttonOpenGames";
+            buttonOpenGames.Size = new Size(140, 40);
+            buttonOpenGames.TabIndex = 3;
+            buttonOpenGames.Text = "Open games";
+            buttonOpenGames.UseVisualStyleBackColor = false;
+            buttonOpenGames.Click += buttonOpenGames_Click;
+            // 
             // roundedPanelYourMatches
             // 
             roundedPanelYourMatches.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -342,9 +416,9 @@ namespace DateConnect.Forms
             roundedPanelYourMatches.Controls.Add(dataGridViewMatches);
             roundedPanelYourMatches.Controls.Add(roundedMutualPanelSearch);
             roundedPanelYourMatches.CornerRadius = 14;
-            roundedPanelYourMatches.Location = new Point(24, 282);
+            roundedPanelYourMatches.Location = new Point(24, 356);
             roundedPanelYourMatches.Name = "roundedPanelYourMatches";
-            roundedPanelYourMatches.Size = new Size(1012, 414);
+            roundedPanelYourMatches.Size = new Size(1012, 340);
             roundedPanelYourMatches.TabIndex = 15;
             // 
             // labelMutualMatch
@@ -446,7 +520,7 @@ namespace DateConnect.Forms
             dataGridViewMatches.RowHeadersWidth = 51;
             dataGridViewMatches.RowTemplate.Height = 64;
             dataGridViewMatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dataGridViewMatches.Size = new Size(980, 320);
+            dataGridViewMatches.Size = new Size(980, 246);
             dataGridViewMatches.TabIndex = 8;
             // 
             // MutualMatchesForm
@@ -456,6 +530,7 @@ namespace DateConnect.Forms
             BackColor = Color.FromArgb(255, 248, 245);
             ClientSize = new Size(1060, 720);
             Controls.Add(roundedPanelYourMatches);
+            Controls.Add(roundedPanelGames);
             Controls.Add(roundedPanelTotalMatches);
             Controls.Add(roundedPanelConversations);
             Controls.Add(roundedPanelNewMatches);
@@ -475,6 +550,8 @@ namespace DateConnect.Forms
             roundedPanelConversations.PerformLayout();
             roundedPanelTotalMatches.ResumeLayout(false);
             roundedPanelTotalMatches.PerformLayout();
+            roundedPanelGames.ResumeLayout(false);
+            roundedPanelGames.PerformLayout();
             roundedPanelYourMatches.ResumeLayout(false);
             roundedPanelYourMatches.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridViewMatches).EndInit();
@@ -511,6 +588,11 @@ namespace DateConnect.Forms
         private Label labelTotalMutualMatches;
         private Label labelConversationsIcon;
         private RoundedPanel roundedPanelYourMatches;
+        private RoundedPanel roundedPanelGames;
+        private Label labelGamesIcon;
+        private Label labelGamesTitle;
+        private Label labelGamesSubtitle;
+        private RoundedButton buttonOpenGames;
         private Panel panelHeader;
         private Label labelHeading;
     }
