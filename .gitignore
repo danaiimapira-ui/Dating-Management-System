@@ -426,3 +426,9 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# DateConnect local ML.NET training files
+DateConnect/MachineLearning/TrainedMatchModel.zip
+DateConnect/MachineLearning/TrainedMatchModel.zip.bak
+DateConnect/MachineLearning/TrainedMatchModel.zip.tmp
+DateConnect/MachineLearning/LastTrainedActionID.txt
