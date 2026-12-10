@@ -143,14 +143,14 @@ namespace DateConnect.Matching
             // Calculate the existing individual affinity score.
             scoredMatch.AffinityScore = affinity.Score(candidate);
 
-            scoredMatch.UsedLearning =
-                affinity.ActionCount >= ColdStartThreshold;
+            scoredMatch.UsedLearning = affinity.ActionCount >= ColdStartThreshold;
 
             // Preserve the existing final scoring formula.
             scoredMatch.FinalScore = scoredMatch.UsedLearning
                 ? BaseShare * scoredMatch.Compat.BaseScore
                     + AffinityShare * scoredMatch.AffinityScore
                 : scoredMatch.Compat.BaseScore;
+
 
             // Make an ML.NET prediction only when a trained model is available.
             if (mlModel != null && mlModel.IsTrained)

@@ -299,12 +299,10 @@ namespace DateConnect.Matching
             return actions;
         }
 
-        // Retrieves historical Like and Pass decisions from all users for shared ML.NET training.
-        public async Task<List<MatchTrainingAction>> LoadAllTrainingActionsAsync()
-        {
-            List<MatchTrainingAction> trainingActions =
-                new List<MatchTrainingAction>();
 
+        // Retrieves historical Like and Dislike decisions from all users for shared ML.NET training.
+        public async Task<List<LikeDislikeDecision>> LoadAllTrainingActionsAsync()
+        {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
                 // Loads the historical decisions made by all users.
@@ -314,33 +312,41 @@ namespace DateConnect.Matching
                         .ThenBy(action => action.ActionID)
                         .ToListAsync();
 
-                // Converts each database decision into a training action.
-                foreach (LikeDislikeDecision savedAction in savedActions)
-                {
-                    MatchTrainingAction trainingAction = new MatchTrainingAction();
-
-                    trainingAction.UserId = savedAction.UserID;
-                    trainingAction.TargetUserId = savedAction.TargetUserID;
-
-                    trainingAction.Liked = string.Equals(
-                        savedAction.Action,
-                        "LIKE",
-                        StringComparison.OrdinalIgnoreCase);
-
-                    trainingActions.Add(trainingAction);
-                }
+                return savedActions;
             }
-
-            return trainingActions;
         }
 
-        // Converts historical Like and Pass decisions into ML.NET training data.
+        // Gets the highest ActionID currently recorded in the database.
+        public async Task<int> GetLatestActionIdAsync()
+        {
+            using (DateConnectDbContext databaseContext =
+                new DateConnectDbContext())
+            {
+                return await databaseContext.MatchActions
+                    .Select(action => (int?)action.ActionID)
+                    .MaxAsync() ?? 0;
+            }
+        }
+
+        // Counts decisions recorded after the last successful ML.NET training.
+        public async Task<int> CountNewActionsAsync(int lastTrainedActionId)
+        {
+            using (DateConnectDbContext databaseContext =
+                new DateConnectDbContext())
+            {
+                return await databaseContext.MatchActions
+                    .CountAsync(action =>
+                        action.ActionID > lastTrainedActionId);
+            }
+        }
+
+        // Converts historical Like and Dislike decisions into ML.NET training data.
         public async Task<List<MatchTrainingData>> LoadTrainingDataAsync()
         {
             List<MatchTrainingData> trainingData =
                 new List<MatchTrainingData>();
 
-            List<MatchTrainingAction> trainingActions =
+            List<LikeDislikeDecision> trainingActions =
                 await LoadAllTrainingActionsAsync();
 
             DynamicArray<MatchProfile> profiles =
@@ -349,36 +355,27 @@ namespace DateConnect.Matching
             WeightedMatchingStrategy matchingStrategy =
                 new WeightedMatchingStrategy();
 
-            foreach (MatchTrainingAction action in trainingActions)
+            foreach (LikeDislikeDecision action in trainingActions)
             {
                 MatchProfile? viewer = null;
                 MatchProfile? target = null;
 
-                // Find the profile of the person who made the decision and the profile of the person they evaluated.
+                // Find the profiles of the people involved in the decision.
                 for (int i = 0; i < profiles.Count; i++)
                 {
-                    if (profiles[i].UserId == action.UserId)
-                    {
+                    if (profiles[i].UserId == action.UserID)
                         viewer = profiles[i];
-                    }
 
-                    if (profiles[i].UserId == action.TargetUserId)
-                    {
+                    if (profiles[i].UserId == action.TargetUserID)
                         target = profiles[i];
-                    }
 
-                    // Stop searching when both profiles are found.
                     if (viewer != null && target != null)
-                    {
                         break;
-                    }
                 }
 
                 // Skip the decision if either profile cannot be found.
                 if (viewer == null || target == null)
-                {
                     continue;
-                }
 
                 // Calculate the four compatibility features.
                 CompatibilityResult result =
@@ -388,30 +385,32 @@ namespace DateConnect.Matching
 
                 trainingRecord.InterestScore =
                     result.InterestScore.HasValue
-                        ? (float)result.InterestScore.Value
-                        : 0.2f;
+                        ? (float)result.InterestScore.Value : 0.2f;
 
                 trainingRecord.AgeScore =
                     result.AgeScore.HasValue
-                        ? (float)result.AgeScore.Value
-                        : 0.2f;
+                        ? (float)result.AgeScore.Value : 0.2f;
 
                 trainingRecord.BioScore =
                     result.BioScore.HasValue
-                        ? (float)result.BioScore.Value
-                        : 0.2f;
+                        ? (float)result.BioScore.Value : 0.2f;
 
                 trainingRecord.LocationScore =
                     result.LocationScore.HasValue
-                        ? (float)result.LocationScore.Value
-                        : 0.2f;
-                trainingRecord.Liked = action.Liked;
+                        ? (float)result.LocationScore.Value : 0.2f;
+
+                // Convert the database string into the ML.NET Boolean label.
+                trainingRecord.Liked = string.Equals(
+                    action.Action,
+                    "LIKE",
+                    StringComparison.OrdinalIgnoreCase);
 
                 trainingData.Add(trainingRecord);
             }
 
             return trainingData;
         }
+
 
         // Saves a like or pass asynchronously. Updates the existing row if this user has already acted on the target.
         public async Task SaveActionAsync(int userId, int targetUserId, bool liked)
