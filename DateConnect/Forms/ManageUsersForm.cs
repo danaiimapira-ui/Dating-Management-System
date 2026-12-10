@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using DateConnect.Data;
+using DateConnect.Helpers;
 
 namespace DateConnect
 {
@@ -424,6 +425,8 @@ namespace DateConnect
                             .Where(notification => notification.UserID == profile.UserID || notification.RelatedUserID == profile.UserID));
 
                         databaseContext.PostLikes.RemoveRange(userPostLikes);
+
+                        CommentHelper.RemoveUserComments(databaseContext, profile.UserID);
 
                         // Find and delete the user's profile
                         DatingProfile? databaseProfile = databaseContext.Profiles

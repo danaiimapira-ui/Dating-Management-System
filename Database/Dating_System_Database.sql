@@ -184,7 +184,7 @@ CREATE TABLE Notifications (
     Title NVARCHAR(100) NOT NULL,
     Message NVARCHAR(500) NOT NULL,
     NotificationType VARCHAR(20) NOT NULL
-                CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT')),
+                CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY')),
     RelatedUserID INT NULL,
     IsRead BIT NOT NULL DEFAULT 0,
     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
@@ -271,6 +271,21 @@ CREATE TABLE PostLikes
     CONSTRAINT FK_PostLikes_Posts FOREIGN KEY (PostID) REFERENCES Posts(PostID) ON DELETE CASCADE,
     CONSTRAINT FK_PostLikes_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID)
 );
+
+IF OBJECT_ID('dbo.PostComments', 'U') IS NULL
+CREATE TABLE PostComments
+(
+    CommentID       INT IDENTITY(1,1) PRIMARY KEY,
+    PostID          INT NOT NULL,
+    UserID          INT NOT NULL,
+    ParentCommentID INT NULL,
+    CommentText     NVARCHAR(300) NOT NULL,
+    CreatedAt       DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT CK_PostComments_HasText CHECK (LEN(LTRIM(RTRIM(CommentText))) > 0),
+    CONSTRAINT FK_PostComments_Posts FOREIGN KEY (PostID) REFERENCES Posts(PostID) ON DELETE CASCADE,
+    CONSTRAINT FK_PostComments_UserAccounts FOREIGN KEY (UserID) REFERENCES UserAccounts(UserID),
+    CONSTRAINT FK_PostComments_Parent FOREIGN KEY (ParentCommentID) REFERENCES PostComments(CommentID)
+);
 GO
 
 DECLARE @NotificationTypeConstraint NVARCHAR(200);
@@ -279,7 +294,7 @@ SELECT @NotificationTypeConstraint = name
 FROM sys.check_constraints
 WHERE parent_object_id = OBJECT_ID('dbo.Notifications')
   AND definition LIKE '%NotificationType%'
-  AND definition NOT LIKE '%ACCOUNT%';
+  AND definition NOT LIKE '%REPLY%';
 
 IF @NotificationTypeConstraint IS NOT NULL
 BEGIN
@@ -287,12 +302,22 @@ BEGIN
 
     ALTER TABLE dbo.Notifications
     ADD CONSTRAINT CK_Notifications_NotificationType
-    CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT'));
+    CHECK (NotificationType IN ('LIKE', 'MATCH', 'MATCH_FAILED', 'MESSAGE', 'ACCOUNT', 'COMMENT', 'REPLY'));
 END
+GO
+
+IF COL_LENGTH('dbo.Notifications', 'RelatedPostID') IS NULL
+ALTER TABLE dbo.Notifications ADD RelatedPostID INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_PostComments_Post_CreatedAt'
+                 AND object_id = OBJECT_ID('dbo.PostComments'))
+EXEC('CREATE INDEX IX_PostComments_Post_CreatedAt ON PostComments (PostID, CreatedAt)');
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes
                WHERE name = 'IX_ProfileViews_Viewer_ViewedAt'
                  AND object_id = OBJECT_ID('dbo.ProfileViews'))
-CREATE INDEX IX_ProfileViews_Viewer_ViewedAt ON ProfileViews (ViewerUserID, ViewedAt DESC);
+EXEC('CREATE INDEX IX_ProfileViews_Viewer_ViewedAt ON ProfileViews (ViewerUserID, ViewedAt DESC)');
 GO

@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 
 namespace DateConnect.Models
 {
@@ -16,6 +15,8 @@ namespace DateConnect.Models
         public string NotificationType { get; set; } = "";
 
         public int? RelatedUserID { get; set; }
+
+        public int? RelatedPostID { get; set; }
 
         public bool IsRead { get; set; } = false;
 

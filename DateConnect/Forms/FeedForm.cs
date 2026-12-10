@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using DateConnect.Data;
+using DateConnect.Helpers;
 using DateConnect.Models;
 
 namespace DateConnect
@@ -15,8 +16,13 @@ namespace DateConnect
     {
         private const int PostsPerPage = 10;
         private const int MaximumPhotoWidth = 1080;
+        private const int MaximumCommentLength = 300;
+        private const int CommentCountWarning = 250;
+        private const int RepliesShown = 2;
+        private const int MaximumIndentLevel = 4;
 
         private readonly int currentUserID;
+        private readonly int focusPostID;
         private int currentProfileID;
         private string currentName = "";
         private byte[]? currentPicture;
@@ -35,6 +41,8 @@ namespace DateConnect
         private readonly Color lineColour = Color.FromArgb(240, 225, 230);
         private readonly Color darkText = Color.FromArgb(40, 30, 35);
         private readonly Color mutedText = Color.FromArgb(130, 100, 112);
+        private readonly Color bubbleColour = Color.FromArgb(250, 242, 245);
+        private readonly Color threadColour = Color.FromArgb(240, 205, 216);
 
         private readonly Font nameFont = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
         private readonly Font metaFont = new Font("Segoe UI", 9F);
@@ -43,6 +51,14 @@ namespace DateConnect
         private readonly Font initialsFont = new Font("Segoe UI", 11F, FontStyle.Bold);
         private readonly Font emptyTitleFont = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
         private readonly Font emptyTextFont = new Font("Segoe UI", 9.6F);
+        private readonly Font commentNameFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
+        private readonly Font commentFont = new Font("Segoe UI", 10.2F);
+        private readonly Font commentMentionFont = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+        private readonly Font commentMetaFont = new Font("Segoe UI", 8.6F);
+        private readonly Font commentLinkFont = new Font("Segoe UI Semibold", 8.6F, FontStyle.Bold);
+        private readonly Font commentLinkHoverFont = new Font("Segoe UI Semibold", 8.6F, FontStyle.Bold | FontStyle.Underline);
+        private readonly Font commentInitialsFont = new Font("Segoe UI", 9.6F, FontStyle.Bold);
+        private readonly Font smallInitialsFont = new Font("Segoe UI", 8.4F, FontStyle.Bold);
 
         public FeedForm(int userID)
         {
@@ -59,8 +75,19 @@ namespace DateConnect
             HighlightTab();
         }
 
+        public FeedForm(int userID, int postID) : this(userID)
+        {
+            focusPostID = postID;
+        }
+
         private void FeedForm_Load(object? sender, EventArgs e)
         {
+            if (focusPostID != 0)
+            {
+                panelIntro.Visible = false;
+                roundedPanelComposer.Visible = false;
+            }
+
             SetColumnWidth(GetTargetColumnWidth());
             LayoutComposer();
             LoadPosts(true);
@@ -494,7 +521,11 @@ namespace DateConnect
                     .Where(post => !databaseContext.UserAccounts.Any(account =>
                         account.UserID == post.UserID && account.AccountStatus == "Banned"));
 
-                if (currentTab == "MyPosts")
+                if (focusPostID != 0)
+                {
+                    query = query.Where(post => post.PostID == focusPostID);
+                }
+                else if (currentTab == "MyPosts")
                 {
                     query = query.Where(post => post.UserID == currentUserID);
                 }
@@ -550,6 +581,12 @@ namespace DateConnect
                     .ToList()
                     .ToDictionary(profile => profile.UserID, profile => profile.Name);
 
+                HashSet<int> hiddenCommenterIDs = GetHiddenUserIDs(databaseContext);
+
+                List<PostComment> visibleComments = KeepVisibleComments(databaseContext.PostComments
+                    .Where(comment => postIDs.Contains(comment.PostID))
+                    .ToList(), hiddenCommenterIDs);
+
                 List<FeedPost> feedPosts = new List<FeedPost>();
 
                 foreach (Post post in posts)
@@ -583,6 +620,8 @@ namespace DateConnect
                         .Where(name => name != "")
                         .Select(name => name.Split(' ')[0])
                         .ToList();
+
+                    feedPost.CommentCount = visibleComments.Count(comment => comment.PostID == post.PostID);
 
                     feedPosts.Add(feedPost);
                 }
@@ -697,6 +736,16 @@ namespace DateConnect
             UpdateHeartButton(heartButton, post);
             card.Controls.Add(heartButton);
 
+            RoundedButton commentButton = CreateActionButton("", buttonHeight);
+            commentButton.Location = new Point(heartButton.Right + ScaleForScreen(6), top);
+            card.Controls.Add(commentButton);
+
+            CommentArea commentArea = new CommentArea();
+            commentArea.Card = card;
+            commentArea.Post = post;
+            commentArea.HeartButton = heartButton;
+            commentArea.CommentButton = commentButton;
+
             if (isMine)
             {
                 Label likedByLabel = new Label();
@@ -705,9 +754,12 @@ namespace DateConnect
                 likedByLabel.ForeColor = mutedText;
                 likedByLabel.BackColor = Color.White;
                 likedByLabel.Text = GetLikedByText(post);
-                likedByLabel.Location = new Point(heartButton.Right + ScaleForScreen(8),
+                likedByLabel.Location = new Point(commentButton.Right + ScaleForScreen(8),
                     top + (buttonHeight - likedByLabel.PreferredHeight) / 2);
                 card.Controls.Add(likedByLabel);
+
+                commentArea.NextControl = likedByLabel;
+                commentArea.NextGap = ScaleForScreen(8);
 
                 heartButton.Click += (sender, e) =>
                 {
@@ -722,12 +774,35 @@ namespace DateConnect
                 RoundedButton profileButton = CreateActionButton("View profile", buttonHeight);
                 profileButton.IconText = "";
                 profileButton.Width = TextRenderer.MeasureText("View profile", actionFont).Width + ScaleForScreen(48);
-                profileButton.Location = new Point(heartButton.Right + ScaleForScreen(6), top);
+                profileButton.Location = new Point(commentButton.Right + ScaleForScreen(6), top);
                 profileButton.Click += (sender, e) => OpenProfile(post);
                 card.Controls.Add(profileButton);
+
+                commentArea.NextControl = profileButton;
+                commentArea.NextGap = ScaleForScreen(6);
             }
 
-            card.Height = top + buttonHeight + ScaleForScreen(10);
+            heartButton.Click += (sender, e) => PlaceActionButtons(commentArea);
+            commentButton.Click += (sender, e) => ToggleComments(commentArea);
+
+            Panel commentsPanel = new Panel();
+            commentsPanel.BackColor = Color.White;
+            commentsPanel.Location = new Point(padding, top + buttonHeight + ScaleForScreen(6));
+            commentsPanel.Width = innerWidth;
+            commentsPanel.Visible = false;
+            card.Controls.Add(commentsPanel);
+
+            commentArea.Panel = commentsPanel;
+            commentArea.ClosedHeight = top + buttonHeight + ScaleForScreen(10);
+            UpdateCommentButton(commentArea);
+
+            card.Height = commentArea.ClosedHeight;
+
+            if (post.PostID == focusPostID && LoadComments(post))
+            {
+                post.CommentsOpen = true;
+                RenderComments(commentArea);
+            }
 
             return card;
         }
@@ -970,6 +1045,929 @@ namespace DateConnect
             }
         }
 
+        private HashSet<int> GetHiddenUserIDs(DateConnectDbContext databaseContext)
+        {
+            HashSet<int> hiddenUserIDs = databaseContext.BlockedUsers
+                .Where(block => block.BlockerUserID == currentUserID || block.BlockedUserID == currentUserID)
+                .Select(block => block.BlockerUserID == currentUserID ? block.BlockedUserID : block.BlockerUserID)
+                .ToHashSet();
+
+            hiddenUserIDs.UnionWith(databaseContext.UserAccounts
+                .Where(account => account.AccountStatus == "Banned")
+                .Select(account => account.UserID));
+
+            return hiddenUserIDs;
+        }
+
+        private static List<PostComment> KeepVisibleComments(List<PostComment> comments, HashSet<int> hiddenUserIDs)
+        {
+            HashSet<int> keptIDs = new HashSet<int>();
+            List<PostComment> keptComments = new List<PostComment>();
+
+            foreach (PostComment comment in comments.OrderBy(item => item.CommentID))
+            {
+                bool parentKept = comment.ParentCommentID == null || keptIDs.Contains(comment.ParentCommentID.Value);
+
+                if (parentKept && !hiddenUserIDs.Contains(comment.UserID))
+                {
+                    keptIDs.Add(comment.CommentID);
+                    keptComments.Add(comment);
+                }
+            }
+
+            return keptComments;
+        }
+
+        private bool LoadComments(FeedPost post)
+        {
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    HashSet<int> hiddenUserIDs = GetHiddenUserIDs(databaseContext);
+
+                    List<PostComment> comments = KeepVisibleComments(databaseContext.PostComments
+                        .Where(comment => comment.PostID == post.PostID)
+                        .ToList(), hiddenUserIDs);
+
+                    List<int> authorIDs = comments.Select(comment => comment.UserID).Distinct().ToList();
+
+                    var profiles = databaseContext.Profiles
+                        .Where(profile => authorIDs.Contains(profile.UserID))
+                        .Select(profile => new
+                        {
+                            profile.UserID,
+                            profile.ProfileID,
+                            profile.Name,
+                            profile.ProfilePictureData
+                        })
+                        .ToList()
+                        .ToDictionary(profile => profile.UserID);
+
+                    List<FeedComment> feedComments = new List<FeedComment>();
+                    Dictionary<int, string> namesByCommentID = new Dictionary<int, string>();
+
+                    foreach (PostComment comment in comments)
+                    {
+                        FeedComment feedComment = new FeedComment();
+                        feedComment.CommentID = comment.CommentID;
+                        feedComment.ParentCommentID = comment.ParentCommentID;
+                        feedComment.UserID = comment.UserID;
+                        feedComment.Text = comment.CommentText;
+                        feedComment.CreatedAt = comment.CreatedAt;
+
+                        if (profiles.TryGetValue(comment.UserID, out var profile))
+                        {
+                            feedComment.ProfileID = profile.ProfileID;
+                            feedComment.Name = profile.Name;
+                            feedComment.Picture = profile.ProfilePictureData;
+                        }
+
+                        if (comment.ParentCommentID.HasValue)
+                        {
+                            feedComment.ReplyToName = CommentHelper.GetFirstName(
+                                namesByCommentID.GetValueOrDefault(comment.ParentCommentID.Value, ""));
+                        }
+
+                        namesByCommentID[comment.CommentID] = feedComment.Name;
+                        feedComments.Add(feedComment);
+                    }
+
+                    post.Comments = feedComments;
+                    post.CommentCount = feedComments.Count;
+                    post.ExpandedCommentIDs.RemoveWhere(commentID => !namesByCommentID.ContainsKey(commentID));
+
+                    if (post.ReplyToCommentID.HasValue && !namesByCommentID.ContainsKey(post.ReplyToCommentID.Value))
+                    {
+                        post.ReplyToCommentID = null;
+                        post.ReplyDraft = "";
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load the comments: " + (ex.InnerException ?? ex).Message, "Moments",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        private void PlaceActionButtons(CommentArea area)
+        {
+            area.CommentButton.Left = area.HeartButton.Right + ScaleForScreen(6);
+
+            if (area.NextControl != null)
+            {
+                area.NextControl.Left = area.CommentButton.Right + area.NextGap;
+            }
+        }
+
+        private void UpdateCommentButton(CommentArea area)
+        {
+            int count = area.Post.CommentCount;
+            RoundedButton commentButton = area.CommentButton;
+
+            commentButton.IconText = "";
+            commentButton.Text = count == 0 ? "Comment" : count == 1 ? "1 comment" : count + " comments";
+            commentButton.Width = TextRenderer.MeasureText(commentButton.Text, actionFont).Width + ScaleForScreen(48);
+            commentButton.BackColor = area.Post.CommentsOpen ? paleRose : Color.White;
+            commentButton.Invalidate();
+
+            PlaceActionButtons(area);
+        }
+
+        private void ToggleComments(CommentArea area)
+        {
+            FeedPost post = area.Post;
+
+            if (post.CommentsOpen)
+            {
+                post.CommentsOpen = false;
+                post.ReplyToCommentID = null;
+                post.ReplyDraft = "";
+                RenderComments(area);
+                return;
+            }
+
+            if (!LoadComments(post))
+            {
+                return;
+            }
+
+            post.CommentsOpen = true;
+            RenderComments(area);
+        }
+
+        private void RenderComments(CommentArea area, string focusTarget = "")
+        {
+            FeedPost post = area.Post;
+            Panel commentsPanel = area.Panel;
+
+            area.Card.SuspendLayout();
+            commentsPanel.SuspendLayout();
+
+            foreach (Control oldControl in commentsPanel.Controls.Cast<Control>().ToList())
+            {
+                commentsPanel.Controls.Remove(oldControl);
+                oldControl.Dispose();
+            }
+
+            area.MainBox = null;
+            area.ReplyBox = null;
+            UpdateCommentButton(area);
+
+            if (post.CommentsOpen)
+            {
+                Panel linePanel = new Panel();
+                linePanel.BackColor = lineColour;
+                linePanel.Location = new Point(0, 0);
+                linePanel.Size = new Size(commentsPanel.Width, 1);
+                commentsPanel.Controls.Add(linePanel);
+
+                int top = ScaleForScreen(14);
+
+                List<FeedComment> topComments = post.Comments
+                    .Where(comment => comment.ParentCommentID == null)
+                    .ToList();
+
+                if (topComments.Count == 0)
+                {
+                    Label emptyLabel = new Label();
+                    emptyLabel.AutoSize = true;
+                    emptyLabel.Font = metaFont;
+                    emptyLabel.ForeColor = mutedText;
+                    emptyLabel.BackColor = Color.White;
+                    emptyLabel.Text = "No comments yet. Start the conversation.";
+                    emptyLabel.Location = new Point(0, top);
+                    commentsPanel.Controls.Add(emptyLabel);
+
+                    top += emptyLabel.PreferredHeight + ScaleForScreen(12);
+                }
+
+                foreach (FeedComment comment in topComments)
+                {
+                    top = AddCommentThread(area, comment, 0, top);
+                }
+
+                top = AddCommentBox(area, null, 0, top + ScaleForScreen(2));
+
+                commentsPanel.Height = top;
+                area.Card.Height = commentsPanel.Bottom + ScaleForScreen(10);
+            }
+            else
+            {
+                area.Card.Height = area.ClosedHeight;
+            }
+
+            commentsPanel.Visible = post.CommentsOpen;
+            commentsPanel.ResumeLayout();
+            area.Card.ResumeLayout();
+
+            TextBox? focusBox = null;
+
+            if (focusTarget == "reply")
+            {
+                focusBox = area.ReplyBox;
+            }
+            else if (focusTarget == "main")
+            {
+                focusBox = area.MainBox;
+            }
+
+            if (focusBox != null)
+            {
+                focusBox.Focus();
+                focusBox.SelectionStart = focusBox.TextLength;
+            }
+        }
+
+        private int AddCommentThread(CommentArea area, FeedComment comment, int depth, int top)
+        {
+            FeedPost post = area.Post;
+            int step = ScaleForScreen(40);
+            int indent = Math.Min(depth, MaximumIndentLevel) * step;
+            int childIndent = Math.Min(depth + 1, MaximumIndentLevel) * step;
+            int avatarSize = ScaleForScreen(depth == 0 ? 34 : 28);
+            int childAvatarSize = ScaleForScreen(28);
+
+            int rowTop = top;
+            top = AddCommentRow(area, comment, indent, avatarSize, top);
+
+            int lineX = indent + avatarSize / 2 - ScaleForScreen(1);
+            int lineStart = rowTop + avatarSize + ScaleForScreen(4);
+            int lineEnd = lineStart;
+            List<int> elbowTops = new List<int>();
+
+            if (post.ReplyToCommentID == comment.CommentID)
+            {
+                top = AddCommentBox(area, comment, childIndent, top);
+            }
+
+            List<FeedComment> replies = post.Comments
+                .Where(reply => reply.ParentCommentID == comment.CommentID)
+                .ToList();
+
+            int shownCount = post.ExpandedCommentIDs.Contains(comment.CommentID)
+                ? replies.Count
+                : Math.Min(RepliesShown, replies.Count);
+
+            foreach (FeedComment reply in replies.Take(shownCount))
+            {
+                int replyTop = top;
+                top = AddCommentThread(area, reply, depth + 1, top);
+
+                lineEnd = replyTop + childAvatarSize / 2;
+                elbowTops.Add(lineEnd);
+            }
+
+            if (replies.Count > shownCount)
+            {
+                int hiddenCount = replies.Count - shownCount;
+
+                Label moreLabel = CreateLinkLabel(
+                    hiddenCount == 1 ? "View 1 more reply" : "View " + hiddenCount + " more replies", burgundy);
+                moreLabel.Location = new Point(childIndent + ScaleForScreen(2), top);
+                moreLabel.Click += (sender, e) => BeginInvoke(new Action(() =>
+                {
+                    post.ExpandedCommentIDs.Add(comment.CommentID);
+                    RenderComments(area);
+                }));
+                area.Panel.Controls.Add(moreLabel);
+
+                lineEnd = top + moreLabel.PreferredHeight / 2;
+                elbowTops.Add(lineEnd);
+                top += moreLabel.PreferredHeight + ScaleForScreen(10);
+            }
+
+            if (childIndent > indent && lineEnd > lineStart)
+            {
+                int thickness = Math.Max(2, ScaleForScreen(2));
+
+                Panel threadLine = new Panel();
+                threadLine.BackColor = threadColour;
+                threadLine.Location = new Point(lineX, lineStart);
+                threadLine.Size = new Size(thickness, lineEnd - lineStart + thickness);
+                area.Panel.Controls.Add(threadLine);
+
+                foreach (int elbowTop in elbowTops)
+                {
+                    Panel elbowLine = new Panel();
+                    elbowLine.BackColor = threadColour;
+                    elbowLine.Location = new Point(lineX, elbowTop);
+                    elbowLine.Size = new Size(Math.Max(thickness, childIndent - ScaleForScreen(4) - lineX), thickness);
+                    area.Panel.Controls.Add(elbowLine);
+                }
+            }
+
+            return top;
+        }
+
+        private int AddCommentRow(CommentArea area, FeedComment comment, int left, int avatarSize, int top)
+        {
+            Panel commentsPanel = area.Panel;
+            bool isMine = comment.UserID == currentUserID;
+
+            Label avatarLabel = CreateCommentAvatar(comment.Name, comment.Picture, avatarSize);
+            avatarLabel.Location = new Point(left, top);
+            commentsPanel.Controls.Add(avatarLabel);
+
+            int bubbleLeft = avatarLabel.Right + ScaleForScreen(8);
+            int paddingX = ScaleForScreen(12);
+            int paddingY = ScaleForScreen(7);
+            int dotsSize = ScaleForScreen(28);
+            int maximumTextWidth = Math.Max(ScaleForScreen(120),
+                commentsPanel.Width - bubbleLeft - paddingX * 2 - dotsSize - ScaleForScreen(8));
+
+            RoundedPanel bubble = new RoundedPanel();
+            bubble.BackColor = bubbleColour;
+            bubble.BorderColor = bubbleColour;
+            bubble.CornerRadius = 12;
+            bubble.Location = new Point(bubbleLeft, top);
+
+            Label nameLabel = new Label();
+            nameLabel.AutoSize = true;
+            nameLabel.Font = commentNameFont;
+            nameLabel.ForeColor = darkText;
+            nameLabel.BackColor = bubbleColour;
+            nameLabel.UseMnemonic = false;
+            nameLabel.Text = comment.Name;
+            nameLabel.Location = new Point(paddingX, paddingY);
+            bubble.Controls.Add(nameLabel);
+
+            int headerRight = nameLabel.Left + nameLabel.PreferredWidth;
+
+            CommentTextLabel textLabel = new CommentTextLabel();
+            textLabel.BackColor = bubbleColour;
+            textLabel.BodyFont = commentFont;
+            textLabel.MentionFont = commentMentionFont;
+            textLabel.BodyColour = darkText;
+            textLabel.MentionColour = burgundy;
+            textLabel.Mention = comment.ReplyToName;
+            textLabel.Body = comment.Text;
+            textLabel.Size = textLabel.Arrange(maximumTextWidth);
+            textLabel.Location = new Point(paddingX, nameLabel.Top + nameLabel.PreferredHeight + ScaleForScreen(1));
+            bubble.Controls.Add(textLabel);
+
+            bubble.Size = new Size(Math.Max(headerRight, textLabel.Right) + paddingX, textLabel.Bottom + paddingY);
+            commentsPanel.Controls.Add(bubble);
+
+            if (!isMine && comment.ProfileID != 0)
+            {
+                foreach (Control part in new Control[] { avatarLabel, nameLabel })
+                {
+                    part.Cursor = Cursors.Hand;
+                    part.Click += (sender, e) => ViewProfileForm.ShowForUser(this, currentUserID, comment.ProfileID);
+                }
+            }
+
+            int metaTop = bubble.Bottom + ScaleForScreen(3);
+
+            Label timeLabel = new Label();
+            timeLabel.AutoSize = true;
+            timeLabel.Font = commentMetaFont;
+            timeLabel.ForeColor = mutedText;
+            timeLabel.BackColor = Color.White;
+            timeLabel.Text = GetShortTime(comment.CreatedAt);
+            timeLabel.Location = new Point(bubbleLeft + paddingX, metaTop);
+            commentsPanel.Controls.Add(timeLabel);
+
+            Label replyLabel = CreateLinkLabel("Reply", mutedText);
+            replyLabel.Location = new Point(timeLabel.Left + timeLabel.PreferredWidth + ScaleForScreen(12), metaTop);
+            replyLabel.Click += (sender, e) => BeginInvoke(new Action(() => StartReply(area, comment)));
+            commentsPanel.Controls.Add(replyLabel);
+
+            if (isMine)
+            {
+                Label dotsLabel = new Label();
+                dotsLabel.Size = new Size(dotsSize, dotsSize);
+                dotsLabel.BackColor = Color.White;
+                dotsLabel.Cursor = Cursors.Hand;
+                dotsLabel.Location = new Point(bubble.Right + ScaleForScreen(4),
+                    bubble.Top + Math.Max(0, (Math.Min(bubble.Height, ScaleForScreen(44)) - dotsSize) / 2));
+                dotsLabel.Paint += CommentDots_Paint;
+                dotsLabel.MouseEnter += (sender, e) =>
+                {
+                    dotsLabel.Tag = true;
+                    dotsLabel.Invalidate();
+                };
+                dotsLabel.MouseLeave += (sender, e) =>
+                {
+                    dotsLabel.Tag = null;
+                    dotsLabel.Invalidate();
+                };
+                dotsLabel.Click += (sender, e) => ShowCommentMenu(dotsLabel, area, comment);
+                commentsPanel.Controls.Add(dotsLabel);
+            }
+
+            int bottom = metaTop + Math.Max(timeLabel.PreferredHeight, replyLabel.PreferredHeight) + ScaleForScreen(10);
+            return Math.Max(bottom, avatarLabel.Bottom + ScaleForScreen(10));
+        }
+
+        private int AddCommentBox(CommentArea area, FeedComment? parent, int left, int top)
+        {
+            FeedPost post = area.Post;
+            Panel commentsPanel = area.Panel;
+            bool isReply = parent != null;
+
+            int avatarSize = ScaleForScreen(28);
+            int boxHeight = ScaleForScreen(38);
+            int boxLeft = left + avatarSize + ScaleForScreen(8);
+            int boxWidth = Math.Max(ScaleForScreen(160), commentsPanel.Width - boxLeft - boxHeight - ScaleForScreen(8));
+
+            if (parent != null)
+            {
+                Label replyingLabel = new Label();
+                replyingLabel.AutoSize = true;
+                replyingLabel.Font = commentMetaFont;
+                replyingLabel.ForeColor = mutedText;
+                replyingLabel.BackColor = Color.White;
+                replyingLabel.UseMnemonic = false;
+                replyingLabel.Text = "Replying to " + parent.Name;
+                replyingLabel.Location = new Point(boxLeft + ScaleForScreen(14), top);
+                commentsPanel.Controls.Add(replyingLabel);
+
+                Label cancelLabel = CreateLinkLabel("Cancel", burgundy);
+                cancelLabel.Location = new Point(replyingLabel.Left + replyingLabel.PreferredWidth + ScaleForScreen(8), top);
+                cancelLabel.Click += (sender, e) => BeginInvoke(new Action(() => CancelReply(area)));
+                commentsPanel.Controls.Add(cancelLabel);
+
+                top += Math.Max(replyingLabel.PreferredHeight, cancelLabel.PreferredHeight) + ScaleForScreen(6);
+            }
+
+            Label avatarLabel = CreateCommentAvatar(currentName, currentPicture, avatarSize);
+            avatarLabel.Location = new Point(left, top + (boxHeight - avatarSize) / 2);
+            commentsPanel.Controls.Add(avatarLabel);
+
+            RoundedPanel boxPanel = new RoundedPanel();
+            boxPanel.BackColor = Color.White;
+            boxPanel.BorderColor = inputBorder;
+            boxPanel.CornerRadius = 18;
+            boxPanel.Cursor = Cursors.IBeam;
+            boxPanel.Location = new Point(boxLeft, top);
+            boxPanel.Size = new Size(boxWidth, boxHeight);
+
+            Label countLabel = new Label();
+            countLabel.AutoSize = false;
+            countLabel.Font = commentMetaFont;
+            countLabel.ForeColor = mutedText;
+            countLabel.BackColor = Color.White;
+            countLabel.TextAlign = ContentAlignment.MiddleRight;
+            countLabel.Size = new Size(ScaleForScreen(64), boxHeight - ScaleForScreen(8));
+            countLabel.Location = new Point(boxWidth - ScaleForScreen(14) - countLabel.Width, ScaleForScreen(4));
+            countLabel.Visible = false;
+
+            TextBox commentBox = new TextBox();
+            commentBox.BorderStyle = BorderStyle.None;
+            commentBox.Font = commentFont;
+            commentBox.ForeColor = darkText;
+            commentBox.BackColor = Color.White;
+            commentBox.MaxLength = MaximumCommentLength;
+            commentBox.PlaceholderText = parent != null
+                ? "Reply to " + CommentHelper.GetFirstName(parent.Name) + "..."
+                : "Write a comment...";
+            commentBox.Text = isReply ? post.ReplyDraft : post.CommentDraft;
+            commentBox.Location = new Point(ScaleForScreen(14), (boxHeight - commentBox.Height) / 2);
+
+            void UpdateCount()
+            {
+                bool showCount = commentBox.TextLength >= CommentCountWarning;
+                countLabel.Text = commentBox.TextLength + " / " + MaximumCommentLength;
+                countLabel.Visible = showCount;
+                commentBox.Width = boxWidth - ScaleForScreen(28) - (showCount ? countLabel.Width + ScaleForScreen(6) : 0);
+            }
+
+            UpdateCount();
+
+            commentBox.TextChanged += (sender, e) =>
+            {
+                if (isReply)
+                {
+                    post.ReplyDraft = commentBox.Text;
+                }
+                else
+                {
+                    post.CommentDraft = commentBox.Text;
+                }
+
+                UpdateCount();
+            };
+
+            commentBox.Enter += (sender, e) => boxPanel.BorderColor = burgundy;
+            commentBox.Leave += (sender, e) => boxPanel.BorderColor = inputBorder;
+
+            commentBox.KeyDown += (sender, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    BeginInvoke(new Action(() => AddComment(area, parent, commentBox.Text)));
+                }
+                else if (e.KeyCode == Keys.Escape && isReply)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    BeginInvoke(new Action(() => CancelReply(area)));
+                }
+            };
+
+            boxPanel.Click += (sender, e) => commentBox.Focus();
+            boxPanel.Controls.Add(commentBox);
+            boxPanel.Controls.Add(countLabel);
+            commentsPanel.Controls.Add(boxPanel);
+
+            RoundedButton sendButton = new RoundedButton();
+            sendButton.Size = new Size(boxHeight, boxHeight);
+            sendButton.CornerRadius = boxHeight / 2;
+            sendButton.BackColor = burgundy;
+            sendButton.BorderColor = burgundy;
+            sendButton.HoverBackColor = burgundyHover;
+            sendButton.ForeColor = Color.White;
+            sendButton.Font = actionFont;
+            sendButton.Cursor = Cursors.Hand;
+            sendButton.IconText = "";
+            sendButton.Text = "";
+            sendButton.Location = new Point(boxPanel.Right + ScaleForScreen(8), top);
+            sendButton.Click += (sender, e) => BeginInvoke(new Action(() => AddComment(area, parent, commentBox.Text)));
+            commentsPanel.Controls.Add(sendButton);
+
+            if (isReply)
+            {
+                area.ReplyBox = commentBox;
+                return top + boxHeight + ScaleForScreen(12);
+            }
+
+            area.MainBox = commentBox;
+            return top + boxHeight + ScaleForScreen(4);
+        }
+
+        private Label CreateCommentAvatar(string name, byte[]? picture, int size)
+        {
+            Label avatarLabel = new Label();
+            avatarLabel.Size = new Size(size, size);
+            avatarLabel.BackColor = paleRose;
+            avatarLabel.ForeColor = burgundy;
+            avatarLabel.Font = size >= ScaleForScreen(32) ? commentInitialsFont : smallInitialsFont;
+            avatarLabel.Text = GetInitials(name);
+            avatarLabel.Paint += CircleLabel_Paint;
+            SetCirclePicture(avatarLabel, picture);
+            return avatarLabel;
+        }
+
+        private Label CreateLinkLabel(string text, Color colour)
+        {
+            Label linkLabel = new Label();
+            linkLabel.AutoSize = true;
+            linkLabel.Font = commentLinkFont;
+            linkLabel.ForeColor = colour;
+            linkLabel.BackColor = Color.White;
+            linkLabel.Cursor = Cursors.Hand;
+            linkLabel.UseMnemonic = false;
+            linkLabel.Text = text;
+            linkLabel.MouseEnter += (sender, e) =>
+            {
+                linkLabel.Font = commentLinkHoverFont;
+                linkLabel.ForeColor = burgundy;
+            };
+            linkLabel.MouseLeave += (sender, e) =>
+            {
+                linkLabel.Font = commentLinkFont;
+                linkLabel.ForeColor = colour;
+            };
+            return linkLabel;
+        }
+
+        private void CommentDots_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Label dotsLabel)
+            {
+                return;
+            }
+
+            Graphics graphics = e.Graphics;
+            graphics.Clear(dotsLabel.Parent?.BackColor ?? Color.White);
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+            if (dotsLabel.Tag is true)
+            {
+                using (SolidBrush hoverBrush = new SolidBrush(paleRose))
+                {
+                    graphics.FillEllipse(hoverBrush, 0, 0, dotsLabel.Width - 1, dotsLabel.Height - 1);
+                }
+            }
+
+            float scale = dotsLabel.DeviceDpi / 96f;
+            float dotSize = 3.6f * scale;
+            float gap = 5.4f * scale;
+            float centreX = dotsLabel.Width / 2f;
+            float centreY = dotsLabel.Height / 2f;
+
+            using (SolidBrush dotBrush = new SolidBrush(mutedText))
+            {
+                for (int dot = -1; dot <= 1; dot++)
+                {
+                    graphics.FillEllipse(dotBrush, centreX - dotSize / 2, centreY + dot * gap - dotSize / 2, dotSize, dotSize);
+                }
+            }
+        }
+
+        private void ShowCommentMenu(Label dotsLabel, CommentArea area, FeedComment comment)
+        {
+            ContextMenuStrip commentMenu = new ContextMenuStrip();
+            commentMenu.ShowImageMargin = true;
+            commentMenu.ImageScalingSize = new Size(24, 24);
+            commentMenu.ShowCheckMargin = false;
+            commentMenu.BackColor = Color.White;
+            commentMenu.Padding = new Padding(8);
+            commentMenu.DropShadowEnabled = false;
+            commentMenu.Renderer = new FeedMenuRenderer();
+
+            ToolStripMenuItem menuItem = new ToolStripMenuItem();
+            menuItem.Text = "Delete comment";
+            menuItem.Tag = "Delete";
+            menuItem.AutoSize = true;
+            menuItem.Font = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
+            menuItem.Padding = new Padding(ScaleForScreen(8), ScaleForScreen(10), ScaleForScreen(40), ScaleForScreen(10));
+            menuItem.ForeColor = burgundy;
+            menuItem.Click += (sender, e) => BeginInvoke(new Action(() => DeleteComment(area, comment)));
+            commentMenu.Items.Add(menuItem);
+
+            commentMenu.SizeChanged += (sender, e) =>
+            {
+                using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle(0, 0, commentMenu.Width, commentMenu.Height), 12))
+                {
+                    commentMenu.Region = new Region(menuPath);
+                }
+            };
+
+            commentMenu.Opened += (sender, e) =>
+            {
+                dotsLabel.Tag = true;
+                dotsLabel.Invalidate();
+
+                using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(
+                    new Rectangle(0, 0, commentMenu.Width, commentMenu.Height), 12))
+                {
+                    commentMenu.Region = new Region(menuPath);
+                }
+            };
+
+            commentMenu.Closed += (sender, e) =>
+            {
+                if (!dotsLabel.IsDisposed)
+                {
+                    dotsLabel.Tag = null;
+                    dotsLabel.Invalidate();
+                }
+            };
+
+            commentMenu.Show(dotsLabel, new Point(dotsLabel.Width, dotsLabel.Height + ScaleForScreen(4)),
+                ToolStripDropDownDirection.BelowLeft);
+        }
+
+        private void StartReply(CommentArea area, FeedComment comment)
+        {
+            if (currentProfileID == 0)
+            {
+                MessageBox.Show("Please create your profile before replying.", "Moments",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (area.Post.ReplyToCommentID != comment.CommentID)
+            {
+                area.Post.ReplyToCommentID = comment.CommentID;
+                area.Post.ReplyDraft = "";
+            }
+
+            RenderComments(area, "reply");
+        }
+
+        private void CancelReply(CommentArea area)
+        {
+            area.Post.ReplyToCommentID = null;
+            area.Post.ReplyDraft = "";
+            RenderComments(area);
+        }
+
+        private void AddComment(CommentArea area, FeedComment? parent, string rawText)
+        {
+            FeedPost post = area.Post;
+            string commentText = rawText.Replace("\r", " ").Replace("\n", " ").Trim();
+
+            if (commentText == "")
+            {
+                return;
+            }
+
+            if (currentProfileID == 0)
+            {
+                MessageBox.Show("Please create your profile before commenting.", "Moments",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (commentText.Length > MaximumCommentLength)
+            {
+                commentText = commentText.Substring(0, MaximumCommentLength);
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    if (!databaseContext.Posts.Any(savedPost => savedPost.PostID == post.PostID))
+                    {
+                        MessageBox.Show("This post has been deleted.", "Moments",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        LoadPosts(true, Math.Max(PostsPerPage, postsShown));
+                        return;
+                    }
+
+                    if (parent != null && !databaseContext.PostComments.Any(savedComment => savedComment.CommentID == parent.CommentID))
+                    {
+                        MessageBox.Show("The comment you were replying to has been deleted.", "Moments",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        post.ReplyToCommentID = null;
+                        post.ReplyDraft = "";
+                        LoadComments(post);
+                        RenderComments(area);
+                        return;
+                    }
+
+                    databaseContext.PostComments.Add(new PostComment
+                    {
+                        PostID = post.PostID,
+                        UserID = currentUserID,
+                        ParentCommentID = parent?.CommentID,
+                        CommentText = commentText,
+                        CreatedAt = DateTime.Now
+                    });
+
+                    string firstName = CommentHelper.GetFirstName(currentName);
+                    HashSet<int> notifiedUserIDs = new HashSet<int> { currentUserID };
+
+                    if (parent != null && notifiedUserIDs.Add(parent.UserID))
+                    {
+                        databaseContext.Notifications.Add(CreateCommentNotification(post.PostID, parent.UserID, "New reply",
+                            CommentHelper.BuildNotificationMessage(firstName, commentText, true), "REPLY"));
+                    }
+
+                    if (notifiedUserIDs.Add(post.UserID))
+                    {
+                        databaseContext.Notifications.Add(CreateCommentNotification(post.PostID, post.UserID, "New comment",
+                            CommentHelper.BuildNotificationMessage(firstName, commentText, false), "COMMENT"));
+                    }
+
+                    databaseContext.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not post your comment: " + (ex.InnerException ?? ex).Message, "Moments",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (parent != null)
+            {
+                post.ReplyToCommentID = null;
+                post.ReplyDraft = "";
+                post.ExpandedCommentIDs.Add(parent.CommentID);
+            }
+            else
+            {
+                post.CommentDraft = "";
+            }
+
+            LoadComments(post);
+            RenderComments(area, parent == null ? "main" : "");
+        }
+
+        private Notification CreateCommentNotification(int postID, int userID, string title, string message, string notificationType)
+        {
+            return new Notification
+            {
+                UserID = userID,
+                Title = title,
+                Message = message,
+                NotificationType = notificationType,
+                RelatedUserID = currentUserID,
+                RelatedPostID = postID,
+                IsRead = false,
+                CreatedAt = DateTime.Now
+            };
+        }
+
+        private void DeleteComment(CommentArea area, FeedComment comment)
+        {
+            FeedPost post = area.Post;
+            List<int> threadIDs = GetThreadIDs(post.Comments, comment.CommentID);
+            int replyCount = threadIDs.Count - 1;
+
+            string question = "Delete this comment?";
+
+            if (replyCount == 1)
+            {
+                question += "\n\nThe reply under it will also be deleted.";
+            }
+            else if (replyCount > 1)
+            {
+                question += "\n\nThe " + replyCount + " replies under it will also be deleted.";
+            }
+
+            question += "\n\nThis cannot be undone.";
+
+            DialogResult answer = MessageBox.Show(question, "Delete comment",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+                {
+                    PostComment? savedComment = databaseContext.PostComments
+                        .FirstOrDefault(existingComment => existingComment.CommentID == comment.CommentID &&
+                                                           existingComment.UserID == currentUserID);
+
+                    if (savedComment != null)
+                    {
+                        CommentHelper.RemoveCommentAndReplies(databaseContext, savedComment);
+                        databaseContext.SaveChanges();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not delete the comment: " + (ex.InnerException ?? ex).Message, "Moments",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (post.ReplyToCommentID.HasValue && threadIDs.Contains(post.ReplyToCommentID.Value))
+            {
+                post.ReplyToCommentID = null;
+                post.ReplyDraft = "";
+            }
+
+            LoadComments(post);
+            RenderComments(area);
+        }
+
+        private static List<int> GetThreadIDs(List<FeedComment> comments, int commentID)
+        {
+            HashSet<int> threadIDs = new HashSet<int> { commentID };
+
+            foreach (FeedComment comment in comments.OrderBy(item => item.CommentID))
+            {
+                if (comment.ParentCommentID.HasValue && threadIDs.Contains(comment.ParentCommentID.Value))
+                {
+                    threadIDs.Add(comment.CommentID);
+                }
+            }
+
+            return threadIDs.ToList();
+        }
+
+        private string GetShortTime(DateTime createdAt)
+        {
+            TimeSpan age = DateTime.Now - createdAt;
+
+            if (age.TotalMinutes < 1)
+            {
+                return "now";
+            }
+
+            if (age.TotalHours < 1)
+            {
+                return (int)age.TotalMinutes + "m";
+            }
+
+            if (age.TotalDays < 1)
+            {
+                return (int)age.TotalHours + "h";
+            }
+
+            if (age.TotalDays < 7)
+            {
+                return (int)age.TotalDays + "d";
+            }
+
+            if (age.TotalDays < 28)
+            {
+                return (int)(age.TotalDays / 7) + "w";
+            }
+
+            return createdAt.ToString("dd MMM yyyy");
+        }
+
         private Control CreateEmptyCard()
         {
             RoundedPanel card = new RoundedPanel();
@@ -982,7 +1980,12 @@ namespace DateConnect
             string title = "No moments yet";
             string text = "Be the first to share something.";
 
-            if (currentTab == "MyPosts")
+            if (focusPostID != 0)
+            {
+                title = "This post is no longer available";
+                text = "It may have been deleted.";
+            }
+            else if (currentTab == "MyPosts")
             {
                 title = "You haven't shared anything yet";
                 text = "Share a moment so your matches get to know you better.";
@@ -1174,6 +2177,206 @@ namespace DateConnect
             public bool LikedByMe { get; set; }
 
             public List<string> LikerNames { get; set; } = new List<string>();
+
+            public int CommentCount { get; set; }
+
+            public bool CommentsOpen { get; set; }
+
+            public List<FeedComment> Comments { get; set; } = new List<FeedComment>();
+
+            public HashSet<int> ExpandedCommentIDs { get; set; } = new HashSet<int>();
+
+            public int? ReplyToCommentID { get; set; }
+
+            public string CommentDraft { get; set; } = "";
+
+            public string ReplyDraft { get; set; } = "";
+        }
+
+        private class FeedComment
+        {
+            public int CommentID { get; set; }
+
+            public int? ParentCommentID { get; set; }
+
+            public int UserID { get; set; }
+
+            public int ProfileID { get; set; }
+
+            public string Name { get; set; } = "DateConnect user";
+
+            public byte[]? Picture { get; set; }
+
+            public string Text { get; set; } = "";
+
+            public string ReplyToName { get; set; } = "";
+
+            public DateTime CreatedAt { get; set; }
+        }
+
+        private class CommentArea
+        {
+            public RoundedPanel Card { get; set; } = null!;
+
+            public Panel Panel { get; set; } = null!;
+
+            public RoundedButton HeartButton { get; set; } = null!;
+
+            public RoundedButton CommentButton { get; set; } = null!;
+
+            public Control? NextControl { get; set; }
+
+            public int NextGap { get; set; }
+
+            public FeedPost Post { get; set; } = null!;
+
+            public int ClosedHeight { get; set; }
+
+            public TextBox? MainBox { get; set; }
+
+            public TextBox? ReplyBox { get; set; }
+        }
+
+        private class CommentTextLabel : Control
+        {
+            private const TextFormatFlags TextFlags =
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+
+            private readonly List<TextPiece> pieces = new List<TextPiece>();
+
+            public string Mention = "";
+
+            public string Body = "";
+
+            public Font BodyFont = SystemFonts.DefaultFont;
+
+            public Font MentionFont = SystemFonts.DefaultFont;
+
+            public Color BodyColour = Color.Black;
+
+            public Color MentionColour = Color.Black;
+
+            public CommentTextLabel()
+            {
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                         ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            }
+
+            public Size Arrange(int maximumWidth)
+            {
+                pieces.Clear();
+
+                int lineHeight = Math.Max(
+                    TextRenderer.MeasureText("Ag", BodyFont, Size.Empty, TextFlags).Height,
+                    TextRenderer.MeasureText("Ag", MentionFont, Size.Empty, TextFlags).Height);
+
+                int spaceWidth = TextRenderer.MeasureText("a a", BodyFont, Size.Empty, TextFlags).Width -
+                                 TextRenderer.MeasureText("aa", BodyFont, Size.Empty, TextFlags).Width;
+
+                List<TextPiece> words = new List<TextPiece>();
+
+                if (Mention != "")
+                {
+                    words.Add(new TextPiece("@" + Mention, true));
+                }
+
+                foreach (string word in Body.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    words.Add(new TextPiece(word, false));
+                }
+
+                int x = 0;
+                int y = 0;
+                int widest = 0;
+
+                foreach (TextPiece word in words)
+                {
+                    Font font = word.IsMention ? MentionFont : BodyFont;
+
+                    foreach (string part in SplitLongWord(word.Text, font, maximumWidth))
+                    {
+                        int partWidth = TextRenderer.MeasureText(part, font, Size.Empty, TextFlags).Width;
+
+                        if (x > 0 && x + spaceWidth + partWidth > maximumWidth)
+                        {
+                            x = 0;
+                            y += lineHeight;
+                        }
+                        else if (x > 0)
+                        {
+                            x += spaceWidth;
+                        }
+
+                        TextPiece piece = new TextPiece(part, word.IsMention);
+                        piece.Location = new Point(x, y);
+                        pieces.Add(piece);
+
+                        x += partWidth;
+                        widest = Math.Max(widest, x);
+                    }
+                }
+
+                Invalidate();
+                return new Size(Math.Max(1, widest), y + lineHeight);
+            }
+
+            private static List<string> SplitLongWord(string word, Font font, int maximumWidth)
+            {
+                List<string> parts = new List<string>();
+
+                if (TextRenderer.MeasureText(word, font, Size.Empty, TextFlags).Width <= maximumWidth)
+                {
+                    parts.Add(word);
+                    return parts;
+                }
+
+                string current = "";
+
+                foreach (char letter in word)
+                {
+                    if (current != "" &&
+                        TextRenderer.MeasureText(current + letter, font, Size.Empty, TextFlags).Width > maximumWidth)
+                    {
+                        parts.Add(current);
+                        current = "";
+                    }
+
+                    current += letter;
+                }
+
+                if (current != "")
+                {
+                    parts.Add(current);
+                }
+
+                return parts;
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                e.Graphics.Clear(BackColor);
+
+                foreach (TextPiece piece in pieces)
+                {
+                    TextRenderer.DrawText(e.Graphics, piece.Text, piece.IsMention ? MentionFont : BodyFont,
+                        piece.Location, piece.IsMention ? MentionColour : BodyColour, TextFlags);
+                }
+            }
+
+            private class TextPiece
+            {
+                public TextPiece(string text, bool isMention)
+                {
+                    Text = text;
+                    IsMention = isMention;
+                }
+
+                public string Text { get; }
+
+                public bool IsMention { get; }
+
+                public Point Location { get; set; }
+            }
         }
 
         private class FeedMenuRenderer : ToolStripProfessionalRenderer

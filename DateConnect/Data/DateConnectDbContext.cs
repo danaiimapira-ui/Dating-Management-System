@@ -25,6 +25,7 @@ namespace DateConnect.Data
         public DbSet<BlockedUser> BlockedUsers { get; set; }
         public DbSet<Post> Posts { get; set; }
         public DbSet<PostLike> PostLikes { get; set; }
+        public DbSet<PostComment> PostComments { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -467,6 +468,44 @@ namespace DateConnect.Data
                     postLike.PostID,
                     postLike.UserID
                 }).IsUnique();
+            });
+
+            modelBuilder.Entity<PostComment>(entity =>
+            {
+                entity.ToTable("PostComments");
+
+                entity.HasKey(comment => comment.CommentID);
+
+                entity.Property(comment => comment.CommentID)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(comment => comment.CommentText)
+                    .HasMaxLength(300)
+                    .IsRequired();
+
+                entity.Property(comment => comment.CreatedAt)
+                    .HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne<Post>()
+                    .WithMany()
+                    .HasForeignKey(comment => comment.PostID)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne<UserAccount>()
+                    .WithMany()
+                    .HasForeignKey(comment => comment.UserID)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne<PostComment>()
+                    .WithMany()
+                    .HasForeignKey(comment => comment.ParentCommentID)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasIndex(comment => new
+                {
+                    comment.PostID,
+                    comment.CreatedAt
+                });
             });
         }
     }

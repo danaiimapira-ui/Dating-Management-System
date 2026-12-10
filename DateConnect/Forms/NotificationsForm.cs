@@ -36,6 +36,7 @@ namespace DateConnect.Forms
             public string Text { get; set; } = "";
             public string NotificationType { get; set; } = "";
             public int? RelatedUserID { get; set; }
+            public int? RelatedPostID { get; set; }
             public string RelatedName { get; set; } = "";
             public bool IsRead { get; set; }
             public DateTime CreatedAt { get; set; }
@@ -183,6 +184,7 @@ namespace DateConnect.Forms
                             Text = notification.Message,
                             NotificationType = notification.NotificationType,
                             RelatedUserID = notification.RelatedUserID,
+                            RelatedPostID = notification.RelatedPostID,
                             RelatedName = relatedName,
                             IsRead = notification.IsRead,
                             CreatedAt = notification.CreatedAt
@@ -438,6 +440,8 @@ namespace DateConnect.Forms
             if (item.NotificationType == "MATCH") return "";
             if (item.NotificationType == "LIKE") return "";
             if (item.NotificationType == "MATCH_FAILED") return "";
+            if (item.NotificationType == "COMMENT") return "";
+            if (item.NotificationType == "REPLY") return "";
             if (item.Title.Contains("Password")) return "";
             if (item.Title.Contains("Profile")) return "";
             return "";
@@ -544,9 +548,25 @@ namespace DateConnect.Forms
                     return;
                 }
 
+                bool isCommentNotification = item.NotificationType == "COMMENT" ||
+                                             item.NotificationType == "REPLY";
+
+                if (isCommentNotification && item.RelatedPostID.HasValue)
+                {
+                    using (FeedForm feedForm = new FeedForm(userID, item.RelatedPostID.Value))
+                    {
+                        feedForm.ShowDialog(this);
+                    }
+
+                    LoadNotifications(true);
+                    return;
+                }
+
                 bool opensProfile = item.NotificationType == "LIKE" ||
                                     item.NotificationType == "MATCH" ||
-                                    item.NotificationType == "MATCH_FAILED";
+                                    item.NotificationType == "MATCH_FAILED" ||
+                                    item.NotificationType == "COMMENT" ||
+                                    item.NotificationType == "REPLY";
 
                 if (opensProfile && item.RelatedUserID.HasValue)
                 {

@@ -119,6 +119,8 @@ namespace DateConnect
                             databaseContext.PostLikes.RemoveRange(databaseContext.PostLikes
                                 .Where(postLike => postLike.UserID == userID));
 
+                            CommentHelper.RemoveUserComments(databaseContext, userID);
+
                             databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
                                 .Where(request => request.SenderUserID == userID || request.ReceiverUserID == userID));
 
