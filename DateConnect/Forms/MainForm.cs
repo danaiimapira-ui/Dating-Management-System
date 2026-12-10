@@ -1,12 +1,14 @@
 ﻿using DateConnect.Data;
 using DateConnect.Forms;
+using DateConnect.MachineLearning;
 using DateConnect.Matching;
+using DateConnect.Models;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
-using DateConnect.Models;
-using System.Drawing.Drawing2D;
+using System.Threading.Tasks;
 
 namespace DateConnect
 {
@@ -17,6 +19,10 @@ namespace DateConnect
         private Button buttonNotification = null!;
         private Label labelNotificationCount = null!;
         private System.Windows.Forms.Timer notificationCountTimer = null!;
+        private readonly MatchRepository mlRepository = new MatchRepository();
+        private readonly MatchPredictionModel mlModel = new MatchPredictionModel();
+        private System.Windows.Forms.Timer mlRetrainingTimer = null!;
+        private bool isMlRetrainingCheckRunning = false;
         public MainForm(int userID, LoginForm loginForm)
         {
             InitializeComponent();
@@ -69,12 +75,28 @@ namespace DateConnect
             // Load the initial count
             LoadUnreadNotificationCount();
 
-            // Stop the timer when MainForm closes
+            // Stop timers when MainForm closes
             FormClosed += (s, e) =>
             {
                 notificationCountTimer.Stop();
                 notificationCountTimer.Dispose();
+
+                mlRetrainingTimer.Stop();
+                mlRetrainingTimer.Dispose();
             };
+
+            // Automatic ML.NET retraining timer
+            mlRetrainingTimer = new System.Windows.Forms.Timer();
+            mlRetrainingTimer.Interval = 24 * 60 * 60 * 1000;
+
+            mlRetrainingTimer.Tick += async (s, e) =>
+                await CheckMlRetrainingAsync();
+
+            mlRetrainingTimer.Start();
+
+            // Check whether ML.NET retraining is due when MainForm opens
+            Shown += async (s, e) =>
+                await CheckMlRetrainingAsync();
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -316,6 +338,40 @@ namespace DateConnect
         private void buttonSearch_Click(object sender, EventArgs e)
         {
             DateConnect.Controls.SearchUsersControl.ShowInWindow(this, userID);
+        }
+
+        // Checks whether automatic ML.NET retraining is due.
+        private async Task CheckMlRetrainingAsync()
+        {
+            if (isMlRetrainingCheckRunning)
+                return;
+
+            isMlRetrainingCheckRunning = true;
+
+            try
+            {
+                // Load the currently saved model before checking for retraining.
+                mlModel.LoadModel(out string loadMessage);
+
+                System.Diagnostics.Debug.WriteLine(
+                    "ML.NET model: " + loadMessage);
+
+                // Check whether enough new decisions have been recorded.
+                var result = await mlModel.TryRunScheduledRetrainingAsync(
+                    mlRepository);
+
+                System.Diagnostics.Debug.WriteLine(
+                    "ML.NET scheduled check: " + result.Message);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "ML.NET automatic retraining error: " + ex.Message);
+            }
+            finally
+            {
+                isMlRetrainingCheckRunning = false;
+            }
         }
     }
 }
