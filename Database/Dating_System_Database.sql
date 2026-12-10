@@ -291,7 +291,7 @@ IF OBJECT_ID('dbo.GameSessions', 'U') IS NULL
 CREATE TABLE GameSessions
 (
     GameSessionID  INT IDENTITY(1,1) PRIMARY KEY,
-    GameType       VARCHAR(20) NOT NULL CHECK (GameType IN ('ThisOrThat', 'Compatibility')),
+    GameType       VARCHAR(20) NOT NULL CHECK (GameType IN ('ThisOrThat', 'Compatibility', 'WouldYouRather', 'NeverHaveIEver')),
     Player1UserID  INT NOT NULL,
     Player2UserID  INT NOT NULL,
     QuestionIDs    VARCHAR(100) NOT NULL,
@@ -326,6 +326,24 @@ GO
 
 IF COL_LENGTH('dbo.Notifications', 'RelatedPostID') IS NULL
 ALTER TABLE dbo.Notifications ADD RelatedPostID INT NULL;
+GO
+
+DECLARE @GameTypeConstraint NVARCHAR(200);
+
+SELECT @GameTypeConstraint = name
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID('dbo.GameSessions')
+  AND definition LIKE '%GameType%'
+  AND definition NOT LIKE '%NeverHaveIEver%';
+
+IF @GameTypeConstraint IS NOT NULL
+BEGIN
+    EXEC('ALTER TABLE dbo.GameSessions DROP CONSTRAINT ' + @GameTypeConstraint);
+
+    ALTER TABLE dbo.GameSessions
+    ADD CONSTRAINT CK_GameSessions_GameType
+    CHECK (GameType IN ('ThisOrThat', 'Compatibility', 'WouldYouRather', 'NeverHaveIEver'));
+END
 GO
 
 IF COL_LENGTH('dbo.Notifications', 'RelatedGameID') IS NULL

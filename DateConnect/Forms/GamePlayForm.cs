@@ -210,7 +210,7 @@ namespace DateConnect.Forms
             GameQuestion question = questions[currentIndex];
             int width = panelOptions.ClientSize.Width;
 
-            if (gameType == GameHelper.ThisOrThat && question.Options.Length == 2)
+            if (question.Options.Length == 2)
             {
                 int orWidth = ScaleValue(48);
                 int cardWidth = (width - orWidth) / 2;

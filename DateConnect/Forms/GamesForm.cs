@@ -370,20 +370,22 @@ namespace DateConnect.Forms
             int cardWidth = (width - gap) / 2;
             int cardHeight = ScaleValue(96);
 
-            Panel rowPanel = new Panel();
-            rowPanel.Size = new Size(width, cardHeight);
-            rowPanel.BackColor = GameStyle.Cream;
-            rowPanel.Margin = new Padding(0, 0, 0, ScaleValue(14));
+            int rows = (GameHelper.AllGameTypes.Length + 1) / 2;
 
-            Control thisOrThatCard = CreateGameCard(GameHelper.ThisOrThat, "10 quick picks", cardWidth, cardHeight);
-            thisOrThatCard.Location = new Point(0, 0);
-            rowPanel.Controls.Add(thisOrThatCard);
+            Panel gridPanel = new Panel();
+            gridPanel.Size = new Size(width, rows * cardHeight + (rows - 1) * gap);
+            gridPanel.BackColor = GameStyle.Cream;
+            gridPanel.Margin = new Padding(0, 0, 0, ScaleValue(14));
 
-            Control compatibilityCard = CreateGameCard(GameHelper.Compatibility, "10 deeper questions", cardWidth, cardHeight);
-            compatibilityCard.Location = new Point(cardWidth + gap, 0);
-            rowPanel.Controls.Add(compatibilityCard);
+            for (int index = 0; index < GameHelper.AllGameTypes.Length; index++)
+            {
+                string gameType = GameHelper.AllGameTypes[index];
+                Control gameCard = CreateGameCard(gameType, GameHelper.GetGameDescription(gameType), cardWidth, cardHeight);
+                gameCard.Location = new Point((index % 2) * (cardWidth + gap), (index / 2) * (cardHeight + gap));
+                gridPanel.Controls.Add(gameCard);
+            }
 
-            return rowPanel;
+            return gridPanel;
         }
 
         private Control CreateGameCard(string gameType, string description, int width, int height)
@@ -644,7 +646,7 @@ namespace DateConnect.Forms
                 card.Controls.Add(linePanel);
                 top += 1;
 
-                string questionText = session.GameType == GameHelper.ThisOrThat ? question.Summary : question.Text;
+                string questionText = session.GameType == GameHelper.Compatibility ? question.Text : question.Summary;
                 bool isSame = index < myAnswers.Count && index < theirAnswers.Count && myAnswers[index] == theirAnswers[index];
 
                 Label questionLabel = CreateText(questionText, textFont, GameStyle.DarkText, questionWidth - gap, Color.White);
@@ -664,7 +666,7 @@ namespace DateConnect.Forms
                 tickLabel.ForeColor = isSame ? GameStyle.Match : GameStyle.NoMatch;
                 tickLabel.BackColor = Color.White;
                 tickLabel.TextAlign = ContentAlignment.MiddleCenter;
-                tickLabel.Text = isSame ? "" : "";
+                tickLabel.Text = isSame ? "\uE73E" : "\uE711";
 
                 card.Controls.Add(questionLabel);
                 card.Controls.Add(myLabel);
@@ -676,7 +678,7 @@ namespace DateConnect.Forms
 
             top += ScaleValue(18);
 
-            RoundedButton messageButton = CreateSizedButton("Message " + firstName, true, "");
+            RoundedButton messageButton = CreateSizedButton("Message " + firstName, true, "\uE8BD");
             RoundedButton playAgainButton = CreateSizedButton("Play again", false);
             int buttonGap = ScaleValue(10);
             int buttonsLeft = padding + (innerWidth - messageButton.Width - buttonGap - playAgainButton.Width) / 2;

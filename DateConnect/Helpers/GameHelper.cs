@@ -32,6 +32,8 @@ namespace DateConnect.Helpers
     {
         public const string ThisOrThat = "ThisOrThat";
         public const string Compatibility = "Compatibility";
+        public const string WouldYouRather = "WouldYouRather";
+        public const string NeverHaveIEver = "NeverHaveIEver";
         public const string Waiting = "Waiting";
         public const string Completed = "Completed";
         public const string InviteType = "GAME_INVITE";
@@ -40,19 +42,38 @@ namespace DateConnect.Helpers
 
         private static readonly Random random = new Random();
 
+        public static readonly string[] AllGameTypes = { ThisOrThat, Compatibility, WouldYouRather, NeverHaveIEver };
+
         public static string GetGameName(string gameType)
         {
-            return gameType == Compatibility ? "Compatibility Challenge" : "This or That";
+            if (gameType == Compatibility) return "Compatibility Challenge";
+            if (gameType == WouldYouRather) return "Would You Rather";
+            if (gameType == NeverHaveIEver) return "Never Have I Ever";
+            return "This or That";
+        }
+
+        public static string GetGameDescription(string gameType)
+        {
+            if (gameType == Compatibility) return "10 deeper questions";
+            if (gameType == WouldYouRather) return "10 funny dilemmas";
+            if (gameType == NeverHaveIEver) return "10 confessions";
+            return "10 quick picks";
         }
 
         public static string GetGameIcon(string gameType)
         {
-            return gameType == Compatibility ? "" : "";
+            if (gameType == Compatibility) return "\uEB51";
+            if (gameType == WouldYouRather) return "\uE897";
+            if (gameType == NeverHaveIEver) return "\uE8E1";
+            return "\uE8AB";
         }
 
         public static List<GameQuestion> GetQuestionBank(string gameType)
         {
-            return gameType == Compatibility ? GameQuestions.Compatibility : GameQuestions.ThisOrThat;
+            if (gameType == Compatibility) return GameQuestions.Compatibility;
+            if (gameType == WouldYouRather) return GameQuestions.WouldYouRather;
+            if (gameType == NeverHaveIEver) return GameQuestions.NeverHaveIEver;
+            return GameQuestions.ThisOrThat;
         }
 
         public static string PickQuestionIDs(string gameType)

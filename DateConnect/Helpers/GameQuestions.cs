@@ -87,5 +87,53 @@ namespace DateConnect.Helpers
             new GameQuestion("How soon would you say \"I love you\"?", "Saying I love you",
                 "Early on", "When it feels right", "It takes a long time")
         };
+
+        public static readonly List<GameQuestion> WouldYouRather = new List<GameQuestion>
+        {
+            new GameQuestion("Would you rather...", "Travel the world or own your dream home", "Travel the world", "Own your dream home"),
+            new GameQuestion("Would you rather...", "Be able to fly or be invisible", "Be able to fly", "Be invisible"),
+            new GameQuestion("Would you rather...", "Never use social media or never watch TV", "Never use social media", "Never watch TV"),
+            new GameQuestion("Would you rather...", "Live by the sea or live in the mountains", "Live by the sea", "Live in the mountains"),
+            new GameQuestion("Would you rather...", "Have a pet dragon or have a pet unicorn", "Have a pet dragon", "Have a pet unicorn"),
+            new GameQuestion("Would you rather...", "Always be early or always be late", "Always be early", "Always be late"),
+            new GameQuestion("Would you rather...", "Give up chocolate or give up cheese", "Give up chocolate", "Give up cheese"),
+            new GameQuestion("Would you rather...", "Read minds or see the future", "Read minds", "See the future"),
+            new GameQuestion("Would you rather...", "Only eat pizza or only eat pasta", "Only eat pizza", "Only eat pasta"),
+            new GameQuestion("Would you rather...", "Have a big wedding or have a small wedding", "Have a big wedding", "Have a small wedding"),
+            new GameQuestion("Would you rather...", "Win the lottery or find true love", "Win the lottery", "Find true love"),
+            new GameQuestion("Would you rather...", "Go camping or stay in a hotel", "Go camping", "Stay in a hotel"),
+            new GameQuestion("Would you rather...", "Talk to animals or speak every language", "Talk to animals", "Speak every language"),
+            new GameQuestion("Would you rather...", "Be famous or be rich", "Be famous", "Be rich"),
+            new GameQuestion("Would you rather...", "Live without music or live without films", "Live without music", "Live without films"),
+            new GameQuestion("Would you rather...", "Explore space or explore the ocean", "Explore space", "Explore the ocean"),
+            new GameQuestion("Would you rather...", "Have breakfast in bed or have dinner on a rooftop", "Have breakfast in bed", "Have dinner on a rooftop"),
+            new GameQuestion("Would you rather...", "Sing in public or dance in public", "Sing in public", "Dance in public"),
+            new GameQuestion("Would you rather...", "Relive one day or skip ahead 10 years", "Relive one day", "Skip ahead 10 years"),
+            new GameQuestion("Would you rather...", "Never be cold or never be hot", "Never be cold", "Never be hot")
+        };
+
+        public static readonly List<GameQuestion> NeverHaveIEver = new List<GameQuestion>
+        {
+            new GameQuestion("Never have I ever been on a blind date", "Been on a blind date", "I have", "I haven't"),
+            new GameQuestion("Never have I ever fallen asleep on a date", "Fallen asleep on a date", "I have", "I haven't"),
+            new GameQuestion("Never have I ever sung karaoke", "Sung karaoke", "I have", "I haven't"),
+            new GameQuestion("Never have I ever travelled alone", "Travelled alone", "I have", "I haven't"),
+            new GameQuestion("Never have I ever cried at a film", "Cried at a film", "I have", "I haven't"),
+            new GameQuestion("Never have I ever sent a text to the wrong person", "Sent a text to the wrong person", "I have", "I haven't"),
+            new GameQuestion("Never have I ever forgotten someone's name", "Forgotten someone's name", "I have", "I haven't"),
+            new GameQuestion("Never have I ever gone skydiving", "Gone skydiving", "I have", "I haven't"),
+            new GameQuestion("Never have I ever cooked a meal for a date", "Cooked a meal for a date", "I have", "I haven't"),
+            new GameQuestion("Never have I ever stayed up all night talking", "Stayed up all night talking", "I have", "I haven't"),
+            new GameQuestion("Never have I ever been in a long-distance relationship", "Been in a long-distance relationship", "I have", "I haven't"),
+            new GameQuestion("Never have I ever danced in the rain", "Danced in the rain", "I have", "I haven't"),
+            new GameQuestion("Never have I ever lied about my age", "Lied about my age", "I have", "I haven't"),
+            new GameQuestion("Never have I ever had a crush on a teacher", "Had a crush on a teacher", "I have", "I haven't"),
+            new GameQuestion("Never have I ever gone on a road trip with friends", "Gone on a road trip with friends", "I have", "I haven't"),
+            new GameQuestion("Never have I ever eaten something I couldn't pronounce", "Eaten something I couldn't pronounce", "I have", "I haven't"),
+            new GameQuestion("Never have I ever been to a music festival", "Been to a music festival", "I have", "I haven't"),
+            new GameQuestion("Never have I ever written a love letter", "Written a love letter", "I have", "I haven't"),
+            new GameQuestion("Never have I ever laughed so hard I cried", "Laughed so hard I cried", "I have", "I haven't"),
+            new GameQuestion("Never have I ever looked up a date online before meeting", "Looked up a date online before meeting", "I have", "I haven't")
+        };
     }
 }
