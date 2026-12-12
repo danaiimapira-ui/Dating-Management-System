@@ -5,6 +5,7 @@ namespace DateConnect.Matching
 {
     public static class TextHelper
     {
+        // Groups of related words that are treated as synonyms. The first word in each group is the canonical form.
         private static readonly string[][] SynonymGroups = new string[][]
         {
             new string[] { "hiking", "hike", "hiker", "trek", "trekking", "trail", "trails", "mountain", "mountains" },

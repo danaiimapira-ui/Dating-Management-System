@@ -14,11 +14,8 @@ namespace DateConnect.MachineLearning
     internal class MatchPredictionModel
     {
         private readonly MLContext mlContext;
-
         private ITransformer? trainedModel;
         private DataViewSchema? modelInputSchema;
-
-        // Stores the evaluation results after training.
         public BinaryClassificationMetrics? Metrics { get; private set; }
 
         // Indicates whether a model has been trained or loaded successfully.
@@ -126,7 +123,6 @@ namespace DateConnect.MachineLearning
 
             if (!File.Exists(checkpointFilePath))
             {
-                // Check whether a saved model already exists on disk.
                 if (File.Exists(GetModelFilePath()))
                 {
                     if (!SaveLastTrainedActionId(
@@ -166,7 +162,6 @@ namespace DateConnect.MachineLearning
         {
             try
             {
-                // Check whether retraining is required.
                 var check = await ShouldRetrainAsync(repository);
 
                 if (!check.ShouldRetrain)
@@ -174,22 +169,17 @@ namespace DateConnect.MachineLearning
                     return (false, check.Message);
                 }
 
-                // Capture the latest ID before loading training data.
-                // Any decisions added afterwards will be counted next time.
                 int latestActionId =
                     await repository.GetLatestActionIdAsync();
 
-                // Load all historical training data, not just new decisions.
                 List<MatchTrainingData> trainingData =
                     await repository.LoadTrainingDataAsync();
 
-                // Train and evaluate the candidate model.
                 if (!TryTrain(trainingData, out string trainingMessage))
                 {
                     return (false, trainingMessage);
                 }
 
-                // Update the checkpoint only after successful training and saving.
                 if (!SaveLastTrainedActionId(
                     latestActionId,
                     out string checkpointMessage))
@@ -211,9 +201,7 @@ namespace DateConnect.MachineLearning
         }
 
         // Checks the data, trains the model and evaluates its performance.
-        public bool TryTrain(
-      List<MatchTrainingData> trainingData,
-      out string message)
+        public bool TryTrain(List<MatchTrainingData> trainingData,out string message)
         {
             if (trainingData == null || trainingData.Count < 50)
             {
@@ -283,8 +271,6 @@ namespace DateConnect.MachineLearning
 
                 return false;
             }
-
-            // Builds the ML.NET training pipeline.
             var pipeline = mlContext.Transforms.Concatenate(
                 "Features",
                 nameof(MatchTrainingData.InterestScore),
@@ -517,14 +503,12 @@ namespace DateConnect.MachineLearning
         {
             prediction = null;
 
-            // Check whether a model is available.
             if (trainedModel == null)
             {
                 message = "No trained ML.NET model is available.";
                 return false;
             }
 
-            // Check whether the input is valid.
             if (input == null)
             {
                 message = "ML.NET prediction input is missing.";

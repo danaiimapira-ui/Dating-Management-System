@@ -18,7 +18,6 @@ namespace DateConnect
         private bool drawSparkleIcon = false;
         private bool drawSlidersIcon = false;
         private bool drawDotsIcon = false;
-
         private bool drawPhotoIcon = false;
 
         public RoundedButton()

@@ -188,6 +188,9 @@
             buttonPrevPhoto.CornerRadius = 18;
             buttonPrevPhoto.Cursor = Cursors.Hand;
             buttonPrevPhoto.FlatStyle = FlatStyle.Flat;
+            buttonPrevPhoto.FlatAppearance.BorderSize = 0;
+            buttonPrevPhoto.FlatAppearance.MouseOverBackColor = Color.FromArgb(139, 30, 63);
+            buttonPrevPhoto.FlatAppearance.MouseDownBackColor = Color.FromArgb(112, 22, 50);
             buttonPrevPhoto.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             buttonPrevPhoto.ForeColor = Color.White;
             buttonPrevPhoto.HoverBackColor = Color.FromArgb(112, 22, 50);
@@ -204,6 +207,9 @@
             buttonNextPhoto.CornerRadius = 18;
             buttonNextPhoto.Cursor = Cursors.Hand;
             buttonNextPhoto.FlatStyle = FlatStyle.Flat;
+            buttonNextPhoto.FlatAppearance.BorderSize = 0;
+            buttonNextPhoto.FlatAppearance.MouseOverBackColor = Color.FromArgb(139, 30, 63);
+            buttonNextPhoto.FlatAppearance.MouseDownBackColor = Color.FromArgb(112, 22, 50);
             buttonNextPhoto.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             buttonNextPhoto.ForeColor = Color.White;
             buttonNextPhoto.HoverBackColor = Color.FromArgb(112, 22, 50);
@@ -216,10 +222,10 @@
             buttonNextPhoto.Visible = false;
             buttonNextPhoto.Click += buttonNextPhoto_Click;
 
-            labelPhotoCounter.BackColor = Color.White;
+            labelPhotoCounter.BackColor = Color.Transparent;
             labelPhotoCounter.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             labelPhotoCounter.ForeColor = Color.FromArgb(139, 30, 63);
-            labelPhotoCounter.Location = new Point(160, 508);
+            labelPhotoCounter.Location = new Point(160, 510);
             labelPhotoCounter.Name = "labelPhotoCounter";
             labelPhotoCounter.Size = new Size(100, 24);
             labelPhotoCounter.TabIndex = 2;
@@ -274,7 +280,7 @@
             roundedPanelScore.BorderThickness = 1;
             roundedPanelScore.Controls.Add(labelScore);
             roundedPanelScore.Controls.Add(labelScoreCaption);
-            roundedPanelScore.CornerRadius = 18;
+            roundedPanelScore.CornerRadius = 12;
             roundedPanelScore.Location = new Point(762, 22);
             roundedPanelScore.Name = "roundedPanelScore";
             roundedPanelScore.Size = new Size(120, 74);

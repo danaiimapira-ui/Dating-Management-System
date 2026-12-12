@@ -4,7 +4,6 @@ using DateConnect.DataStructures;
 
 namespace DateConnect.Matching
 {
-    // Implements the existing weighted compatibility calculation.
     public class WeightedMatchingStrategy : IMatchingStrategy
     {
         // Weight of each factor in the base score (they add up to 1.0).
@@ -158,9 +157,7 @@ namespace DateConnect.Matching
             return (secondFitsFirst.Value + firstFitsSecond.Value) / 2.0;
         }
 
-        // Bio similarity using cosine similarity of the word-weight tables:
-        // dot product divided by the product of the vector lengths.
-        // Returns null if either bio has no usable words.
+        // Cosine similarity of the two profiles' bio word vectors.
         private static double? Cosine(
             StringHashTable firstTable,
             StringHashTable secondTable)
@@ -230,8 +227,7 @@ namespace DateConnect.Matching
             return degrees * Math.PI / 180.0;
         }
 
-        // Location score: 1.0 at the same place, dropping linearly to 0 at MaxDistanceKm.
-        // Also records the distance. Returns null if either profile has no coordinates.
+        // Returns a score between 0 and 1 based on how close the two profiles are to each other geographically.
         private static double? LocationCompatibility(
             MatchProfile firstProfile,
             MatchProfile secondProfile,

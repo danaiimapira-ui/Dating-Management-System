@@ -15,7 +15,6 @@ namespace DateConnect.Forms
     {
         private readonly int userID;
         private readonly System.Windows.Forms.Timer notificationTimer;
-
         private readonly Color burgundy = Color.FromArgb(128, 0, 32);
         private readonly Color burgundyDark = Color.FromArgb(96, 0, 24);
         private readonly Color paleRose = Color.FromArgb(250, 228, 234);
@@ -23,7 +22,6 @@ namespace DateConnect.Forms
         private readonly Color groupColour = Color.FromArgb(248, 226, 233);
         private readonly Color textColour = Color.FromArgb(40, 30, 35);
         private readonly Color mutedColour = Color.FromArgb(110, 100, 105);
-
         private List<NotificationItem> allItems = new List<NotificationItem>();
         private string currentTab = "All";
         private string lastLoadedSignature = "";
@@ -43,6 +41,7 @@ namespace DateConnect.Forms
             public DateTime CreatedAt { get; set; }
         }
 
+        // Constructor for the NotificationsForm, initializing the form and setting up event handlers and a timer for loading notifications
         public NotificationsForm(int userID)
         {
             InitializeComponent();
@@ -65,21 +64,25 @@ namespace DateConnect.Forms
             };
         }
 
+        // Scale a value based on the device's DPI, used for consistent sizing across different screen resolutions
         private int ScaleValue(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Event handler for the form's Load event, triggering the initial loading of notifications
         private void NotificationsForm_Load(object? sender, EventArgs e)
         {
             LoadNotifications(true);
         }
 
+        // Event handler for the "Go Back" button click event, closing the form when the button is clicked
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
         }
 
+        // Place the notification bell icon and title in the header panel, centering them horizontally and adjusting padding for proper alignment
         private void PlaceBell()
         {
             int gap = 4;
@@ -91,6 +94,7 @@ namespace DateConnect.Forms
                 (panelHeader.Height - labelBell.Height) / 2);
         }
 
+        // Event handler for tab button clicks, updating the current tab and refreshing the displayed notifications based on the selected tab
         private void buttonTab_Click(object? sender, EventArgs e)
         {
             if (sender is not RoundedButton tabButton)
@@ -103,6 +107,7 @@ namespace DateConnect.Forms
             ShowNotifications();
         }
 
+        // Update the styles of the tab buttons based on the currently selected tab, changing background and text colors to indicate selection
         private void UpdateTabStyles()
         {
             foreach (RoundedButton tabButton in new[] { buttonTabAll, buttonTabUnread, buttonTabMatches, buttonTabMessages })
@@ -115,22 +120,26 @@ namespace DateConnect.Forms
             }
         }
 
+        // Place the unread count label in the top-right corner of the card panel, adjusting its position based on the width of the panel and the size of the label
         private void PlaceUnreadCount()
         {
             labelUnreadCount.Left = roundedPanelCard.Width - labelUnreadCount.Width - ScaleValue(28);
             labelUnreadCount.Top = buttonTabAll.Top + (buttonTabAll.Height - labelUnreadCount.Height) / 2;
         }
 
+        // Event handler for the card panel's Resize event, repositioning the unread count label when the panel is resized
         private void roundedPanelCard_Resize(object? sender, EventArgs e)
         {
             PlaceUnreadCount();
         }
 
+        // Event handler for the notifications flow layout panel's Resize event, adjusting the width of notification rows to fit the new width of the panel
         private void flowLayoutPanelNotifications_Resize(object? sender, EventArgs e)
         {
             FitRowsToWidth();
         }
 
+        // Load notifications from the database, including both standard notifications and messages, and update the displayed list of notifications based on the current tab selection
         private void LoadNotifications(bool forceRefresh)
         {
             try
@@ -238,6 +247,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Display the notifications in the flow layout panel, filtering them based on the current tab selection and grouping them by date
         private void ShowNotifications()
         {
             int unreadCount = allItems.Count(item => !item.IsRead);
@@ -307,6 +317,7 @@ namespace DateConnect.Forms
             flowLayoutPanelNotifications.AutoScrollPosition = new Point(0, scrollPosition);
         }
 
+        // Create a group heading label for the notifications list, with specified text and styling
         private Control CreateGroupHeading(string text)
         {
             Label groupLabel = new Label();
@@ -323,6 +334,7 @@ namespace DateConnect.Forms
             return groupLabel;
         }
 
+        // Create a notification row panel for a given notification item, including icon, title, text, time, and interaction handling
         private Control CreateNotificationRow(NotificationItem item)
         {
             Color rowColour = item.IsRead ? Color.White : unreadRowColour;
@@ -425,6 +437,7 @@ namespace DateConnect.Forms
             return row;
         }
 
+        // Set the background color of a notification row and its child labels, used for hover effects and read/unread status
         private void SetRowColour(Panel row, Color colour)
         {
             row.BackColor = colour;
@@ -438,6 +451,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Get the appropriate icon character for a notification item based on its type and content, returning a string representation of the icon
         private string GetIcon(NotificationItem item)
         {
             if (item.IsMessage) return "";
@@ -453,6 +467,7 @@ namespace DateConnect.Forms
             return "";
         }
 
+        // Get the display text for a notification item, customizing the message for match notifications to include the related user's name if available
         private string GetDisplayText(NotificationItem item)
         {
             if (item.NotificationType == "MATCH" && item.RelatedName != "")
@@ -463,6 +478,7 @@ namespace DateConnect.Forms
             return item.Text;
         }
 
+        // Format the time of a notification item into a human-readable string, indicating how long ago the notification was created (e.g., "Just now", "5m ago", "Yesterday", etc.)
         private string FormatTime(DateTime createdAt)
         {
             TimeSpan age = DateTime.Now - createdAt;
@@ -485,6 +501,7 @@ namespace DateConnect.Forms
             return createdAt.ToString("dd MMM yyyy");
         }
 
+        // Round the corners of a control by creating a rounded region based on the specified radius, used for styling notification rows and other UI elements
         private void RoundControl(Control control, int radius)
         {
             if (control.Width <= 0 || control.Height <= 0)
@@ -498,6 +515,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Adjust the width of notification rows to fit the width of the flow layout panel, ensuring that they are properly sized and aligned within the panel
         private void FitRowsToWidth()
         {
             int width = flowLayoutPanelNotifications.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
@@ -511,6 +529,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Open a notification item, handling different types of notifications such as messages, account updates, game invites/results, comments/replies, and profile interactions, and performing the appropriate action based on the notification type
         private void OpenNotification(NotificationItem item)
         {
             try
@@ -625,6 +644,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Event handler for the "Mark All Read" button click event, marking all unread notifications and messages as read in the database and refreshing the displayed list of notifications
         private void buttonMarkAllRead_Click(object? sender, EventArgs e)
         {
             try
@@ -664,6 +684,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Event handler for the notification bell icon click event, currently empty and can be implemented to handle bell icon interactions if needed
         private void labelBell_Click(object sender, EventArgs e)
         {
 

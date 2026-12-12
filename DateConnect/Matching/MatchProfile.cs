@@ -39,21 +39,25 @@ namespace DateConnect.Matching
             set { bio = value ?? ""; bioWords = null; }
         }
 
+        // Returns a hash table of interest keys and their labels.
         public StringHashTable InterestSet
         {
             get { EnsureInterests(); return interestSet!; }
         }
 
+        //  Returns the interest keys in the same order as InterestLabels.
         public DynamicArray<string> InterestKeys
         {
             get { EnsureInterests(); return interestKeys!; }
         }
 
+        // Returns the labels for the interest keys, in the same order as InterestKeys.
         public DynamicArray<string> InterestLabels
         {
             get { EnsureInterests(); return interestLabels!; }
         }
 
+        // Returns the label for a given interest key, or the key itself if no label is found.
         public string InterestLabel(string key)
         {
             EnsureInterests();
@@ -67,11 +71,13 @@ namespace DateConnect.Matching
             return key;
         }
 
+        // Returns a hash table of words in the bio, with their counts.
         public StringHashTable BioWords
         {
             get { if (bioWords == null) bioWords = TextHelper.CountWords(bio); return bioWords; }
         }
 
+        // Ensures that the interest set, keys, and labels are initialized by parsing the Interests string.
         private void EnsureInterests()
         {
             if (interestSet != null) return;

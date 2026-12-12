@@ -16,7 +16,6 @@ namespace DateConnect.Matching
         public bool Liked;
     }
 
-    // Represents a historical decision made by any DateConnect user.
     public class MatchTrainingAction
     {
         public int UserId;
@@ -66,7 +65,6 @@ namespace DateConnect.Matching
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                // Finds the user's dating profile.
                 DatingProfile? profile = await databaseContext.Profiles
                     .FirstOrDefaultAsync(profile => profile.UserID == userId);
 
@@ -75,16 +73,13 @@ namespace DateConnect.Matching
                     return null;
                 }
 
-                // Finds the user's location.
                 Location? location = await databaseContext.Locations
                     .FirstOrDefaultAsync(savedLocation =>
                         savedLocation.LocationID == profile.LocationID);
 
-                // Finds the user's account.
                 UserAccount? userAccount = await databaseContext.UserAccounts
                     .FirstOrDefaultAsync(account => account.UserID == userId);
 
-                // Checks whether the account is active.
                 bool isActive = userAccount != null &&
                     !string.Equals(
                         userAccount.AccountStatus,
@@ -95,14 +90,11 @@ namespace DateConnect.Matching
                         "Banned",
                         StringComparison.OrdinalIgnoreCase);
 
-                // Loads the user's preferred genders.
-                // Loads the user's preferred genders.
                 List<ProfileGenderPreference> preferredGenders =
                     await databaseContext.ProfileGenderPreferences
                         .Where(preference => preference.UserID == profile.UserID)
                         .ToListAsync();
 
-                // Creates the matching profile.
                 return CreateMatchProfile(profile, location, isActive, preferredGenders);
             }
         }
@@ -115,19 +107,16 @@ namespace DateConnect.Matching
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                // Loads all dating profiles.
+               
                 List<DatingProfile> profiles =
                     await databaseContext.Profiles.ToListAsync();
 
-                // Loads all locations.
                 List<Location> allLocations =
                     await databaseContext.Locations.ToListAsync();
 
-                // Loads all user accounts.
                 List<UserAccount> allAccounts =
                     await databaseContext.UserAccounts.ToListAsync();
 
-                // Loads all gender preferences.
                 List<ProfileGenderPreference> allPreferences =
                     await databaseContext.ProfileGenderPreferences.ToListAsync();
 
@@ -136,11 +125,9 @@ namespace DateConnect.Matching
                     Location? location = allLocations.FirstOrDefault(
                         savedLocation => savedLocation.LocationID == profile.LocationID);
 
-                    // Finds the account associated with this profile.
                     UserAccount? userAccount = allAccounts.FirstOrDefault(
                         account => account.UserID == profile.UserID);
 
-                    // Checks whether the account is deactivated.
                     bool isActive = userAccount != null &&
                         !string.Equals(
                             userAccount.AccountStatus,
@@ -151,13 +138,11 @@ namespace DateConnect.Matching
                             "Banned",
                             StringComparison.OrdinalIgnoreCase);
 
-                    // Gets all gender preferences belonging to this profile.
                     List<ProfileGenderPreference> preferredGenders =
                         allPreferences
                             .Where(preference => preference.UserID == profile.UserID)
                             .ToList();
 
-                    // Adds the profile with its gender preferences.
                     allProfiles.Add(
                         CreateMatchProfile(profile, location, isActive, preferredGenders));
                 }
@@ -174,7 +159,6 @@ namespace DateConnect.Matching
             using (DateConnectDbContext databaseContext =
                    new DateConnectDbContext())
             {
-                // Find all pending and rejected requests involving this user.
                 List<MatchRequest> requests =
                     await databaseContext.MatchRequests
                         .Where(request =>
@@ -185,7 +169,6 @@ namespace DateConnect.Matching
                              request.Status == "REJECTED"))
                         .ToListAsync();
 
-                // Add the other user from each request.
                 foreach (MatchRequest request in requests)
                 {
                     int otherUserID =
@@ -213,7 +196,6 @@ namespace DateConnect.Matching
                     AddExcludedUser(excludedUsers, otherUserID);
                 }
 
-                // Find the current user's dating profile.
                 DatingProfile? currentProfile =
                     await databaseContext.Profiles
                         .FirstOrDefaultAsync(profile =>
@@ -224,7 +206,6 @@ namespace DateConnect.Matching
                     return excludedUsers;
                 }
 
-                // Find confirmed matches involving the current profile.
                 List<Match> confirmedMatches =
                     await databaseContext.Matches
                         .Where(match =>
@@ -239,7 +220,6 @@ namespace DateConnect.Matching
                             ? match.Profile2ID
                             : match.Profile1ID;
 
-                    // Convert the other profile ID into its account UserID.
                     DatingProfile? otherProfile =
                         await databaseContext.Profiles
                             .FirstOrDefaultAsync(profile =>
@@ -305,7 +285,6 @@ namespace DateConnect.Matching
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                // Loads the historical decisions made by all users.
                 List<LikeDislikeDecision> savedActions =
                     await databaseContext.MatchActions
                         .OrderBy(action => action.ActionAt)
@@ -360,7 +339,6 @@ namespace DateConnect.Matching
                 MatchProfile? viewer = null;
                 MatchProfile? target = null;
 
-                // Find the profiles of the people involved in the decision.
                 for (int i = 0; i < profiles.Count; i++)
                 {
                     if (profiles[i].UserId == action.UserID)
@@ -373,11 +351,9 @@ namespace DateConnect.Matching
                         break;
                 }
 
-                // Skip the decision if either profile cannot be found.
                 if (viewer == null || target == null)
                     continue;
 
-                // Calculate the four compatibility features.
                 CompatibilityResult result =
                     matchingStrategy.Calculate(viewer, target);
 
@@ -399,7 +375,6 @@ namespace DateConnect.Matching
                     result.LocationScore.HasValue
                         ? (float)result.LocationScore.Value : 0.2f;
 
-                // Convert the database string into the ML.NET Boolean label.
                 trainingRecord.Liked = string.Equals(
                     action.Action,
                     "LIKE",
@@ -422,7 +397,6 @@ namespace DateConnect.Matching
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                // Checks whether an action already exists.
                 LikeDislikeDecision? existingAction =
                     await databaseContext.MatchActions
                         .FirstOrDefaultAsync(action =>
@@ -449,7 +423,6 @@ namespace DateConnect.Matching
                     databaseContext.MatchActions.Add(newAction);
                 }
 
-                // Saves the action without blocking the UI thread.
                 await databaseContext.SaveChangesAsync();
             }
         }

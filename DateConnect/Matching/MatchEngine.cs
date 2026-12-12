@@ -140,12 +140,10 @@ namespace DateConnect.Matching
                 Compat = matchingStrategy.Calculate(viewer, candidate)
             };
 
-            // Calculate the existing individual affinity score.
             scoredMatch.AffinityScore = affinity.Score(candidate);
 
             scoredMatch.UsedLearning = affinity.ActionCount >= ColdStartThreshold;
 
-            // Preserve the existing final scoring formula.
             scoredMatch.FinalScore = scoredMatch.UsedLearning
                 ? BaseShare * scoredMatch.Compat.BaseScore
                     + AffinityShare * scoredMatch.AffinityScore
@@ -227,9 +225,11 @@ namespace DateConnect.Matching
             }
         }
 
+        // Records that the viewer liked or disliked a particular match, updating the affinity profile and rebuilding the heap.
         public void Like(ScoredMatch match) { Record(match, true); }  
-        public void Pass(ScoredMatch match) { Record(match, false); }  
+        public void Pass(ScoredMatch match) { Record(match, false); }
 
+        // Records the viewer's action on a match, updating the acted table and learning from the match to update the affinity profile.
         private void Record(ScoredMatch match, bool liked)  
         {
             if (match == null) throw new ArgumentNullException("match");
@@ -238,6 +238,7 @@ namespace DateConnect.Matching
             heap = BuildHeap();   
         }
 
+        // Loads the viewer's past actions on candidate profiles, updating the affinity profile and rebuilding the heap accordingly.
         public void LoadHistory(DynamicArray<MatchAction> history)
         {
             if (history == null) return;
@@ -255,7 +256,8 @@ namespace DateConnect.Matching
             }
             heap = BuildHeap();
         }
-        
+
+        // Returns a preview ranking of the remaining eligible matches, ordered by their final scores.
         public DynamicArray<ScoredMatch> PreviewRanking()
         {
             MaxHeap<ScoredMatch> temporaryHeap = BuildHeap(); 
