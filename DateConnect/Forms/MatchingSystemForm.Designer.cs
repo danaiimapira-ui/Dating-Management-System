@@ -48,6 +48,7 @@
             flowLayoutPanelInterests = new FlowLayoutPanel();
             buttonPass = new RoundedButton();
             buttonLike = new RoundedButton();
+  
             panelHeader.SuspendLayout();
             roundedPanelCard.SuspendLayout();
             panelEmpty.SuspendLayout();
@@ -124,9 +125,9 @@
             panelEmpty.Controls.Add(labelEmptyTitle);
             panelEmpty.Controls.Add(labelEmptyText);
             panelEmpty.Controls.Add(buttonEmptyBack);
-            panelEmpty.Location = new Point(20, 20);
+            panelEmpty.Location = new Point(18, 18);
             panelEmpty.Name = "panelEmpty";
-            panelEmpty.Size = new Size(860, 540);
+            panelEmpty.Size = new Size(864, 544);
             panelEmpty.TabIndex = 0;
             panelEmpty.Visible = false;
 

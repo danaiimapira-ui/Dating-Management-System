@@ -123,7 +123,7 @@ namespace DateConnect
                 {
                     ShowEmptyState(
                         "Complete your profile first",
-                        "Add your bio, interests, and choose your preferred genders in My Profile before you start matching.");
+                        "Add your bio, interests and choose your preferred genders in My Profile before you start matching.");
 
                     return;
                 }
@@ -416,7 +416,7 @@ namespace DateConnect
             if (current == null)
             {
                 ShowEmptyState("You've seen everyone for now",
-                    "Check back later for new people, or see who you've already matched with.");
+                    "Check back later for new people or see who you've already matched with.");
             }
             else
             {
