@@ -8,12 +8,14 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Admin page that shows who a user has blocked and who has blocked them
     public partial class AdminBlockedUsersForm : Form
     {
         private readonly int userID;
         private readonly string userName;
         private readonly Font typeFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
 
+        // Initialises the form, stores the user's details and loads their blocks
         public AdminBlockedUsersForm(int userID, string userName)
         {
             InitializeComponent();
@@ -25,6 +27,7 @@ namespace DateConnect
             LoadBlocks();
         }
 
+        // Adds the table columns and sets their widths
         private void SetUpColumns()
         {
             dataGridViewBlocked.Columns.Add("Type", "Type");
@@ -45,6 +48,7 @@ namespace DateConnect
             }
         }
 
+        // Retrieves and displays user's blocks from the database
         private void LoadBlocks()
         {
             dataGridViewBlocked.Rows.Clear();
@@ -120,6 +124,7 @@ namespace DateConnect
             dataGridViewBlocked.ClearSelection();
         }
 
+        // Formats the text colour and font based on the block type and account status
         private void DataGridViewBlocked_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || e.CellStyle == null)
@@ -147,6 +152,7 @@ namespace DateConnect
             }
         }
 
+        // Closes block users form and goes back
         private void ButtonBack_Click(object? sender, EventArgs e)
         {
             Close();

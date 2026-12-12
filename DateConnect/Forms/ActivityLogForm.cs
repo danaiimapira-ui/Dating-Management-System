@@ -9,6 +9,8 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+
+    // Admin page that shows account activity like registrations, deactivations, reactivations and deletions
     public partial class ActivityLogForm : Form
     {
         private List<ActivityLog> allEntries = new List<ActivityLog>();
@@ -25,6 +27,7 @@ namespace DateConnect
             RefreshLog();
         }
 
+        // Adjusts the row and header heights to fit the text
         private void FitRowsToText()
         {
             int pillHeight = TextRenderer.MeasureText("Ag", pillFont).Height + 8;
@@ -36,6 +39,7 @@ namespace DateConnect
             dataGridViewLog.ColumnHeadersHeight = Math.Max(dataGridViewLog.ColumnHeadersHeight, headerHeight);
         }
 
+        // Adds the date, username and action columns
         private void SetUpColumns()
         {
             dataGridViewLog.Columns.Add("ActionAt", "Date & time");
@@ -52,6 +56,7 @@ namespace DateConnect
             }
         }
 
+        // Loads all activity logs from the database, newest first
         public void RefreshLog()
         {
             allEntries.Clear();
@@ -73,6 +78,7 @@ namespace DateConnect
             ShowLog();
         }
 
+        // Displays activity logs based on the search text and selected filter
         private void ShowLog()
         {
             dataGridViewLog.Rows.Clear();
@@ -100,6 +106,7 @@ namespace DateConnect
             ShowLog();
         }
 
+        // Updates the selected filter and displays the matching activity logs
         private void filterButton_Click(object sender, EventArgs e)
         {
             RoundedButton? clickedButton = sender as RoundedButton;
@@ -114,6 +121,7 @@ namespace DateConnect
             ShowLog();
         }
 
+        // Highlights the selected filter button
         private void HighlightFilterButton(RoundedButton selectedButton)
         {
             RoundedButton[] filterButtons =
@@ -141,6 +149,7 @@ namespace DateConnect
             textBoxSearch.Focus();
         }
 
+        // Draws each action in the Action column as a rounded label coloured by its type
         private void dataGridViewLog_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != dataGridViewLog.Columns["Action"]!.Index || e.Graphics == null)

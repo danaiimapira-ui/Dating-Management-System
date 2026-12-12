@@ -6,6 +6,7 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Custom label with rounded corners
     public class RoundedLabel : Label
     {
         private int cornerRadius = 18;
@@ -29,6 +30,7 @@ namespace DateConnect
         {
         }
 
+        // Draws the rounded background and wrapped text
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;

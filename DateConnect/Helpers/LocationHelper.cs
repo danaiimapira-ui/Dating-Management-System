@@ -13,6 +13,7 @@ namespace DateConnect.Helpers
     // Helper methods for working with locations and the location search box.
     public static class LocationHelpers
     {
+        // Loads saved locations from the database
         public static DynamicArray<Matching.PlaceResult> LoadStoredPlaces()
         {
             DynamicArray<Matching.PlaceResult> places = new DynamicArray<Matching.PlaceResult>();
@@ -46,7 +47,7 @@ namespace DateConnect.Helpers
             return places;
         }
 
-        // Gets the ID of a place in the database, creating it if it doesn't exist.
+        // Gets the location ID or adds a new location if it does not exist
         public static int GetOrCreateLocationId(DateConnectDbContext databaseContext, Matching.PlaceResult place)
         {
             if (place == null)
@@ -91,7 +92,7 @@ namespace DateConnect.Helpers
             return new LocationService(LoadStoredPlaces());
         }
 
-        // Attaches a location search service to a ComboBox, enabling dynamic search and selection of places.
+        // Enables location search and selection in the ComboBox
         public static void Attach(ComboBox combo, LocationService service)
         {
             combo.DropDownStyle = ComboBoxStyle.DropDown;  
@@ -200,7 +201,7 @@ namespace DateConnect.Helpers
             return (combo.SelectedItem as Matching.PlaceResult);
         }
 
-        // Sets the selected PlaceResult in a ComboBox, clearing the selection if the provided place is null.
+        // Shows a saved place in the ComboBox and selects it
         public static void SetSaved(ComboBox combo, Matching.PlaceResult place)
         {
             combo.Items.Clear();

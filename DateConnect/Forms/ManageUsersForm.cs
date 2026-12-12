@@ -1,17 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Windows.Forms;
-using DateConnect.Models;
+﻿using DateConnect.Data;
 using DateConnect.DataStructures;
+using DateConnect.Helpers;
+using DateConnect.Models;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
-using DateConnect.Data;
-using DateConnect.Helpers;
+using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Admin page for searching, sorting, viewing, banning and deleting users
     public partial class ManageUsersForm : Form
     {
         private ProfileTree profileTree = new ProfileTree();
@@ -19,7 +20,6 @@ namespace DateConnect
         private List<DatingProfile> allProfiles = new List<DatingProfile>();
         private List<DatingProfile> currentProfiles = new List<DatingProfile>();
         public string LastSearchTime { get; private set; } = "–";
-
         private Font sortChosenFont = new Font("Segoe UI", 10.2F, FontStyle.Bold);
         private Font sortTickFont = new Font("Segoe MDL2 Assets", 10.2F);
         private int chosenSortIndex = 0;
@@ -27,11 +27,13 @@ namespace DateConnect
 
         public event EventHandler? UsersChanged;
 
+        // Returns the height of the profile tree
         public int TreeHeight
         {
             get { return profileTree.Height(); }
         }
 
+        
         public ManageUsersForm()
         {
             InitializeComponent();
@@ -43,12 +45,15 @@ namespace DateConnect
             ShowProfilesInTable(profileTree.GetAllProfiles());
         }
 
+        // Reloads all the users from the database and shows them all in the table
         public void RefreshUsers()
         {
             textBoxSearch.Clear();
             LoadUsers();
             ShowProfilesInTable(profileTree.GetAllProfiles());
         }
+
+        // Sizes the sort dropdown so every option fits
         private void FitSortListToText()
         {
             int textHeight = TextRenderer.MeasureText("Ag", sortChosenFont).Height;
@@ -66,6 +71,7 @@ namespace DateConnect
             comboBoxSort.DropDownWidth = Math.Max(roundedPanelSort.Width, widestText + tickWidth + 50);
         }
 
+        // Adds the table columns and sets their widths
         private void SetUpColumns()
         {
             dataGridViewUsers.Columns.Add("ProfileID", "ID");
@@ -93,6 +99,8 @@ namespace DateConnect
                 column.SortMode = DataGridViewColumnSortMode.NotSortable;
             }
         }
+
+        // Loads user profiles and account information from the database into the profile tree
         private void LoadUsers()
         {
             allProfiles.Clear();
@@ -132,6 +140,7 @@ namespace DateConnect
             }
         }
 
+        // Recursively inserts profiles into the tree to keep it balanced
         private void InsertBalanced(List<DatingProfile> profiles, int start, int end)
         {
             if (start > end)
@@ -146,6 +155,7 @@ namespace DateConnect
             InsertBalanced(profiles, middle + 1, end);
         }
 
+        // Sorts and displays the profiles in the users table
         private void ShowProfilesInTable(List<DatingProfile> profiles)
         {
             dataGridViewUsers.Rows.Clear();
@@ -171,6 +181,7 @@ namespace DateConnect
             UpdateBanButton();
         }
 
+        // Retrieves the selected profile from the profile tree using its ID
         private DatingProfile? GetSelectedProfile()
         {
             if (dataGridViewUsers.SelectedRows.Count == 0)
@@ -182,17 +193,20 @@ namespace DateConnect
             return profileTree.Search(profileID);
         }
 
+        // Updates the ban button text (Ban or Unban) based on the selected user's account status 
         private void UpdateBanButton()
         {
             DatingProfile? profile = GetSelectedProfile();
             buttonBanUser.Text = profile != null && profile.AccountStatus == "Banned" ? "Unban user" : "Ban user";
         }
 
+        // Updates the ban button when a different user is selected
         private void DataGridViewUsers_SelectionChanged(object? sender, EventArgs e)
         {
             UpdateBanButton();
         }
 
+        // Bans or unbans the selected user after confirmation
         private void buttonBanUser_Click(object? sender, EventArgs e)
         {
             DatingProfile? profile = GetSelectedProfile();
@@ -250,6 +264,7 @@ namespace DateConnect
             }
         }
 
+        // Selects the corresponding row using the profile ID
         private void SelectProfileRow(int profileID)
         {
             foreach (DataGridViewRow row in dataGridViewUsers.Rows)
@@ -265,6 +280,7 @@ namespace DateConnect
             UpdateBanButton();
         }
 
+        // Sorts profiles by name, ID, gender, age, location or account status
         private List<DatingProfile> SortProfiles(List<DatingProfile> profiles)
         {
             List<DatingProfile> sortedProfiles = new List<DatingProfile>(profiles);
@@ -331,6 +347,7 @@ namespace DateConnect
             return sortedProfiles;
         }
 
+        // Deletes the selected user's account, profile and related data after confirmation
         private void buttonDeleteUser_Click(object sender, EventArgs e)
         {
             if (dataGridViewUsers.SelectedRows.Count == 0)
@@ -400,6 +417,7 @@ namespace DateConnect
 
                         databaseContext.MatchActions.RemoveRange(userActions);
 
+                        // Delete reports involving the user
                         var userReports = databaseContext.Reports
                             .Where(report => report.ReporterUserID == profile.UserID ||
                                              report.ReportedUserID == profile.UserID)
@@ -407,6 +425,7 @@ namespace DateConnect
 
                         databaseContext.Reports.RemoveRange(userReports);
 
+                        // Delete blocks involving the user
                         var userBlocks = databaseContext.BlockedUsers
                             .Where(block => block.BlockerUserID == profile.UserID ||
                                             block.BlockedUserID == profile.UserID)
@@ -414,16 +433,20 @@ namespace DateConnect
 
                         databaseContext.BlockedUsers.RemoveRange(userBlocks);
 
+                        // Find the user's post likes
                         var userPostLikes = databaseContext.PostLikes
                             .Where(postLike => postLike.UserID == profile.UserID)
                             .ToList();
 
+                        // Delete match requests involving the user
                         databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
                             .Where(request => request.SenderUserID == profile.UserID || request.ReceiverUserID == profile.UserID));
 
+                        // Delete notifications involving the user
                         databaseContext.Notifications.RemoveRange(databaseContext.Notifications
                             .Where(notification => notification.UserID == profile.UserID || notification.RelatedUserID == profile.UserID));
 
+                        // Delete the user's post likes
                         databaseContext.PostLikes.RemoveRange(userPostLikes);
 
                         CommentHelper.RemoveUserComments(databaseContext, profile.UserID);
@@ -474,6 +497,7 @@ namespace DateConnect
             }
         }
 
+        // Searches by ID using the tree or by name or username and shows the search time
         private void buttonSearch_Click(object sender, EventArgs e)
         {
             string searchText = textBoxSearch.Text.Trim();
@@ -552,12 +576,14 @@ namespace DateConnect
             }
         }
 
+        // Clears the search and displays all user profiles
         private void buttonShowAllUsers_Click(object sender, EventArgs e)
         {
             textBoxSearch.Clear();
             ShowProfilesInTable(profileTree.GetAllProfiles());
         }
 
+        // Updates the table based on the selected sorting option
         private void comboBoxSort_SelectedIndexChanged(object sender, EventArgs e)
         {
             string message = labelSearchResult.Text;
@@ -569,6 +595,7 @@ namespace DateConnect
             labelSearchResult.ForeColor = messageColour;
         }
 
+        // Draws each sort option with a highlight and a tick on the chosen one
         private void comboBoxSort_DrawItem(object? sender, DrawItemEventArgs e)
         {
             if (e.Index < 0)
@@ -639,6 +666,7 @@ namespace DateConnect
             comboBoxSort.DroppedDown = true;
         }
 
+        // Opens the user's details when a table row is double-clicked
         private void dataGridViewUsers_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
@@ -651,6 +679,7 @@ namespace DateConnect
             ShowUserDetails(profileID);
         }
 
+        // Opens the user details form
         private void ShowUserDetails(int profileID)
         {
             UserDetailsForm userDetailsForm = new UserDetailsForm(profileID);
@@ -673,6 +702,7 @@ namespace DateConnect
             ShowUserList(true);
         }
 
+        // Shows or hides the user list
         private void ShowUserList(bool isVisible)
         {
             panelHeader.Visible = isVisible;
@@ -681,6 +711,7 @@ namespace DateConnect
             panelBottomBar.Visible = isVisible;
         }
 
+        // Opens the selected user's details
         private void buttonViewProfile_Click(object sender, EventArgs e)
         {
             if (dataGridViewUsers.SelectedRows.Count == 0)
@@ -695,6 +726,7 @@ namespace DateConnect
             ShowUserDetails(profileID);
         }
 
+        // Colours the status grey for deactivated or banned users
         private void dataGridViewUsers_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || e.CellStyle == null || dataGridViewUsers.Columns[e.ColumnIndex].Name != "Status")

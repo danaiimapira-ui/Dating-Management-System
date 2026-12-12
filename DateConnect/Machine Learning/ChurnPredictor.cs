@@ -9,6 +9,7 @@ using System.Linq;
 
 namespace DateConnect
 {
+    // Predicts which users are likely to leave using logistic regression
     public class ChurnPredictor
     {
         private const int MinimumUsersPerClass = 5;
@@ -72,6 +73,7 @@ namespace DateConnect
         public int MediumRiskCount => UsersAtRisk.Count(user => user.Probability >= MediumRiskLevel && user.Probability < HighRiskLevel);
         public int LowRiskCount => UsersAtRisk.Count(user => user.Probability < MediumRiskLevel);
 
+        // Trains the model and predicts the risk of users leaving
         public bool Run()
         {
             List<ChurnFeatures> users;
@@ -131,6 +133,7 @@ namespace DateConnect
             return true;
         }
 
+        // Trains the model using logistic regression
         private TransformerChain<BinaryPredictionTransformer<CalibratedModelParametersBase<LinearBinaryModelParameters, PlattCalibrator>>>
             TrainModel(MLContext mlContext, List<ChurnFeatures> trainingUsers)
         {
@@ -143,6 +146,7 @@ namespace DateConnect
             return pipeline.Fit(mlContext.Data.LoadFromEnumerable(trainingUsers));
         }
 
+        // Evaluates the model using five-fold cross-validation
         private void CrossValidate(MLContext mlContext, List<ChurnFeatures> users)
         {
             List<ChurnFeatures>[] folds = new List<ChurnFeatures>[FoldCount];
@@ -203,6 +207,7 @@ namespace DateConnect
             F1Score = f1Scores.Count > 0 ? f1Scores.Average() : double.NaN;
         }
 
+        // Balances the training data by duplicating users who left when needed
         private static List<ChurnFeatures> Balance(List<ChurnFeatures> trainingUsers)
         {
             List<ChurnFeatures> leavers = trainingUsers.Where(user => user.Left).ToList();
@@ -227,6 +232,7 @@ namespace DateConnect
             return balancedUsers;
         }
 
+        // Identifies the five strongest warning signs based on the model weights
         private static List<WarningSign> BuildWarningSigns(float[] weights)
         {
             float biggestWeight = weights.Max(weight => Math.Abs(weight));
@@ -263,6 +269,7 @@ namespace DateConnect
             return signs.OrderByDescending(sign => sign.Strength).Take(5).ToList();
         }
 
+        // Provides a possible reason why a user may leave
         private static string GetReason(ChurnFeatures user, double averageMessages)
         {
             if (user.DaysSinceLastActivity >= 21)
@@ -303,6 +310,7 @@ namespace DateConnect
             return "Activity is slowing down";
         }
 
+        // Collects user data from the database for churn prediction
         private List<ChurnFeatures> LoadChurnFeatures()
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -491,6 +499,7 @@ namespace DateConnect
         }
     }
 
+    // Stores user data used to train the model
     public class ChurnFeatures
     {
         public int UserID { get; set; }
@@ -508,6 +517,7 @@ namespace DateConnect
         public float AccountAgeDays { get; set; }
     }
 
+    // Stores the prediction results from the model
     public class ChurnOutput
     {
         [ColumnName("PredictedLabel")]
@@ -516,6 +526,7 @@ namespace DateConnect
         public float Probability { get; set; }
     }
 
+    // Stores the predicted risk and possible reason for each user
     public class UserRisk
     {
         public string Username { get; set; } = "";
@@ -524,6 +535,7 @@ namespace DateConnect
         public string Reason { get; set; } = "";
     }
 
+    // Stores each warning sign and its strength
     public class WarningSign
     {
         public string Text { get; set; } = "";

@@ -5,12 +5,14 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    //Displays all of a user's photos in a scrollable grid
     public class AllPhotosForm : Form
     {
         private Panel panelClip = new Panel();
         private FlowLayoutPanel flowLayoutPanelAllPhotos = new FlowLayoutPanel();
         private ChatScrollBar photosScrollBar = new ChatScrollBar();
 
+        // Initialises the form and adds each photo as a clickable rounded panel
         public AllPhotosForm(List<Image> photos)
         {
             Text = "All photos - DateConnect";
@@ -51,12 +53,14 @@ namespace DateConnect
             photosScrollBar.Attach(flowLayoutPanelAllPhotos);
         }
 
+        // Adjusts the photo list size to hide the default scrollbar
         private void panelClip_Resize(object? sender, EventArgs e)
         {
             flowLayoutPanelAllPhotos.Size = new Size(panelClip.ClientSize.Width + SystemInformation.VerticalScrollBarWidth,
                                                      panelClip.ClientSize.Height);
         }
 
+        // Opens the clicked photo in the photo viewer
         private void photo_Click(object? sender, EventArgs e)
         {
             RoundedPanel clickedPhoto = (RoundedPanel)sender!;

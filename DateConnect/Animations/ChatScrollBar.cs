@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Security.Policy;
 using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Custom scrollbar for the chat panel
     public class ChatScrollBar : Control
     {
         private const int BarWidth = 8;
@@ -55,6 +57,7 @@ namespace DateConnect
             return Math.Max(0, chatPanel.DisplayRectangle.Height - chatPanel.ClientSize.Height);
         }
 
+        // Calculates the size and position of the scrollbar thumb
         private Rectangle GetThumbArea()
         {
             int maximumScroll = GetMaximumScroll();
@@ -159,6 +162,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the rounded scrollbar and its thumb
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;

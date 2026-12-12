@@ -13,6 +13,7 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // AI admin assistant that answers questions about the platform using Gemini and read-only tools
     public partial class AdminAssistantForm : Form
     {
         private const string GeminiModel = "gemini-3.5-flash-lite";
@@ -38,6 +39,7 @@ namespace DateConnect
         private Panel? chatBottomSpace;
         private string forcedToolName = "";
 
+        // Sets up the form for the logged-in admin and loads the Gemini API key
         public AdminAssistantForm(int adminUserID)
         {
             InitializeComponent();
@@ -45,6 +47,7 @@ namespace DateConnect
             LoadApiKey();
         }
 
+        // Loads the chat history if the assistant is available
         private void AdminAssistantForm_Load(object sender, EventArgs e)
         {
             if (apiKey == "")
@@ -61,12 +64,14 @@ namespace DateConnect
             }
         }
 
+        // Displays the welcome message and explains what the assistant can do
         private void ShowWelcomeMessage()
         {
             AddBubble("Welcome. I can answer questions about users, profiles, trends, reports, bans and platform activity. " +
                       "Access is read-only, so no account can be changed or deleted.", false, "");
         }
 
+        // Loads the admin's saved chat messages from the database
         private int LoadChatHistory()
         {
             try
@@ -104,6 +109,7 @@ namespace DateConnect
             }
         }
 
+        // Saves a chat message to the database
         private void SaveChatMessage(string text, string messageType, string answerSource)
         {
             try
@@ -125,6 +131,7 @@ namespace DateConnect
             }
         }
 
+        // Clears the chat history after asking the admin to confirm
         private void ButtonClearChat_Click(object sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -171,6 +178,7 @@ namespace DateConnect
             ShowWelcomeMessage();
         }
 
+        // Loads the Gemini API key from the .env file
         private void LoadApiKey()
         {
             string envPath = Path.Combine(AppContext.BaseDirectory, ".env");
@@ -189,6 +197,7 @@ namespace DateConnect
             }
         }
 
+        // Sends the admin's question and displays the assistant's answer
         private async void ButtonSend_Click(object sender, EventArgs e)
         {
             string question = textBoxMessage.Text.Trim();
@@ -270,6 +279,7 @@ namespace DateConnect
             SetBusy(false);
         }
 
+        // Asks Gemini, runs the tools it requests and returns the final answer
         private async Task<string> AskAssistant(string question, List<string> toolsUsed, string toolToForce, List<PlanStep> plan)
         {
             List<object> contents = new List<object>();
@@ -348,6 +358,7 @@ namespace DateConnect
             return "Sorry, that question needed too many steps. Please ask something simpler.";
         }
 
+        // Sends the conversation, instructions and tool list to Gemini
         private async Task<JsonElement?> SendToGemini(List<object> contents, string toolToForce)
         {
             string instructions = "You are the DateConnect admin assistant. You help the admin understand users, profiles and activity. " +
@@ -392,6 +403,7 @@ namespace DateConnect
             return await PostToGemini(requestBody);
         }
 
+        // Sends the request to the Gemini API and reads the response
         private async Task<JsonElement?> PostToGemini(object requestBody)
         {
             string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent";
@@ -428,6 +440,7 @@ namespace DateConnect
             }
         }
 
+        // Uses Gemini to plan which tools are needed to answer the question
         private async Task<List<PlanStep>> MakePlan(string question)
         {
             Dictionary<string, string> toolDescriptions = GetToolDescriptions();
@@ -488,6 +501,7 @@ namespace DateConnect
             return ReadPlan(planText, toolDescriptions);
         }
 
+        // Reads the generated plan and checks that the selected tools are valid
         private List<PlanStep> ReadPlan(string planText, Dictionary<string, string> toolDescriptions)
         {
             List<PlanStep> plan = new List<PlanStep>();
@@ -554,6 +568,7 @@ namespace DateConnect
             return plan;
         }
 
+        // Gets the names and descriptions of the available tools
         private Dictionary<string, string> GetToolDescriptions()
         {
             Dictionary<string, string> descriptions = new Dictionary<string, string>();
@@ -583,11 +598,13 @@ namespace DateConnect
             return descriptions;
         }
 
+        // Counts the steps in the plan that require a tool
         private static int CountToolSteps(List<PlanStep> plan)
         {
             return plan.Count(planStep => planStep.Tool != "none");
         }
 
+        // Shows the plan steps as a card in the chat
         private PlanCard AddPlanCard(List<string> steps, bool isDone)
         {
             int rowHeight = 36;
@@ -631,6 +648,7 @@ namespace DateConnect
             return planCard;
         }
 
+        // Marks all steps in the plan as completed
         private void MarkPlanDone(PlanCard planCard)
         {
             foreach (Panel marker in planCard.Markers)
@@ -642,6 +660,7 @@ namespace DateConnect
             planCard.Subtitle.Text = planCard.StepCount + " steps · done";
         }
 
+        // Draws a circle for pending steps and a tick for completed steps
         private void PlanMarker_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Panel marker)
@@ -685,6 +704,7 @@ namespace DateConnect
             }
         }
 
+        // Stores the tool name and description of a plan step
         private class PlanStep
         {
             public string Tool { get; set; } = "";
@@ -692,6 +712,7 @@ namespace DateConnect
             public string Description { get; set; } = "";
         }
 
+        // Stores the details and completion markers of the plan card
         private class PlanCard
         {
             public Label Subtitle { get; set; } = null!;
@@ -701,6 +722,7 @@ namespace DateConnect
             public List<Panel> Markers { get; } = new List<Panel>();
         }
 
+        // Keeps the most recent messages so the assistant remembers the conversation
         private void RememberMessage(string role, string text)
         {
             conversationMemory.Enqueue(new KeyValuePair<string, string>(role, text));
@@ -711,6 +733,7 @@ namespace DateConnect
             }
         }
 
+        // Adds a chat bubble for the admin or the assistant
         private Control AddBubble(string text, bool fromAdmin, string toolText)
         {
             Panel row = new Panel();
@@ -782,7 +805,7 @@ namespace DateConnect
             return row;
         }
 
-
+        // Draws the assistant icon on a rounded burgundy background
         private void PanelStarIcon_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -829,6 +852,7 @@ namespace DateConnect
             }
         }
 
+        // Scrolls the chat to the latest message
         private void ScrollToBottom()
         {
             if (chatBottomSpace == null || chatBottomSpace.IsDisposed)
@@ -855,6 +879,7 @@ namespace DateConnect
             flowLayoutPanelChat.AutoScrollPosition = new Point(0, flowLayoutPanelChat.DisplayRectangle.Height);
         }
 
+        // Shows the matching chart card for the tool that was used
         private void AddCardForTool(string toolName)
         {
             if (toolName == "count_users" && tools.LastUserCounts != null)
@@ -911,6 +936,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the user's account details
         private void AddUserDetailsCard(AssistantUserDetails details)
         {
             RoundedPanel card = new RoundedPanel();
@@ -987,6 +1013,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Adds a rounded label showing the user's account status
         private void AddStatusPill(RoundedPanel card, string status)
         {
             Color pillColour = Color.FromArgb(253, 240, 244);
@@ -1012,6 +1039,7 @@ namespace DateConnect
             card.Controls.Add(pill);
         }
 
+        // Adds a section title and divider to the card
         private int AddSectionTitle(RoundedPanel card, string title, int top)
         {
             Label titleLabel = CreateCardLabel(title, 10.2F, FontStyle.Bold, Color.FromArgb(40, 30, 35));
@@ -1027,6 +1055,7 @@ namespace DateConnect
             return top + 38;
         }
 
+        // Adds a row containing a label and its corresponding value
         private int AddDetailRow(RoundedPanel card, string name, string value, int top)
         {
             Label nameLabel = CreateCardLabel(name, 9.6F, FontStyle.Regular, Color.FromArgb(130, 100, 112));
@@ -1048,6 +1077,7 @@ namespace DateConnect
             return top + Math.Max(28, valueLabel.Height + 8);
         }
 
+        // Draws a circular avatar with the user's initial
         private void DrawAvatar(Graphics graphics, Size size, string initial)
         {
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -1065,6 +1095,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the gender distribution of user profiles
         private void AddGenderCard(Dictionary<string, int> genderCounts)
         {
             int total = genderCounts.Values.Sum();
@@ -1080,6 +1111,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays the locations with the highest number of users
         private void AddLocationsCard(List<KeyValuePair<string, int>> topLocations)
         {
             int rowHeight = 36;
@@ -1095,6 +1127,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays the number of messages sent over the last 7 days
         private void AddMessagesCard(int[] messageDayCounts)
         {
             RoundedPanel card = CreateCard("Messaging activity",
@@ -1117,6 +1150,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays user registration trends for the selected period
         private void AddRegistrationTrendCard(int[] counts, string[] labels, string period)
         {
             string periodText = "the last 7 days";
@@ -1143,6 +1177,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Draws horizontal bars with labels and counts
         private void DrawLocationBars(Graphics graphics, int width, int rowHeight, List<KeyValuePair<string, int>> topLocations)
         {
             Color[] barColours =
@@ -1194,6 +1229,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a vertical bar chart with values and labels
         private void DrawBarChart(Graphics graphics, int width, int height, int[] counts, string[] labels)
         {
             int bottom = height - 26;
@@ -1232,6 +1268,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the total, active, deactivated and banned user counts
         private void AddUserCountsCard(int[] userCounts)
         {
             RoundedPanel card = CreateCard("User account overview", "Current account breakdown", 270);
@@ -1264,6 +1301,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Draws a segmented bar showing counts and percentages
         private void DrawShareBar(Graphics graphics, int width, List<KeyValuePair<string, int>> shares, Color[] colours)
         {
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -1301,6 +1339,7 @@ namespace DateConnect
             }
         }
 
+        // Displays safety statistics including reports, blocks and banned accounts
         private void AddSafetyCard(SafetyStatistics safety, int userCount)
         {
             int reasonRowHeight = 30;
@@ -1376,6 +1415,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays age statistics and the number of profiles in each age group
         private void AddAgeDistributionCard(int[] ageCounts, string[] ageLabels)
         {
             RoundedPanel card = CreateCard("Age distribution",
@@ -1397,6 +1437,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Draws a donut chart with counts and percentages
         private void DrawDonutChart(Graphics graphics, int width, int height, List<KeyValuePair<string, int>> parts,
                                     Color[] colours, string centreText, string centreCaption)
         {
@@ -1478,6 +1519,7 @@ namespace DateConnect
             }
         }
 
+        // Displays banned users along with their ban dates and report reasons
         private void AddBannedUsersCard(List<AssistantBannedUser> bannedUsers)
         {
             RoundedPanel card = CreateCard("Banned accounts",
@@ -1509,6 +1551,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays monthly trends for matches, likes and dislikes
         private void AddMatchTrendCard(TrendStatistics trends)
         {
             RoundedPanel card = CreateCard("Matches and swipes",
@@ -1545,6 +1588,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays the most common interests among user profiles
         private void AddInterestsCard(TrendStatistics trends)
         {
             int rowHeight = 30;
@@ -1563,6 +1607,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Displays messaging activity by day of the week and time of day
         private void AddBusiestTimesCard(TrendStatistics trends)
         {
             int[] dayTotals = AdminAssistantTools.GetMessagesByDay(trends);
@@ -1595,6 +1640,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Draws grouped bars to compare two sets of data
         private void DrawGroupedBarChart(Graphics graphics, int width, int height, int[] firstCounts, int[] secondCounts,
                                          string[] labels, string firstName, string secondName)
         {
@@ -1660,6 +1706,7 @@ namespace DateConnect
             }
         }
 
+        // Displays profile statistics including average age, matches, gender and locations
         private void AddProfileStatisticsCard(Dictionary<string, int> genderCounts, List<KeyValuePair<string, int>> topLocations)
         {
             RoundedPanel card = CreateCard("Profile statistics", "Overview of all dating profiles", 350);
@@ -1690,6 +1737,7 @@ namespace DateConnect
             AddCardRow(card);
         }
 
+        // Creates a rounded card with a title and subtitle
         private RoundedPanel CreateCard(string title, string subtitle, int height)
         {
             RoundedPanel card = new RoundedPanel();
@@ -1709,6 +1757,7 @@ namespace DateConnect
             return card;
         }
 
+        // Adds statistic tiles with their values and captions
         private void AddNumberTiles(RoundedPanel card, int top, string[] values, string[] captions)
         {
             int gap = 10;
@@ -1734,6 +1783,7 @@ namespace DateConnect
             }
         }
 
+        // Creates a label with the specified font and colour
         private Label CreateCardLabel(string text, float size, FontStyle style, Color colour)
         {
             Label label = new Label();
@@ -1745,6 +1795,7 @@ namespace DateConnect
             return label;
         }
 
+        // Draws a segmented bar showing the gender distribution
         private void DrawGenderBar(Graphics graphics, int width, Dictionary<string, int> genderCounts, bool showPercent)
         {
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -1790,6 +1841,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the colour assigned to each gender
         private Color GetGenderColour(string gender)
         {
             if (gender == "Female")
@@ -1810,6 +1862,7 @@ namespace DateConnect
             return Color.FromArgb(196, 160, 120);
         }
 
+        // Adds a card to the chat panel
         private void AddCardRow(RoundedPanel card)
         {
             Panel row = new Panel();
@@ -1823,6 +1876,7 @@ namespace DateConnect
             ScrollToBottom();
         }
 
+        // Calculates the available width for a chat row
         private int GetRowWidth()
         {
             return flowLayoutPanelChat.ClientSize.Width
@@ -1830,6 +1884,7 @@ namespace DateConnect
                  - SystemInformation.VerticalScrollBarWidth;
         }
 
+        // Adjusts the width of chat rows when the panel is resized
         private void FlowLayoutPanelChat_Resize(object sender, EventArgs e)
         {
             int rowWidth = GetRowWidth();
@@ -1840,6 +1895,7 @@ namespace DateConnect
             }
         }
 
+        // Disables chat controls while the assistant is processing a question
         private void SetBusy(bool isBusy)
         {
             textBoxMessage.Enabled = !isBusy;
@@ -1855,6 +1911,7 @@ namespace DateConnect
             }
         }
 
+        // Sends the selected suggested question using its assigned tool
         private void ButtonSuggestion_Click(object? sender, EventArgs e)
         {
             if (sender is Button suggestionButton)
@@ -1877,6 +1934,7 @@ namespace DateConnect
             }
         }
 
+        // Sends the message when the Enter key is pressed
         private void TextBoxMessage_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
@@ -1886,16 +1944,19 @@ namespace DateConnect
             }
         }
 
+        // Highlights the message box border when the admin clicks into it
         private void TextBoxMessage_Enter(object sender, EventArgs e)
         {
             roundedPanelMessage.BorderColor = focusBorderColour;
         }
 
+        // Restores the normal border colour when focus is lost
         private void TextBoxMessage_Leave(object sender, EventArgs e)
         {
             roundedPanelMessage.BorderColor = normalBorderColour;
         }
 
+        // Puts the cursor in the message box when the panel is clicked
         private void RoundedPanelMessage_Click(object sender, EventArgs e)
         {
             textBoxMessage.Focus();

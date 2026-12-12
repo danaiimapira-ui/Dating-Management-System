@@ -7,6 +7,7 @@ using System.Linq;
 
 namespace DateConnect
 {
+    // Groups users based on their activity and profile information
     public class UserGroupClustering
     {
         private const int MinimumUsers = 6;
@@ -18,6 +19,7 @@ namespace DateConnect
         public double AverageDistance { get; private set; }
         public DateTime LastRun { get; private set; }
 
+        // Groups users based on age, photos, likes and messages using K-Means clustering
         public List<UserGroup> FindGroups(int groupCount)
         {
             List<UserFeatures> users;
@@ -112,6 +114,7 @@ namespace DateConnect
             return groups;
         }
 
+        // Gives each group a name from most to least active
         private static string[] GetGroupNames(int groupCount)
         {
             if (groupCount == 2)
@@ -144,6 +147,7 @@ namespace DateConnect
             return names;
         }
 
+        // Describes each group by comparing its averages with the overall user averages
         private static void AddDescriptions(List<UserGroup> groups, List<UserFeatures> users)
         {
             double averageAge = users.Average(user => user.Age);
@@ -197,6 +201,7 @@ namespace DateConnect
             }
         }
 
+        // Collects each user's age, photos, likes and messages from the database
         private List<UserFeatures> LoadUserFeatures()
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -259,6 +264,7 @@ namespace DateConnect
         }
     }
 
+    // Stores user data for clustering
     public class UserFeatures
     {
         public int UserID { get; set; }
@@ -273,12 +279,14 @@ namespace DateConnect
         public float ScaledMessagesSent { get; set; }
     }
 
+    // Stores the group number the model assigns to a user
     public class GroupPrediction
     {
         [ColumnName("PredictedLabel")]
         public uint GroupNumber { get; set; }
     }
 
+    // Stores group data, members and average values
     public class UserGroup
     {
         public string Name { get; set; } = "";

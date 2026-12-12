@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 
 namespace DateConnect.Helpers
 {
+    // Hashes and checks passwords securely using PBKDF2 with SHA-256
     internal class PasswordHelper
     {
         // Number of times the hashing algorithm runs

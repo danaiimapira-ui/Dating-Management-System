@@ -12,6 +12,7 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Admin dashboard that displays platform statistics, charts and a sidebar navigation to admin features
     public partial class AdminDashboardForm : Form
     {
         private readonly int[] ageGroupCounts = new int[5];
@@ -33,6 +34,7 @@ namespace DateConnect
         private AdminInsightsForm? adminInsightsForm;
         private ReportsForm? reportsForm;
 
+        // Initialises the form and stores the admin's user ID and login form
         public AdminDashboardForm(int adminUserID, LoginForm loginForm)
         {
             InitializeComponent();
@@ -41,6 +43,7 @@ namespace DateConnect
             this.Shown += AdminDashboardForm_Shown;
         }
 
+        // Loads the statistic cards and loads the chart data at the same time
         private async void AdminDashboardForm_Shown(object? sender, EventArgs e)
         {
             buttonReports.MouseEnter += (hoverSender, hoverEvent) => labelReportsCount.Invalidate();
@@ -60,6 +63,7 @@ namespace DateConnect
             panelMessagesChart.Invalidate();
         }
 
+        // Loads the total users, total matches, profile tree height and last search time
         private void LoadStatisticCards()
         {
             try
@@ -108,6 +112,7 @@ namespace DateConnect
             UpdateReportsCount();
         }
 
+        // Updates the number of pending reports shown on the reports button
         private void UpdateReportsCount()
         {
             try
@@ -122,6 +127,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the pending reports count inside a white circle
         private void LabelReportsCount_Paint(object? sender, PaintEventArgs e)
         {
             Point cursorPoint = panelSidebar.PointToClient(Cursor.Position);
@@ -141,6 +147,7 @@ namespace DateConnect
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
 
+        // Recursively inserts profiles into the tree to keep it balanced
         private void InsertBalanced(ProfileTree profileTree, List<DatingProfile> profiles, int start, int end)
         {
             if (start > end)
@@ -159,6 +166,7 @@ namespace DateConnect
         private int lastSearchNumberTop;
         private int lastSearchNumberHeight;
 
+        // Displays the last search time or a message if no searches have been performed
         private void ShowLastSearch(string searchTime)
         {
             if (lastSearchNumberFont == null)
@@ -186,6 +194,7 @@ namespace DateConnect
 
         private readonly int[] messageDayCounts = new int[7];
 
+        // Counts the messages sent each day over the last 7 days
         private void LoadMessagesPerDay()
         {
             try
@@ -221,6 +230,7 @@ namespace DateConnect
             }
         }
 
+        // Gets the 5 locations with the highest number of profiles
         private void LoadTopLocations()
         {
             try
@@ -261,6 +271,7 @@ namespace DateConnect
             }
         }
 
+        // Counts the number of profiles in each gender category
         private void LoadGenderSplit()
         {
             try
@@ -303,6 +314,7 @@ namespace DateConnect
             }
         }
 
+        // Counts the profiles in each age group using a parallel loop
         private void LoadAgeGroups()
         {
             try
@@ -341,7 +353,7 @@ namespace DateConnect
                         {
                             groupIndex = 4;
                         }
-
+                        // Prevents multiple threads from updating the count at the same time
                         lock (countLock)
                         {
                             ageGroupCounts[groupIndex]++;
@@ -355,6 +367,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a vertical bar chart showing the number of profiles in each age group
         private void PanelAgeChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -437,6 +450,7 @@ namespace DateConnect
             }
         }
 
+        // Calculates the text height based on the font size and style
         private static int GetTextHeight(Graphics graphics, float size, FontStyle style)
         {
             using (Font font = new Font("Segoe UI", size, style))
@@ -445,11 +459,13 @@ namespace DateConnect
             }
         }
 
+        // Redraws the age chart when the panel is resized
         private void PanelAgeChart_Resize(object sender, EventArgs e)
         {
             panelAgeChart.Invalidate();
         }
 
+        // Draws a donut chart showing the gender distribution with counts and percentages
         private void PanelGenderChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -537,11 +553,13 @@ namespace DateConnect
             }
         }
 
+        // Redraws the gender chart when the panel is resized
         private void PanelGenderChart_Resize(object sender, EventArgs e)
         {
             panelGenderChart.Invalidate();
         }
 
+        // Draws a horizontal bar chart showing the top 5 locations
         private void PanelLocationChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -622,11 +640,13 @@ namespace DateConnect
             }
         }
 
+        // Redraws the location chart when the panel is resized
         private void PanelLocationChart_Resize(object sender, EventArgs e)
         {
             panelLocationChart.Invalidate();
         }
 
+        // Draws a vertical bar chart showing messaging activity over the last 7 days
         private void PanelMessagesChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -707,11 +727,13 @@ namespace DateConnect
             }
         }
 
+        // Redraws the messages chart when the panel is resized
         private void PanelMessagesChart_Resize(object sender, EventArgs e)
         {
             panelMessagesChart.Invalidate();
         }
 
+        // Draws the admin avatar letter centred in its circle
         private void LabelAvatarLetter_Paint(object? sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -738,6 +760,8 @@ namespace DateConnect
                 }
             }
         }
+
+        // Logs out the admin and goes back to the login form
         private void ButtonLogout_Click(object sender, EventArgs e)
         {
             loginForm.ClearLoginFields();
@@ -745,6 +769,7 @@ namespace DateConnect
             this.Close();
         }
 
+        // Adjusts the height of the charts based on the available space on the form
         private void AdminDashboardForm_Resize(object sender, EventArgs e)
         {
             int usedHeight = panelPageHeader.Height
@@ -758,6 +783,7 @@ namespace DateConnect
             tableLayoutPanelCharts.Height = Math.Max(minimumChartsHeight, spaceLeft);
         }
 
+        // Opens the user management form and hides the other forms
         private void ButtonManageUsers_Click(object sender, EventArgs e)
         {
             if (manageUsersForm == null || manageUsersForm.IsDisposed)
@@ -786,6 +812,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonUserManagement);
         }
 
+        // Opens the activity log form and hides the other forms
         private void ButtonActivityLog_Click(object sender, EventArgs e)
         {
             if (activityLogForm == null || activityLogForm.IsDisposed)
@@ -817,6 +844,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonActivityLog);
         }
 
+        // Hides the activity log form if it is open
         private void HideActivityLog()
         {
             if (activityLogForm != null && !activityLogForm.IsDisposed)
@@ -825,6 +853,7 @@ namespace DateConnect
             }
         }
 
+        // Refreshes the statistics and returns to the dashboard
         private void ButtonDashboard_Click(object sender, EventArgs e)
         {
             LoadStatisticCards();
@@ -844,6 +873,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonDashboard);
         }
 
+        // Opens the reports form and hides the other forms
         private void ButtonReports_Click(object? sender, EventArgs e)
         {
             if (reportsForm == null || reportsForm.IsDisposed)
@@ -876,6 +906,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonReports);
         }
 
+        // Hides the reports form if it is open
         private void HideReports()
         {
             if (reportsForm != null && !reportsForm.IsDisposed)
@@ -884,6 +915,7 @@ namespace DateConnect
             }
         }
 
+        // Opens the admin settings form and hides the other forms
         private void ButtonSettings_Click(object sender, EventArgs e)
         {
             if (adminSettingsForm == null || adminSettingsForm.IsDisposed)
@@ -911,6 +943,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonSettings);
         }
 
+        // Hides the admin settings form if it is open
         private void HideSettings()
         {
             if (adminSettingsForm != null && !adminSettingsForm.IsDisposed)
@@ -919,6 +952,7 @@ namespace DateConnect
             }
         }
 
+        // Opens the admin assistant form and hides the other forms
         private void ButtonAssistant_Click(object sender, EventArgs e)
         {
             if (adminAssistantForm == null || adminAssistantForm.IsDisposed)
@@ -946,6 +980,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonAssistant);
         }
 
+        // Hides the admin assistant form if it is open
         private void HideAssistant()
         {
             if (adminAssistantForm != null && !adminAssistantForm.IsDisposed)
@@ -954,6 +989,7 @@ namespace DateConnect
             }
         }
 
+        // Opens the admin insights form and hides the other forms
         private void ButtonInsights_Click(object sender, EventArgs e)
         {
             if (adminInsightsForm == null || adminInsightsForm.IsDisposed)
@@ -981,6 +1017,7 @@ namespace DateConnect
             HighlightSidebarButton(buttonInsights);
         }
 
+        // Hides the admin insights form if it is open
         private void HideInsights()
         {
             if (adminInsightsForm != null && !adminInsightsForm.IsDisposed)
@@ -989,6 +1026,7 @@ namespace DateConnect
             }
         }
 
+        // Highlights the selected sidebar button and restores the colour of the other buttons
         private void HighlightSidebarButton(RoundedButton selectedButton)
         {
             Color normalColour = Color.FromArgb(139, 30, 63);

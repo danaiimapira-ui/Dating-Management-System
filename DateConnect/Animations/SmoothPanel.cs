@@ -2,6 +2,7 @@
 
 namespace DateConnect
 {
+    // Panel that reduces flickering
     public class SmoothPanel : Panel
     {
         public SmoothPanel()

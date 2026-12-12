@@ -6,16 +6,19 @@ using DateConnect.Models;
 
 namespace DateConnect.Helpers
 {
+    // Handles comments, replies and their notifications
     public static class CommentHelper
     {
         private const int SnippetLength = 40;
 
+        // Gets the first name or returns "Someone" if the name is empty
         public static string GetFirstName(string name)
         {
             string[] parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return parts.Length == 0 ? "Someone" : parts[0];
         }
 
+        // Creates a notification message for a comment or reply
         public static string BuildNotificationMessage(string firstName, string commentText, bool isReply)
         {
             string snippet = commentText.Length > SnippetLength
@@ -26,6 +29,7 @@ namespace DateConnect.Helpers
             return firstName + action + snippet + "\"";
         }
 
+        // Finds the selected comments and their nested replies
         public static List<PostComment> GetCommentsWithReplies(List<PostComment> postComments, IEnumerable<int> startCommentIDs)
         {
             HashSet<int> threadIDs = new HashSet<int>(startCommentIDs);
@@ -41,6 +45,7 @@ namespace DateConnect.Helpers
             return postComments.Where(comment => threadIDs.Contains(comment.CommentID)).ToList();
         }
 
+        // Deletes a comment, its replies and their notifications
         public static void RemoveCommentAndReplies(DateConnectDbContext databaseContext, PostComment comment)
         {
             List<PostComment> postComments = databaseContext.PostComments
@@ -53,6 +58,7 @@ namespace DateConnect.Helpers
             databaseContext.PostComments.RemoveRange(commentsToRemove);
         }
 
+        // Deletes all comments posted by a user and any replies to those comments
         public static void RemoveUserComments(DateConnectDbContext databaseContext, int userID)
         {
             List<int> postIDs = databaseContext.PostComments
@@ -78,6 +84,7 @@ namespace DateConnect.Helpers
             databaseContext.PostComments.RemoveRange(GetCommentsWithReplies(postComments, userCommentIDs));
         }
 
+        // Deletes notifications related to the deleted comments
         private static void RemoveCommentNotifications(DateConnectDbContext databaseContext, List<PostComment> comments)
         {
             List<int> authorIDs = comments.Select(comment => comment.UserID).Distinct().ToList();

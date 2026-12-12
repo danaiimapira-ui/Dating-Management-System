@@ -8,6 +8,7 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Admin insights page that displays user groups, churn predictions, platform trends and safety statistics
     public partial class AdminInsightsForm : Form
     {
         private readonly Color[] groupColours =
@@ -92,6 +93,7 @@ namespace DateConnect
         private readonly Dictionary<Control, List<KeyValuePair<RectangleF, string>>> hoverAreas =
             new Dictionary<Control, List<KeyValuePair<RectangleF, string>>>();
 
+        // Initialises the form and sets up the group selection menu and registration range buttons
         public AdminInsightsForm()
         {
             InitializeComponent();
@@ -101,12 +103,14 @@ namespace DateConnect
             this.Load += AdminInsightsForm_Load;
         }
 
+        // Adjusts the layout and loads the user groups
         private async void AdminInsightsForm_Load(object? sender, EventArgs e)
         {
             FitToText();
             await LoadUserGroups();
         }
 
+        // Adjusts the panels and tables to prevent text from being cut off
         private void FitToText()
         {
             using (Graphics graphics = CreateGraphics())
@@ -141,6 +145,7 @@ namespace DateConnect
             FitGridToText(dataGridViewRisk);
         }
 
+        // Adjusts the table row and header heights based on the font size
         private static void FitGridToText(DataGridView grid)
         {
             Font rowFont = grid.DefaultCellStyle.Font ?? grid.Font;
@@ -153,11 +158,13 @@ namespace DateConnect
             grid.ColumnHeadersHeight = Math.Max(grid.ColumnHeadersHeight, headerHeight);
         }
 
+        // Calculates the text height using the specified font
         private static int GetTextHeight(Graphics graphics, Font font)
         {
             return (int)Math.Ceiling(graphics.MeasureString("Ag", font).Height);
         }
 
+        // Runs K-Means clustering in the background and displays the user groups and results
         private async Task LoadUserGroups()
         {
             buttonRerunGroups.Enabled = false;
@@ -192,11 +199,13 @@ namespace DateConnect
             buttonRerunGroups.Enabled = true;
         }
 
+        // Runs the user group clustering again
         private async void ButtonRerunGroups_Click(object sender, EventArgs e)
         {
             await LoadUserGroups();
         }
 
+        // Creates a dropdown menu for selecting between 2 and 5 user groups
         private void BuildGroupCountMenu()
         {
             contextMenuGroupCount.Renderer = new ToolStripProfessionalRenderer(new GroupMenuColourTable());
@@ -214,6 +223,7 @@ namespace DateConnect
             UpdateGroupCountMenu();
         }
 
+        // Opens the group count dropdown menu
         private void GroupCountBox_Click(object? sender, EventArgs e)
         {
             if (!buttonRerunGroups.Enabled)
@@ -225,6 +235,7 @@ namespace DateConnect
             contextMenuGroupCount.Show(roundedPanelGroupCount, new Point(0, roundedPanelGroupCount.Height + 4));
         }
 
+        // Updates the selected group count and runs the clustering again
         private async void GroupCountMenuItem_Click(object? sender, EventArgs e)
         {
             if (sender is not ToolStripMenuItem menuItem || menuItem.Tag is not int groupCount)
@@ -242,6 +253,7 @@ namespace DateConnect
             await LoadUserGroups();
         }
 
+        // Displays the selected group count and highlights the selected menu option
         private void UpdateGroupCountMenu()
         {
             labelGroupCountValue.Text = selectedGroupCount.ToString();
@@ -254,11 +266,13 @@ namespace DateConnect
             }
         }
 
+        // Displays the user groups tab
         private void LabelTabGroups_Click(object? sender, EventArgs e)
         {
             ShowTab(labelTabGroups);
         }
 
+        // Displays the churn prediction tab and loads the predictions if needed
         private async void LabelTabChurn_Click(object? sender, EventArgs e)
         {
             ShowTab(labelTabChurn);
@@ -269,6 +283,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the trends tab and loads the statistics if needed
         private async void LabelTabTrends_Click(object? sender, EventArgs e)
         {
             ShowTab(labelTabTrends);
@@ -279,12 +294,14 @@ namespace DateConnect
             }
         }
 
+        // Displays the safety tab and loads the safety statistics
         private async void LabelTabSafety_Click(object? sender, EventArgs e)
         {
             ShowTab(labelTabSafety);
             await LoadSafety();
         }
 
+        // Displays the selected tab, hides the other tabs and updates the tab highlight
         private void ShowTab(Label activeTab)
         {
             if (activeTab != labelTabGroups)
@@ -307,6 +324,7 @@ namespace DateConnect
             panelMain.AutoScrollPosition = new Point(0, 0);
         }
 
+        // Trains the logistic regression model in the background and displays users at risk and model performance metrics
         private async Task LoadChurn()
         {
             churnLoaded = true;
@@ -355,16 +373,19 @@ namespace DateConnect
             buttonRetrainChurn.Enabled = true;
         }
 
+        // Retrains the churn prediction model
         private async void ButtonRetrainChurn_Click(object? sender, EventArgs e)
         {
             await LoadChurn();
         }
 
+        // Formats the metric value or returns a dash if the value is unavailable
         private static string FormatMetric(double value, string format)
         {
             return double.IsNaN(value) ? "–" : value.ToString(format);
         }
 
+        // Returns text showing how many days ago the user was last active
         private static string GetLastActiveText(int days)
         {
             if (days <= 0)
@@ -380,6 +401,7 @@ namespace DateConnect
             return days + " days ago";
         }
 
+        // Draws cards showing the number of users in each churn risk category
         private void PanelRiskLevels_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -439,6 +461,7 @@ namespace DateConnect
             }
         }
 
+        // Draws horizontal bars showing the warning signs of churn and their strengths
         private void PanelWarningSigns_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -497,6 +520,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a coloured risk bar and percentage based on the user's predicted churn probability
         private void DataGridViewRisk_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != columnRiskLevel.Index || e.Graphics == null || e.Value is not double probability)
@@ -538,6 +562,7 @@ namespace DateConnect
             e.Handled = true;
         }
 
+        // Redraws all user group charts
         private void InvalidateGroupCharts()
         {
             panelGroupsChart.Invalidate();
@@ -545,11 +570,13 @@ namespace DateConnect
             panelComparisonChart.Invalidate();
         }
 
+        // Returns the colour assigned to each user group
         private Color GetGroupColour(int index)
         {
             return groupColours[index % groupColours.Length];
         }
 
+        // Draws a segmented bar and cards showing the details of each user group
         private void PanelGroupsChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -641,11 +668,13 @@ namespace DateConnect
             }
         }
 
+
         private void PanelGroupsChart_MouseMove(object sender, MouseEventArgs e)
         {
             panelGroupsChart.Cursor = FindTileIndex(e.Location) == -1 ? Cursors.Default : Cursors.Hand;
         }
 
+        // Displays the members of the selected user group
         private void PanelGroupsChart_MouseClick(object sender, MouseEventArgs e)
         {
             int tileIndex = FindTileIndex(e.Location);
@@ -669,6 +698,7 @@ namespace DateConnect
             return -1;
         }
 
+        // Displays the group members sorted by their total messages and likes sent
         private void ShowMembers(int groupIndex)
         {
             UserGroup group = userGroups[groupIndex];
@@ -687,6 +717,7 @@ namespace DateConnect
             panelMain.ScrollControlIntoView(panelMembersArea);
         }
 
+        // Draws a rounded account status label
         private void DataGridViewMembers_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != columnStatus.Index || e.Graphics == null)
@@ -733,6 +764,7 @@ namespace DateConnect
             HideMembers();
         }
 
+        // Draws a rounded chart border and its title
         private int DrawChartFrame(Graphics graphics, Panel chartPanel, string title)
         {
             Rectangle frame = new Rectangle(0, 0, chartPanel.Width - 1, chartPanel.Height - 1);
@@ -751,6 +783,7 @@ namespace DateConnect
             }
         }
 
+        // Displays a message when there are no user groups to draw
         private void DrawNoDataMessage(Graphics graphics, int top)
         {
             using (Font messageFont = new Font("Segoe UI", 9.6F))
@@ -760,6 +793,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a scatter chart of likes and messages sent by each user on a logarithmic scale, coloured by group
         private void PanelScatterChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -864,6 +898,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the user's details in a tooltip when hovering over the scatter chart
         private void PanelScatterChart_MouseMove(object sender, MouseEventArgs e)
         {
             int nearestIndex = -1;
@@ -896,6 +931,7 @@ namespace DateConnect
             ShowChartToolTip(text, panelScatterChart, e.Location);
         }
 
+        // Draws a grouped bar chart comparing the average likes, messages, photos and age of each group
         private void PanelComparisonChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -981,6 +1017,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the average value for the selected group metric
         private static double GetComparisonValue(UserGroup group, int metricIndex)
         {
             if (metricIndex == 0)
@@ -1001,6 +1038,7 @@ namespace DateConnect
             return group.AverageAge;
         }
 
+        // Returns the tooltip text for a comparison chart
         private string GetComparisonText(double value, int metricIndex)
         {
             if (metricIndex == 3)
@@ -1011,6 +1049,7 @@ namespace DateConnect
             return "average " + value.ToString("0.0") + " " + comparisonNames[metricIndex].ToLower();
         }
 
+        // Displays the group comparison details when hovering over a comparison bar
         private void PanelComparisonChart_MouseMove(object sender, MouseEventArgs e)
         {
             for (int index = 0; index < comparisonBars.Count; index++)
@@ -1025,6 +1064,7 @@ namespace DateConnect
             HideChartToolTip(panelComparisonChart);
         }
 
+        // Displays a tooltip near the mouse position
         private void ShowChartToolTip(string text, Control chartPanel, Point location)
         {
             if (text == currentToolTipText)
@@ -1057,6 +1097,7 @@ namespace DateConnect
             ((Control)sender).Invalidate();
         }
 
+        // Loads the trend statistics in the background and redraws the trend charts
         private async Task LoadTrends()
         {
             trendsLoaded = true;
@@ -1080,6 +1121,7 @@ namespace DateConnect
             InvalidateTrendCharts();
         }
 
+        // Redraws all trend charts
         private void InvalidateTrendCharts()
         {
             panelRegistrationsChart.Invalidate();
@@ -1090,6 +1132,7 @@ namespace DateConnect
             panelInterestsChart.Invalidate();
         }
 
+        // Updates the selected registration period and redraws the chart
         private void RegistrationRangeButton_Click(object? sender, EventArgs e)
         {
             if (sender is not RoundedButton clickedButton)
@@ -1102,6 +1145,7 @@ namespace DateConnect
             panelRegistrationsChart.Invalidate();
         }
 
+        // Keeps the registration range buttons in the top right of the card
         private void RoundedPanelRegistrationsCard_Resize(object? sender, EventArgs e)
         {
             flowLayoutPanelRegistrationRange.Left = roundedPanelRegistrationsCard.ClientSize.Width -
@@ -1111,6 +1155,7 @@ namespace DateConnect
             flowLayoutPanelRegistrationRange.BringToFront();
         }
 
+        // Highlights the selected range button
         private void HighlightRangeButton()
         {
             RoundedButton[] rangeButtons = { buttonRangeWeek, buttonRangeMonth, buttonRangeThreeMonths, buttonRangeAllTime };
@@ -1125,6 +1170,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the card title and subtitle
         private int DrawCardTitle(Graphics graphics, string title, string subtitle)
         {
             using (Font titleFont = new Font("Segoe UI", 11F, FontStyle.Bold))
@@ -1141,6 +1187,7 @@ namespace DateConnect
             }
         }
 
+        // Displays a message when trend statistics are not loaded
         private bool DrawTrendsMessage(Graphics graphics, int top)
         {
             if (trendStatistics != null)
@@ -1157,6 +1204,7 @@ namespace DateConnect
             return true;
         }
 
+        // Sets up the chart's hover areas
         private List<KeyValuePair<RectangleF, string>> StartHoverAreas(Control chartPanel)
         {
             List<KeyValuePair<RectangleF, string>> areas = new List<KeyValuePair<RectangleF, string>>();
@@ -1164,6 +1212,7 @@ namespace DateConnect
             return areas;
         }
 
+        // Shows a tooltip when the mouse hovers over the chart
         private void TrendChart_MouseMove(object? sender, MouseEventArgs e)
         {
             if (sender is not Control chartPanel)
@@ -1186,11 +1235,13 @@ namespace DateConnect
             HideChartToolTip(chartPanel);
         }
 
+        // Calculates the interval between values on the chart axis
         private static int GetAxisStep(int biggestValue)
         {
             return Math.Max(1, (int)Math.Ceiling(biggestValue / 4.0));
         }
 
+        // Draws a line chart with axis labels, data points and tooltips
         private void DrawLineChart(Graphics graphics, Panel chartPanel, int top, List<string> labels, List<int> values,
                                    string singularName, string pluralName, bool showChange)
         {
@@ -1283,6 +1334,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a line chart of new registrations over the selected period
         private void PanelRegistrationsChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1323,6 +1375,7 @@ namespace DateConnect
             DrawLineChart(graphics, panelRegistrationsChart, top, labels, counts, "sign-up", "sign-ups", false);
         }
 
+        // Returns the number of accounts by status
         private int[] GetStatusCounts()
         {
             if (trendStatistics == null)
@@ -1340,6 +1393,7 @@ namespace DateConnect
             };
         }
 
+        // Draws a doughnut chart showing the distribution of account statuses
         private void PanelStatusChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1461,6 +1515,7 @@ namespace DateConnect
             }
         }
 
+        // Identifies the account status at the given mouse position
         private int FindStatusIndex(Point location)
         {
             for (int index = 0; index < statusLegendAreas.Count; index++)
@@ -1511,6 +1566,7 @@ namespace DateConnect
             return -1;
         }
 
+        // Displays the account status count and percentage when hovering over the chart
         private void PanelStatusChart_MouseMove(object? sender, MouseEventArgs e)
         {
             int statusIndex = FindStatusIndex(e.Location);
@@ -1528,6 +1584,7 @@ namespace DateConnect
                 panelStatusChart, e.Location);
         }
 
+        // Selects or unselects the clicked account status
         private void PanelStatusChart_MouseClick(object? sender, MouseEventArgs e)
         {
             int statusIndex = FindStatusIndex(e.Location);
@@ -1544,6 +1601,7 @@ namespace DateConnect
             panelStatusChart.Invalidate();
         }
 
+        // Draws a heatmap of activity by day of the week and time of the day
         private void PanelHeatmapChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1656,6 +1714,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a line chart showing the number of mutual matches per month
         private void PanelMatchTrendChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1673,6 +1732,7 @@ namespace DateConnect
                 "new match", "new matches", true);
         }
 
+        // Draws a chart showing likes and dislikes per month
         private void PanelSwipeTrendChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1769,6 +1829,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a chart showing the most common interests among user profiles
         private void PanelInterestsChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1856,6 +1917,8 @@ namespace DateConnect
                 }
             }
         }
+
+        // Loads the safety statistics in the background and redraws the safety charts
         private async Task LoadSafety()
         {
             if (safetyStatistics == null)
@@ -1882,6 +1945,7 @@ namespace DateConnect
             InvalidateSafetyCharts();
         }
 
+        // Redraws all safety charts
         private void InvalidateSafetyCharts()
         {
             panelSafetyStats.Invalidate();
@@ -1890,6 +1954,7 @@ namespace DateConnect
             panelOutcomesChart.Invalidate();
         }
 
+        // Displays a message if the safety data is not loaded 
         private bool DrawSafetyMessage(Graphics graphics, int top)
         {
             if (safetyStatistics != null)
@@ -1906,6 +1971,7 @@ namespace DateConnect
             return true;
         }
 
+        // Draws cards for reports, banned accounts and blocks
         private void PanelSafetyStats_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -1954,6 +2020,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a bar chart showing the number of reports and blocks per week
         private void PanelSafetyWeeksChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -2064,6 +2131,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a chart showing the number of reports for each reason
         private void PanelReasonsChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -2155,6 +2223,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the number of reports that were banned, dismissed or are still pending
         private int[] GetOutcomeCounts()
         {
             if (safetyStatistics == null)
@@ -2170,6 +2239,7 @@ namespace DateConnect
             };
         }
 
+        // Draws a doughnut chart showing the distribution of report outcomes
         private void PanelOutcomesChart_Paint(object? sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -2306,6 +2376,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the outcome under the mouse
         private int FindOutcomeIndex(Point location)
         {
             for (int index = 0; index < outcomeLegendAreas.Count; index++)
@@ -2356,6 +2427,7 @@ namespace DateConnect
             return -1;
         }
 
+        // Shows a tooltip with the count and percentage of the outcome under the mouse
         private void PanelOutcomesChart_MouseMove(object? sender, MouseEventArgs e)
         {
             int outcomeIndex = FindOutcomeIndex(e.Location);
@@ -2374,6 +2446,7 @@ namespace DateConnect
                 panelOutcomesChart, e.Location);
         }
 
+        // Selects or unselects the clicked outcome
         private void PanelOutcomesChart_MouseClick(object? sender, MouseEventArgs e)
         {
             int outcomeIndex = FindOutcomeIndex(e.Location);
@@ -2391,6 +2464,7 @@ namespace DateConnect
         }
     }
 
+    // Defines the colours used for the group selection dropdown menu
     public class GroupMenuColourTable : ProfessionalColorTable
     {
         public override Color MenuItemSelected => Color.FromArgb(250, 228, 234);

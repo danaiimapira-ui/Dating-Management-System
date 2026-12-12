@@ -1,8 +1,10 @@
 ﻿using DateConnect.Data;
 using DateConnect.DataStructures;
 using DateConnect.Models;
+using Microsoft.VisualBasic.ApplicationServices;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -10,6 +12,7 @@ using System.Text.Json;
 
 namespace DateConnect
 {
+    // Handles the read-only tools the admin assistant uses to retrive data and statistics
     public class AdminAssistantTools
     {
         public int[]? LastUserCounts { get; private set; }
@@ -32,6 +35,7 @@ namespace DateConnect
         public int LastYoungestAge { get; private set; }
         public int LastOldestAge { get; private set; }
 
+        // Clears the stored results before processing a new question
         public void ClearLastResults()
         {
             LastUserCounts = null;
@@ -48,6 +52,7 @@ namespace DateConnect
             LastAgeLabels = null;
         }
 
+        // Defines each tool and its parameters so Gemini knows when to use it
         public object[] GetToolDeclarations()
         {
             object[] functionDeclarations =
@@ -207,6 +212,7 @@ namespace DateConnect
             return new object[] { new { function_declarations = functionDeclarations } };
         }
 
+        // Runs the requested tool and returns its result
         public string RunTool(string toolName, JsonElement arguments)
         {
             try
@@ -304,6 +310,7 @@ namespace DateConnect
             }
         }
 
+        // Counts users by account status and calculate their percentages
         private string CountUsers(DateConnectDbContext databaseContext, string status)
         {
             IQueryable<UserAccount> users = databaseContext.UserAccounts
@@ -328,6 +335,7 @@ namespace DateConnect
                    "Banned: " + banned + " (" + GetPercent(banned, total) + "%).";
         }
 
+        // Calculates the percentage and rounds it to one decimal place
         private static string GetPercent(int part, int total)
         {
             if (total == 0)
@@ -338,6 +346,7 @@ namespace DateConnect
             return Math.Round(part * 100.0 / total, 1).ToString(CultureInfo.InvariantCulture);
         }
 
+        // Searches for users by name or username and returns up to 5 matching profiles
         private string FindUser(DateConnectDbContext databaseContext, string searchText)
         {
             string search = searchText.Trim().ToLower();
@@ -381,6 +390,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Searches a profile by its ID using the profile binary search tree
         private string GetProfileByID(DateConnectDbContext databaseContext, int profileID)
         {
             ProfileTree profileTree = BuildProfileTree(databaseContext);
@@ -394,6 +404,7 @@ namespace DateConnect
             return DescribeProfile(profile, GetAccountStatuses(databaseContext));
         }
 
+        // Gets recent account activities based on the selected action and number of days
         private string GetRecentActivity(DateConnectDbContext databaseContext, int days, string action)
         {
             if (days < 1)
@@ -439,6 +450,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Gets the total profiles, average age, gender distribution, top locations and total matches
         private string GetProfileStatistics(DateConnectDbContext databaseContext)
         {
             List<DatingProfile> profiles = LoadProfiles(databaseContext);
@@ -488,6 +500,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Groups profiles by age and calculates the age statistics
         private string GetAgeDistribution(DateConnectDbContext databaseContext)
         {
             List<int> ages = databaseContext.Profiles
@@ -553,6 +566,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Counts profiles by gender
         private string GetGenderSplit(DateConnectDbContext databaseContext)
         {
             List<string> genders = databaseContext.Profiles
@@ -579,6 +593,7 @@ namespace DateConnect
                        gender.Key + " " + gender.Value + " (" + Math.Round(gender.Value * 100.0 / genders.Count) + "%)"));
         }
 
+        // Gets the 5 locations with the highest number of profiles
         private string GetTopLocations(DateConnectDbContext databaseContext)
         {
             List<string> locations = databaseContext.Profiles
@@ -609,6 +624,7 @@ namespace DateConnect
             return "Top locations: " + string.Join(", ", topLocations.Select(location => location.Key + " " + location.Value));
         }
 
+        // Gets a user's account details, profile information and activity using their username
         private string GetUserDetails(DateConnectDbContext databaseContext, string username)
         {
             string search = username.Trim().TrimStart('@').ToLower();
@@ -735,6 +751,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Counts user registrations by day, week or month based on the selected period
         private string GetRegistrationTrend(DateConnectDbContext databaseContext, string period)
         {
             int[] counts;
@@ -822,6 +839,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Counts the messages sent each day over the last 7 days
         private string GetMessageActivity(DateConnectDbContext databaseContext)
         {
             DateTime startDate = DateTime.Today.AddDays(-6);
@@ -857,6 +875,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Gets safety statistics including reports, blocks and banned accounts
         private string GetSafetyOverview(DateConnectDbContext databaseContext)
         {
             SafetyStatistics statistics = new SafetyStatistics();
@@ -895,6 +914,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Gets banned users along with their ban dates and report reasons
         private string GetBannedUsers(DateConnectDbContext databaseContext)
         {
             List<UserAccount> bannedAccounts = databaseContext.UserAccounts
@@ -964,6 +984,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Loads the trend statistics used by the trend tools
         private TrendStatistics? LoadTrends()
         {
             TrendStatistics statistics = new TrendStatistics();
@@ -977,6 +998,7 @@ namespace DateConnect
             return statistics;
         }
 
+        // Gets matches, likes and dislikes per month
         private string GetMatchTrend()
         {
             TrendStatistics? statistics = LoadTrends();
@@ -1002,6 +1024,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Gets the most common interests
         private string GetTopInterests()
         {
             TrendStatistics? statistics = LoadTrends();
@@ -1024,6 +1047,7 @@ namespace DateConnect
         public static readonly string[] WeekDayNames = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
         public static readonly string[] TimeSlotNames = { "00:00-04:00", "04:00-08:00", "08:00-12:00", "12:00-16:00", "16:00-20:00", "20:00-24:00" };
 
+        // Calculates the total number of messages sent on each day of the week
         public static int[] GetMessagesByDay(TrendStatistics statistics)
         {
             int[] dayTotals = new int[TrendStatistics.DayCount];
@@ -1039,6 +1063,7 @@ namespace DateConnect
             return dayTotals;
         }
 
+        // Calculates the total number of messages sent in each 4-hour time slot
         public static int[] GetMessagesByTimeSlot(TrendStatistics statistics)
         {
             int[] slotTotals = new int[TrendStatistics.TimeSlotCount];
@@ -1054,6 +1079,7 @@ namespace DateConnect
             return slotTotals;
         }
 
+        // Gets the busiest days and times slot based on messaging activity
         private string GetBusiestTimes()
         {
             TrendStatistics? statistics = LoadTrends();
@@ -1087,6 +1113,7 @@ namespace DateConnect
             return result.ToString();
         }
 
+        // Loads profiles and account data from the database
         private List<DatingProfile> LoadProfiles(DateConnectDbContext databaseContext)
         {
             return (
@@ -1108,6 +1135,7 @@ namespace DateConnect
             ).ToList();
         }
 
+        // Builds a balanced binary search tree from the profiles loaded from the database
         private ProfileTree BuildProfileTree(DateConnectDbContext databaseContext)
         {
             List<DatingProfile> profiles = LoadProfiles(databaseContext);
@@ -1118,6 +1146,7 @@ namespace DateConnect
             return profileTree;
         }
 
+        // Recursively inserts profiles into the tree to keep it balanced
         private void InsertBalanced(ProfileTree profileTree, List<DatingProfile> sortedProfiles, int start, int end)
         {
             if (start > end)
@@ -1132,12 +1161,14 @@ namespace DateConnect
             InsertBalanced(profileTree, sortedProfiles, middle + 1, end);
         }
 
+        // Gets the account status of each user
         private Dictionary<int, string> GetAccountStatuses(DateConnectDbContext databaseContext)
         {
             return databaseContext.UserAccounts
                 .ToDictionary(account => account.UserID, account => account.AccountStatus);
         }
 
+        // Returns a summary of the user's profile and account information
         private string DescribeProfile(DatingProfile profile, Dictionary<int, string> accountStatuses)
         {
             string status = accountStatuses.GetValueOrDefault(profile.UserID, "Unknown");
@@ -1152,6 +1183,7 @@ namespace DateConnect
                    " | Joined: " + profile.RegisteredAt.ToString("dd MMM yyyy");
         }
 
+        // Gets a text value from the tool arguments or returns the default value
         private string GetText(JsonElement arguments, string key, string defaultValue)
         {
             if (arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty(key, out JsonElement value))
@@ -1167,6 +1199,7 @@ namespace DateConnect
             return defaultValue;
         }
 
+        // Converts a tool argument into an integer or returns the default value
         private int GetNumber(JsonElement arguments, string key, int defaultValue)
         {
             if (double.TryParse(GetText(arguments, key, ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double number))
@@ -1178,6 +1211,7 @@ namespace DateConnect
         }
     }
 
+    // Stores the user's account details, profile information and activity statistics
     public class AssistantUserDetails
     {
         public string Username { get; set; } = "";
@@ -1206,6 +1240,7 @@ namespace DateConnect
         public List<ActivityLog> RecentActivity { get; set; } = new List<ActivityLog>();
     }
 
+    // Stores the details of a banned user including their ban date and report reasons
     public class AssistantBannedUser
     {
         public string Username { get; set; } = "";

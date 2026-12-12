@@ -6,6 +6,7 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Custom button with rounded corners, hover effects and icons
     public class RoundedButton : Button
     {
         private int cornerRadius = 12;
@@ -109,6 +110,7 @@ namespace DateConnect
             base.OnMouseLeave(e);
         }
 
+        // Draws the rounded background, border, text and selected icon
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -200,6 +202,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the photo icon
         private void DrawPhoto(Graphics graphics, Rectangle iconArea)
         {
             float unit = Math.Min(iconArea.Width / 20f, iconArea.Height / 36f);
@@ -243,6 +246,7 @@ namespace DateConnect
             }
         }
 
+        // Draws three vertical dots for menu buttons
         private void DrawDots(Graphics graphics)
         {
             float dotSize = Math.Max(3.5f, Height * 0.11f);
@@ -260,6 +264,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the filter sliders icon
         private void DrawSliders(Graphics graphics, Rectangle iconArea, int iconHeight, Color fillColor)
         {
             float width = iconHeight * 1.75f;
@@ -290,6 +295,7 @@ namespace DateConnect
             }
         }
 
+        // Draws the sparkle icon for the chatbot
         private void DrawSparkle(Graphics graphics, Rectangle iconArea, int iconHeight)
         {
             float centreX = iconArea.X + iconArea.Width / 2f;

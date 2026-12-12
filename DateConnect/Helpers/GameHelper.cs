@@ -10,6 +10,7 @@ using DateConnect.Models;
 
 namespace DateConnect.Helpers
 {
+    // Stores the profile details of a matched user who can be invited to a game
     public class GamePlayer
     {
         public int UserID { get; set; }
@@ -28,6 +29,7 @@ namespace DateConnect.Helpers
         }
     }
 
+    // Handles game questions, scores, players and notifications
     public static class GameHelper
     {
         public const string ThisOrThat = "ThisOrThat";
@@ -44,6 +46,7 @@ namespace DateConnect.Helpers
 
         public static readonly string[] AllGameTypes = { ThisOrThat, Compatibility, WouldYouRather, NeverHaveIEver };
 
+        // Returns the display name of the selected game
         public static string GetGameName(string gameType)
         {
             if (gameType == Compatibility) return "Compatibility Challenge";
@@ -52,6 +55,7 @@ namespace DateConnect.Helpers
             return "This or That";
         }
 
+        // Returns the description of the selected game
         public static string GetGameDescription(string gameType)
         {
             if (gameType == Compatibility) return "10 deeper questions";
@@ -60,6 +64,7 @@ namespace DateConnect.Helpers
             return "10 quick picks";
         }
 
+        // Returns the icon of the selected game
         public static string GetGameIcon(string gameType)
         {
             if (gameType == Compatibility) return "\uEB51";
@@ -68,6 +73,7 @@ namespace DateConnect.Helpers
             return "\uE8AB";
         }
 
+        // Gets the questions for the selected game
         public static List<GameQuestion> GetQuestionBank(string gameType)
         {
             if (gameType == Compatibility) return GameQuestions.Compatibility;
@@ -76,6 +82,7 @@ namespace DateConnect.Helpers
             return GameQuestions.ThisOrThat;
         }
 
+        // Randomly selects 10 questions for the game and returns their IDs as text
         public static string PickQuestionIDs(string gameType)
         {
             int count = GetQuestionBank(gameType).Count;
@@ -88,6 +95,7 @@ namespace DateConnect.Helpers
             return string.Join(",", questionIDs);
         }
 
+        // Converts comma-separated numbers into a list of integers
         public static List<int> ParseNumbers(string? text)
         {
             List<int> numbers = new List<int>();
@@ -108,6 +116,7 @@ namespace DateConnect.Helpers
             return numbers;
         }
 
+        // Gets the selected questions using their IDs
         public static List<GameQuestion> GetQuestions(string gameType, string questionIDs)
         {
             List<GameQuestion> bank = GetQuestionBank(gameType);
@@ -118,6 +127,7 @@ namespace DateConnect.Helpers
                 .ToList();
         }
 
+        // Counts how many answers are the same for both players
         public static int CountMatchingAnswers(GameSession session)
         {
             List<int> firstAnswers = ParseNumbers(session.Player1Answers);
@@ -135,6 +145,7 @@ namespace DateConnect.Helpers
             return matching;
         }
 
+        // Displays the game score as a percentage for compatibility or as a fraction for other games based on the matching answers
         public static string GetScoreText(GameSession session)
         {
             int total = ParseNumbers(session.QuestionIDs).Count;
@@ -149,6 +160,7 @@ namespace DateConnect.Helpers
             return matching + " / " + total;
         }
 
+        // Returns a message based on how many answers matched
         public static string GetScoreLine(GameSession session)
         {
             int total = Math.Max(1, ParseNumbers(session.QuestionIDs).Count);
@@ -172,6 +184,7 @@ namespace DateConnect.Helpers
             return "Opposites attract!";
         }
 
+        // Returns active matched users who are not blocked by either user
         public static List<GamePlayer> GetMatchedPlayers(DateConnectDbContext databaseContext, int userID)
         {
             int? profileID = databaseContext.Profiles
@@ -216,6 +229,7 @@ namespace DateConnect.Helpers
                 .ToList();
         }
 
+        // Checks if the same game is already waiting to be completed between two users
         public static bool HasOpenGame(DateConnectDbContext databaseContext, int userID, int otherUserID, string gameType)
         {
             return databaseContext.GameSessions.Any(session =>
@@ -225,6 +239,7 @@ namespace DateConnect.Helpers
                  (session.Player1UserID == otherUserID && session.Player2UserID == userID)));
         }
 
+        // Counts the games waiting for the user to play
         public static int CountYourTurn(int userID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -241,6 +256,7 @@ namespace DateConnect.Helpers
             }
         }
 
+        // Creates notifications for game invitations and results
         public static Notification CreateNotification(int userID, int relatedUserID, int gameSessionID,
             string notificationType, string title, string message)
         {
@@ -257,6 +273,7 @@ namespace DateConnect.Helpers
             };
         }
 
+        // Deletes all game sessions a user played when an account is deleted
         public static void RemoveUserGames(DateConnectDbContext databaseContext, int userID)
         {
             databaseContext.GameSessions.RemoveRange(databaseContext.GameSessions
@@ -264,6 +281,7 @@ namespace DateConnect.Helpers
         }
     }
 
+    // Defines the colours and appearance of the game interface
     public static class GameStyle
     {
         public static readonly Color Header = Color.FromArgb(128, 0, 32);
@@ -281,6 +299,7 @@ namespace DateConnect.Helpers
         public static readonly Color Match = Color.FromArgb(59, 109, 17);
         public static readonly Color NoMatch = Color.FromArgb(163, 45, 45);
 
+        // Creates a rounded burgundy button
         public static RoundedButton CreatePrimaryButton(string text, Font font)
         {
             RoundedButton button = new RoundedButton();
@@ -295,6 +314,7 @@ namespace DateConnect.Helpers
             return button;
         }
 
+        // Creates a rounded button with a white background and border
         public static RoundedButton CreateOutlineButton(string text, Font font)
         {
             RoundedButton button = new RoundedButton();
@@ -309,6 +329,7 @@ namespace DateConnect.Helpers
             return button;
         }
 
+        // Creates an icon with a circular background
         public static Label CreateIconCircle(string glyph, int size, Font iconFont)
         {
             Label iconLabel = new Label();
@@ -322,6 +343,7 @@ namespace DateConnect.Helpers
             return iconLabel;
         }
 
+        // Creates a circular avatar using the profile picture or initials
         public static Label CreateAvatar(string name, byte[]? picture, int size, Font initialsFont)
         {
             Label avatarLabel = new Label();
@@ -345,6 +367,7 @@ namespace DateConnect.Helpers
             return avatarLabel;
         }
 
+        // Gets the initials from the user's name or returns "?" if the name is empty
         public static string GetInitials(string name)
         {
             string[] parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -362,6 +385,7 @@ namespace DateConnect.Helpers
             return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
         }
 
+        // Crops the profile photo to a square and resizes it for the avatar circle
         private static Bitmap? CreateSquareImage(byte[]? picture, int size)
         {
             if (picture == null || picture.Length == 0)
@@ -393,6 +417,7 @@ namespace DateConnect.Helpers
             }
         }
 
+        // Draws the circular background with a picture, icon or initials
         private static void Circle_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Label circleLabel)

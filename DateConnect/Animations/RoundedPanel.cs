@@ -6,6 +6,7 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Custom panel with rounded corners, borders and background images
     public class RoundedPanel : Panel
     {
         private int cornerRadius = 20;
@@ -54,6 +55,7 @@ namespace DateConnect
         {
         }
 
+        // Draws the rounded shape with a colour or photo, then draws the border
         protected override void OnPaint(PaintEventArgs e)
         {
             if (Width <= 0 || Height <= 0)
@@ -118,6 +120,8 @@ namespace DateConnect
                 }
             }
         }
+
+        // Resizes the image to fill the panel without stretching it
         private static void DrawImageToFill(Graphics graphics, Image image, int width, int height)
         {
             float scale = Math.Max((float)width / image.Width, (float)height / image.Height);
@@ -129,6 +133,7 @@ namespace DateConnect
             graphics.DrawImage(image, left, top, drawWidth, drawHeight);
         }
 
+        // Creates the rounded rectangle shape used by all rounded controls
         public static GraphicsPath CreateRoundedPath(Rectangle area, int radius)
         {
             GraphicsPath path = new GraphicsPath();

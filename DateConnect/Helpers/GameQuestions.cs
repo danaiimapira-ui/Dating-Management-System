@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace DateConnect.Helpers
 {
+    // Stores one game question with its short summary and answer options
     public class GameQuestion
     {
         public GameQuestion(string text, string summary, params string[] options)
@@ -18,8 +19,10 @@ namespace DateConnect.Helpers
         public string[] Options { get; }
     }
 
+    // Contains the predefined questions for all four games
     public static class GameQuestions
     {
+        // Two-choice questions for This or That game
         public static readonly List<GameQuestion> ThisOrThat = new List<GameQuestion>
         {
             new GameQuestion("Which sounds better?", "Beach or mountains", "Beach", "Mountains"),
@@ -44,6 +47,7 @@ namespace DateConnect.Helpers
             new GameQuestion("Which sounds better?", "Breakfast date or late dinner", "Breakfast date", "Late dinner")
         };
 
+        // Compatibility game: Questions about personality, lifestyle and relationship preferences
         public static readonly List<GameQuestion> Compatibility = new List<GameQuestion>
         {
             new GameQuestion("How do you spend a free Sunday?", "Free Sunday",
@@ -88,6 +92,7 @@ namespace DateConnect.Helpers
                 "Early on", "When it feels right", "It takes a long time")
         };
 
+        // Would You Rather game: Questions where players choose between two different situations
         public static readonly List<GameQuestion> WouldYouRather = new List<GameQuestion>
         {
             new GameQuestion("Would you rather...", "Travel the world or own your dream home", "Travel the world", "Own your dream home"),
@@ -112,6 +117,7 @@ namespace DateConnect.Helpers
             new GameQuestion("Would you rather...", "Never be cold or never be hot", "Never be cold", "Never be hot")
         };
 
+        // Never Have I Ever game: Questions about the players' past experiences
         public static readonly List<GameQuestion> NeverHaveIEver = new List<GameQuestion>
         {
             new GameQuestion("Never have I ever been on a blind date", "Been on a blind date", "I have", "I haven't"),
