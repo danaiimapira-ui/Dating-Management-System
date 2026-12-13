@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using DateConnect.DataStructures;
 using System.Drawing.Drawing2D;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DateConnect.Data;
 using DateConnect.Models;
@@ -327,8 +328,6 @@ namespace DateConnect
 
                     Array.Clear(ageGroupCounts, 0, ageGroupCounts.Length);
 
-                    object countLock = new object();
-
                     Parallel.ForEach(profileAges, age =>
                     {
                         int groupIndex;
@@ -353,11 +352,8 @@ namespace DateConnect
                         {
                             groupIndex = 4;
                         }
-                        // Prevents multiple threads from updating the count at the same time
-                        lock (countLock)
-                        {
-                            ageGroupCounts[groupIndex]++;
-                        }
+                        // Safely increases the count without blocking other threads
+                        Interlocked.Increment(ref ageGroupCounts[groupIndex]);
                     });
                 }
             }
