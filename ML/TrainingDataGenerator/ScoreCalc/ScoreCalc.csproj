@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CS8618</NoWarn>
+    <SrcRoot>$(MSBuildThisFileDirectory)..\..\..\DateConnect\</SrcRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SrcRoot)Matching\WeightedMatchingStrategy.cs" Link="Real\WeightedMatchingStrategy.cs" />
+    <Compile Include="$(SrcRoot)Matching\IMatchingStrategy.cs" Link="Real\IMatchingStrategy.cs" />
+    <Compile Include="$(SrcRoot)Matching\CompatibilityCalculator.cs" Link="Real\CompatibilityCalculator.cs" />
+    <Compile Include="$(SrcRoot)Matching\MatchProfile.cs" Link="Real\MatchProfile.cs" />
+    <Compile Include="$(SrcRoot)Matching\TextHelper.cs" Link="Real\TextHelper.cs" />
+    <Compile Include="$(SrcRoot)DataStructures\Dynamicarray.cs" Link="Real\Dynamicarray.cs" />
+    <Compile Include="$(SrcRoot)DataStructures\Stringhashtable.cs" Link="Real\Stringhashtable.cs" />
+  </ItemGroup>
+
+</Project>
