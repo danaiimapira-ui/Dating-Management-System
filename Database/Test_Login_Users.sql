@@ -169,7 +169,7 @@ VALUES
 ('oceane.v', 'oceane.v@dateconnect.test', 'Oceane Veerasamy', 24, 'Female', 'Vacoas', 'History, Coffee, Hiking', 'Early riser and sunrise chaser.', 18, 32, 'Male'),
 ('helene.r', 'helene.r@dateconnect.test', 'Helene Ramful', 25, 'Female', 'Phoenix', 'Yoga, Football, Anime', 'Always planning the next trip.', 22, 29, 'Male'),
 ('manon.c', 'manon.c@dateconnect.test', 'Manon Chan', 20, 'Female', 'Pamplemousses', 'Wine, Cooking, Writing', 'Love the beach, love the mountains even more.', 18, 25, 'Male'),
-('zoe.m', 'zoe.m@dateconnect.test', 'Zoe Maurice', 21, 'Female', 'Triolet', 'Cycling, Nature, Coffee', 'Music on, world off.', 18, 29, 'Male'),
+('zoe.maurice', 'zoe.maurice@dateconnect.test', 'Zoe Maurice', 21, 'Female', 'Triolet', 'Cycling, Nature, Coffee', 'Music on, world off.', 18, 29, 'Male'),
 ('cedric.j', 'cedric.j@dateconnect.test', 'Cedric Jeetah', 28, 'Male', 'Beau Bassin', 'Gaming, Fashion, History', 'Big fan of sunsets and good food.', 25, 35, 'Female'),
 ('akash.b', 'akash.b@dateconnect.test', 'Akash Bhugaloo', 24, 'Male', 'Triolet', 'Art, Movies, Photography', 'Trying every restaurant on the island.', 18, 29, 'Female'),
 ('nitin.e', 'nitin.e@dateconnect.test', 'Nitin Elahee', 21, 'Male', 'Poste de Flacq', 'Swimming, Photography, Reading', 'Always planning the next trip.', 18, 25, 'Female'),
