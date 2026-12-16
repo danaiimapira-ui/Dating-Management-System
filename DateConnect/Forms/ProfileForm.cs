@@ -26,11 +26,9 @@ namespace DateConnect
         private ComboBox comboLocation = new ComboBox();
         private DateConnect.Matching.PlaceResult? originalPlace = null;
         private string originalLocationText = "";
-
         private Image? originalProfilePicture = null;
         private ToolStripMenuItem toggleFavouriteMenuItem = new ToolStripMenuItem();
         private const int MaxFavouritePhotos = 4;
-
         private int userID;
         private int selectedPhotoID;
         private string joinedText = "";
@@ -45,6 +43,7 @@ namespace DateConnect
 
         public bool AccountDeleted { get; private set; } = false;
 
+        // Initializes the ProfileForm with the specified user ID, sets up the UI components, and loads the user's profile and photos from the database.
         public ProfileForm(int userID)
         {
             InitializeComponent();
@@ -99,6 +98,7 @@ namespace DateConnect
             SetEditing(false);
         }
 
+        // Loads the user's profile information from the database and populates the form fields with the retrieved data, including name, age, gender, interests, bio, preferred age range, gender preferences, location, and profile picture.
         private void LoadProfile()
         {
             try
@@ -135,6 +135,7 @@ namespace DateConnect
                         .Select(preference => preference.PreferredGender)
                         .ToList();
 
+                    // Check the items in the CheckedListBox based on saved preferences
                     for (int i = 0; i < checkedListBoxPreferredGender.Items.Count; i++)
                     {
                         string gender = checkedListBoxPreferredGender.Items[i].ToString() ?? "";
@@ -156,6 +157,7 @@ namespace DateConnect
                         .FirstOrDefault(existingLocation =>
                             existingLocation.LocationID == profile.LocationID);
 
+                    // If a saved location exists, create a PlaceResult object and set it in the comboLocation control
                     if (savedLocation != null)
                     {
                         DateConnect.Matching.PlaceResult savedPlace =
@@ -170,6 +172,7 @@ namespace DateConnect
                         LocationHelpers.SetSaved(comboLocation, savedPlace);
                     }
 
+                    // Load the profile picture if it exists
                     if (profile.ProfilePictureData != null)
                     {
                         using (MemoryStream memoryStream =
@@ -193,10 +196,12 @@ namespace DateConnect
             }
         }
 
+        // Loads the user's profile photos from the database, creates PictureBox controls for each photo, and adds them to the flowLayoutPanelPhotos. It also handles the display of favourite photos and sets up event handlers for photo menu interactions.
         private void LoadPhotos()
         {
             flowLayoutPanelPhotos.SuspendLayout();
 
+            // Clear the existing photos from the flowLayoutPanelPhotos
             try
             {
                 flowLayoutPanelPhotos.Controls.Clear();
@@ -212,6 +217,7 @@ namespace DateConnect
 
                     int tileSize = Math.Max(120, (flowLayoutPanelPhotos.MaximumSize.Width - 4 * 16) / 4);
 
+                    // Create PictureBox controls for each saved photo and add them to the flowLayoutPanelPhotos
                     foreach (ProfilePhoto savedPhoto in savedPhotos)
                     {
                         PictureBox photoBox = new PictureBox();
@@ -247,6 +253,7 @@ namespace DateConnect
 
                         photoBox.Controls.Add(menuButton);
 
+                        // If the photo is marked as a favourite, add a star label to indicate it
                         if (savedPhoto.IsFavourite)
                         {
                             Label star = new Label
@@ -273,6 +280,7 @@ namespace DateConnect
 
                 labelMyPhotos.Text = "My photos (" + photoCount + ")";
             }
+            // Handle any exceptions that occur during the loading of photos and display an error message to the user.
             catch (Exception exception)
             {
                 MessageBox.Show(
@@ -288,6 +296,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the "Add Photo" button, allowing the user to select a photo from their file system, checking its size, resizing and compressing it, and saving it to the database as a new profile photo.
         private void buttonAddPhoto_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog openFileDialog = new OpenFileDialog())
@@ -349,6 +358,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the photo menu button, displaying a context menu with options to toggle favourite status or delete the selected photo.
         private void buttonPhotoMenu_Click(object? sender, EventArgs e)
         {
             Control? menuButton = sender as Control;
@@ -372,6 +382,7 @@ namespace DateConnect
             contextMenuStripPhoto.Show(menuButton, new Point(menuButton.Width - menuWidth, menuButton.Height + 6));
         }
 
+        // Paints the photo menu button with a circular border and three vertical dots, indicating that it is a menu button for photo options.
         private void PhotoMenuButton_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Control menuButton)
@@ -398,6 +409,7 @@ namespace DateConnect
             }
         }
 
+        // Changes the background color of the photo menu button when the mouse enters its area, providing visual feedback to the user that the button is interactive.
         private void PhotoMenuButton_MouseEnter(object? sender, EventArgs e)
         {
             if (sender is Control menuButton)
@@ -406,6 +418,7 @@ namespace DateConnect
             }
         }
 
+        // Changes the background color of the photo menu button back to its original color when the mouse leaves its area, restoring the visual state of the button.
         private void PhotoMenuButton_MouseLeave(object? sender, EventArgs e)
         {
             if (sender is Control menuButton)
@@ -414,6 +427,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the opening event of the context menu strip for photos, creating a rounded region for the menu to give it a visually appealing appearance.
         private void ContextMenuStripPhoto_Opened(object? sender, EventArgs e)
         {
             Rectangle menuArea = new Rectangle(0, 0, contextMenuStripPhoto.Width, contextMenuStripPhoto.Height);
@@ -424,6 +438,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the toggle favourite menu item, allowing the user to mark or unmark a photo as a favourite. It checks if the maximum number of favourite photos has been reached and updates the database accordingly.
         private void toggleFavouriteMenuItem_Click(object? sender, EventArgs e)
         {
             try
@@ -452,6 +467,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the delete photo menu item, prompting the user for confirmation and deleting the selected photo from the database if confirmed. It also reloads the photos to reflect the changes.
         private void deletePhotoToolStripMenuItem_Click(object sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -461,6 +477,7 @@ namespace DateConnect
                 MessageBoxIcon.Question
             );
 
+            // If the user does not confirm the deletion, exit the method without making any changes.
             if (answer != DialogResult.Yes)
             {
                 return;
@@ -475,6 +492,7 @@ namespace DateConnect
                             savedPhoto.PhotoID == selectedPhotoID &&
                             savedPhoto.UserID == userID);
 
+                    // If the photo is not found in the database, display an error message and exit the method.
                     if (photo == null)
                     {
                         MessageBox.Show("Photo not found.");
@@ -548,7 +566,7 @@ namespace DateConnect
 
         }
 
-        // Edit Profile Button
+        // Handles the click event for the "Edit Profile" button, enabling the form fields for editing, storing the original values for potential cancellation, and updating the UI to reflect the editing state.
         private void buttonEditProfile_Click(object sender, EventArgs e)
         {
             originalName = textName.Text;
@@ -586,7 +604,7 @@ namespace DateConnect
             SetEditing(true);
         }
 
-        // Cancel button
+        // Handles the click event for the "Cancel" button, restoring the original values of the form fields, resetting the profile picture, and updating the UI to reflect the non-editing state.
         private void buttonCancel_Click(object sender, EventArgs e)
         {
             textName.Text = originalName;
@@ -713,7 +731,7 @@ namespace DateConnect
             return croppedImage;
         }
 
-        // Compresses the picture before saving it to the database
+        // Compresses the picture to reduce its file size while maintaining quality
         private byte[] CompressPicture(Image originalImage, int maximumSize)
         {
             using (Bitmap resizedImage = ResizePicture(originalImage, maximumSize))
@@ -742,7 +760,7 @@ namespace DateConnect
             }
         }
 
-        // Upload Profile Picture button
+        // Handles the click event for the "Upload Profile Picture" button, allowing the user to select and upload a new profile picture.
         private void buttonUploadProfilePicture_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog openFileDialog = new OpenFileDialog())
@@ -797,12 +815,12 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the "Remove Profile Picture" button, allowing the user to remove their current profile picture and revert to a placeholder image.
         private void buttonSaveChanges_Click(object sender, EventArgs e)
         {
             labelProfileError.Text = "";
             labelProfileError.Visible = false;
 
-            // The place the user chose from the search results (null if none was chosen)
             DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboLocation);
 
             if (place == null)
@@ -937,14 +955,11 @@ namespace DateConnect
                     profile.MinPreferredAge = minAge;
                     profile.MaxPreferredAge = maxAge;
 
-                    // Get the selected gender preferences
                     List<string> selectedPreferences = checkedListBoxPreferredGender
                         .CheckedItems
                         .Cast<string>()
                         .ToList();
 
-                    // Remove the old preferences for this profile
-                    // Remove the old preferences for this profile
                     List<ProfileGenderPreference> oldPreferences =
                         databaseContext.ProfileGenderPreferences
                             .Where(preference => preference.UserID == profile.UserID)
@@ -952,7 +967,7 @@ namespace DateConnect
 
                     databaseContext.ProfileGenderPreferences.RemoveRange(oldPreferences);
 
-                    // Add the newly selected preferences
+                    // Add the new gender preferences to the database
                     foreach (string preferredGender in selectedPreferences)
                     {
                         ProfileGenderPreference newPreference = new ProfileGenderPreference
@@ -966,7 +981,6 @@ namespace DateConnect
 
                     byte[]? pictureBytes = null;
 
-                    // Resize and compress the profile picture before saving
                     if (pictureBoxProfile.Image != null)
                     {
                         pictureBytes = CompressPicture(
@@ -1024,6 +1038,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the click event for the "Remove Profile Picture" button, allowing the user to remove their current profile picture and revert to a placeholder image.
         private void buttonRemoveProfilePicture_Click(object sender, EventArgs e)
         {
             Image? oldImage = pictureBoxProfile.Image;
@@ -1033,6 +1048,7 @@ namespace DateConnect
             UpdateProfilePlaceholder();
         }
 
+        // Sets the editing state of the profile form, enabling or disabling form fields and buttons based on whether the user is currently editing their profile.
         private void SetEditing(bool isEditing)
         {
             isEditingProfile = isEditing;
@@ -1076,6 +1092,7 @@ namespace DateConnect
             LayoutIdentity();
         }
 
+        // Lays out the identity section of the profile form, positioning the profile picture, display name, location, and buttons based on the current state.        
         private void LayoutIdentity()
         {
             if (!identityReady)
@@ -1122,6 +1139,7 @@ namespace DateConnect
             roundedPanelPhotos.Location = new Point(cardsLeft, panelIdentity.Bottom + photosOffset);
         }
 
+        // Places two buttons in a row, centered around a specified point, with a specified gap between them. Returns the bottom position of the row for further layout calculations.           
         private int PlaceButtonRow(Control leftButton, Control rightButton, int centre, int top, int gap)
         {
             int rowWidth = leftButton.Width + gap + rightButton.Width;
@@ -1130,16 +1148,19 @@ namespace DateConnect
             return Math.Max(leftButton.Bottom, rightButton.Bottom);
         }
 
+        // Handles the Shown event of the ProfileForm, resetting the AutoScrollPosition to the top-left corner of the form when it is first displayed. This ensures that the user sees the top of the profile form when it is opened.
         private void ProfileForm_Shown(object? sender, EventArgs e)
         {
             AutoScrollPosition = new Point(0, 0);
         }
 
+        // Handles the Resize event of the panelIdentity, triggering a layout update to reposition elements within the identity section when the panel is resized.      
         private void PanelIdentity_Resize(object? sender, EventArgs e)
         {
             LayoutIdentity();
         }
 
+        // Creates rounded boxes around the profile form fields for visual grouping and styling. Each field box is associated with a pair of controls: one for viewing and one for editing. The boxes are added to the form and styled based on the current editing state.
         private void CreateFieldBoxes()
         {
             AddFieldBox(textName, textName);
@@ -1155,6 +1176,7 @@ namespace DateConnect
             panelGenderLine.Visible = false;
         }
 
+        // Adds a rounded box around a pair of controls (view and edit) for a profile form field. The box is added to the parent control of the view field and styled with a corner radius. The field box and associated controls are stored for later updates based on the editing state.      
         private void AddFieldBox(Control viewField, Control editField)
         {
             if (viewField.Parent == null)
@@ -1171,6 +1193,7 @@ namespace DateConnect
             fieldRows.Add(new Control[] { viewField, editField });
         }
 
+        // Updates the appearance and visibility of the rounded boxes around the profile form fields based on whether the user is currently editing their profile. The boxes are styled with different colors and borders depending on the editing state, and their positions are adjusted to align with the associated controls.       
         private void UpdateFieldBoxes(bool isEditing)
         {
             Color boxColour = isEditing ? Color.White : Color.FromArgb(247, 247, 247);
@@ -1193,6 +1216,7 @@ namespace DateConnect
             textBio.BackColor = boxColour;
         }
 
+        // Displays the user's interests as rounded tags in the flowLayoutPanelInterests control. Each interest is trimmed and displayed as a label with alternating background colors. If no interests are provided, a placeholder label is shown instead.         
         private void ShowInterestTags()
         {
             flowLayoutPanelInterests.SuspendLayout();
@@ -1245,6 +1269,7 @@ namespace DateConnect
             flowLayoutPanelInterests.ResumeLayout();
         }
 
+        // Handles the Paint event of the panelBanner, drawing a horizontal linear gradient background for the banner area. The gradient transitions from a dark red to a lighter red color, providing a visually appealing backdrop for the profile form.      
         private void PanelBanner_Paint(object? sender, PaintEventArgs e)
         {
             if (panelBanner.Width <= 0 || panelBanner.Height <= 0)
@@ -1259,6 +1284,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Paint event of the pictureBoxProfile, drawing a circular placeholder image when no profile picture is set. The placeholder consists of a light gray background with a simple person icon in the center, providing a visual cue for users to upload their profile picture.
         private void PictureBoxProfile_Paint(object? sender, PaintEventArgs e)
         {
             if (pictureBoxProfile.Image != null)
@@ -1290,6 +1316,7 @@ namespace DateConnect
             }
         }
 
+        // Displays a location pin icon next to the user's location label, adjusting the size of the icon based on the font size of the location label. The icon is created from a resource image and scaled to fit appropriately within the layout of the profile form.
         private void ShowLocationIcon()
         {
             int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
@@ -1302,6 +1329,7 @@ namespace DateConnect
             labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
         }
 
+        // Handles the Paint event of the labelPhotosIcon, drawing a custom photos icon with a rounded rectangle frame, a circular element, and a mountain-like shape. The icon is drawn using anti-aliasing for smooth edges and is scaled based on the size of the label.
         private void LabelPhotosIcon_Paint(object? sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1339,25 +1367,26 @@ namespace DateConnect
             }
         }
 
+        // Handles the Resize event of the panelBanner, invalidating the panel to trigger a repaint. This ensures that the gradient background is redrawn correctly when the size of the banner changes.
         private void PanelBanner_Resize(object? sender, EventArgs e)
         {
             panelBanner.Invalidate();
         }
 
+        // Updates the profile picture placeholder by clearing the background image of the picture box and invalidating it to trigger a repaint. This is used when the user removes their profile picture or when no picture is set.
         private void UpdateProfilePlaceholder()
         {
             pictureBoxProfile.BackgroundImage = null;
             pictureBoxProfile.Invalidate();
         }
 
-        // Back button to go back to MainForm
-
+        // Handles the click event for the "Go Back" button, closing the profile form and returning to the previous screen.
         private void buttonGoBack_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
-        // Settings Button
+        // Handles the click event for the "Settings" button, opening the AccountSettingsForm to allow the user to manage their account settings. If the account is deleted or deactivated, the profile form is closed.
         private void buttonSettings_Click(object sender, EventArgs e)
         {
             using (AccountSettingsForm settingsForm = new AccountSettingsForm(userID))

@@ -16,6 +16,7 @@ namespace DateConnect
     {
         private ComboBox comboBoxLocation = new ComboBox();
 
+        // Initializes a new instance of the RegisterForm class with a reference to the LoginForm.
         public RegisterForm(LoginForm loginForm)
         {
             InitializeComponent();
@@ -54,10 +55,10 @@ namespace DateConnect
         private readonly LoginForm loginForm;
         private readonly Color errorColour = Color.FromArgb(253, 226, 226);
         private bool isClearingForm = false;
-
         private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
         private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
 
+        // Handles the Click event of the buttonRegister control to validate the input fields and create a new user account in the database.
         private async void buttonRegister_Click(object sender, EventArgs e)
         {
             string name = textBoxName.Text.Trim();
@@ -69,8 +70,7 @@ namespace DateConnect
             string gender = comboBoxGender.Text.Trim();
 
             DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
-
-
+            // Validate input fields
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
                 gender == "")
@@ -142,6 +142,7 @@ namespace DateConnect
             buttonRegister.Enabled = false;
             buttonRegister.Text = "Creating account...";
 
+            // Check if the username or email already exists in the database
             try
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -170,6 +171,7 @@ namespace DateConnect
 
                     using (var transaction = await databaseContext.Database.BeginTransactionAsync())
                     {
+                        // Create a new UserAccount and DatingProfile, and save them to the database within a transaction
                         try
                         {
                             UserAccount newUserAccount = new UserAccount
@@ -248,6 +250,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the KeyDown event of the RegisterForm to trigger the registration process when the Enter key is pressed.
         private void RegisterForm_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
@@ -257,24 +260,28 @@ namespace DateConnect
             }
         }
 
+        // Handles the Click event of the buttonBackToLogin control to show the LoginForm and close the RegisterForm.
         private void buttonBackToLogin_Click(object sender, EventArgs e)
         {
             loginForm.Show();
             this.Close();
         }
 
+        // Handles the Click event of the labelShowPassword control to toggle the visibility of the password in the textBoxPassword.
         private void labelShowPassword_Click(object sender, EventArgs e)
         {
             textBoxPassword.UseSystemPasswordChar = !textBoxPassword.UseSystemPasswordChar;
             labelShowPassword.Invalidate();
         }
 
+        // Handles the Click event of the labelShowConfirmPassword control to toggle the visibility of the password in the textBoxConfirmPassword.
         private void labelShowConfirmPassword_Click(object sender, EventArgs e)
         {
             textBoxConfirmPassword.UseSystemPasswordChar = !textBoxConfirmPassword.UseSystemPasswordChar;
             labelShowConfirmPassword.Invalidate();
         }
 
+        // Handles the Paint event of the labelShowPassword control to draw a line through the eye icon when the password is hidden.
         private void labelShowPassword_Paint(object sender, PaintEventArgs e)
         {
             if (textBoxPassword.UseSystemPasswordChar)
@@ -283,6 +290,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Paint event of the labelShowConfirmPassword control to draw a line through the eye icon when the password is hidden.
         private void labelShowConfirmPassword_Paint(object sender, PaintEventArgs e)
         {
             if (textBoxConfirmPassword.UseSystemPasswordChar)
@@ -291,6 +299,7 @@ namespace DateConnect
             }
         }
 
+        //  Draws a line through the eye icon on the specified label to indicate that the password is hidden.
         private void DrawEyeLine(Graphics graphics, Label eyeLabel)
         {
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -301,17 +310,20 @@ namespace DateConnect
             }
         }
 
+        // Handles the SelectedIndexChanged event of the comboBoxGender control to show or hide the placeholder label based on the selected index.
         private void comboBoxGender_SelectedIndexChanged(object? sender, EventArgs e)
         {
             labelGenderPlaceholder.Visible = comboBoxGender.SelectedIndex == -1;
         }
 
+        // Handles the Click event of the labelGenderPlaceholder control to focus and drop down the comboBoxGender for gender selection.
         private void labelGenderPlaceholder_Click(object? sender, EventArgs e)
         {
             comboBoxGender.Focus();
             comboBoxGender.DroppedDown = true;
         }
 
+        // Handles the Click event of the labelLocationPlaceholder control to focus and drop down the comboBoxLocation for location selection.
         private void InputBox_Click(object? sender, EventArgs e)
         {
             if (sender is RoundedPanel box)
@@ -327,6 +339,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Enter event of the input fields to change the border color of the parent RoundedPanel to indicate focus.
         private void InputField_Enter(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -335,6 +348,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Leave event of the input fields to reset the border color of the parent RoundedPanel to the normal color.
         private void InputField_Leave(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -343,6 +357,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the BackColorChanged event of the input fields to update the background color of the parent RoundedPanel and its child controls.
         private void InputField_BackColorChanged(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -358,6 +373,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the TextChanged event of the input fields to validate the field and update the background color and error message accordingly.
         private void RegisterField_Changed(object? sender, EventArgs e)
         {
             if (isClearingForm)
@@ -398,6 +414,7 @@ namespace DateConnect
             }
         }
 
+        // Validates the specified input field and returns an error message if the field is invalid; otherwise, returns an empty string.
         private string GetFieldError(Control field)
         {
             string text = field.Text.Trim();
@@ -459,6 +476,7 @@ namespace DateConnect
             return "";
         }
 
+        // Validates the specified password and returns an error message if the password is invalid; otherwise, returns an empty string.S
         private string GetPasswordError(string password)
         {
             List<string> missing = new List<string>();
