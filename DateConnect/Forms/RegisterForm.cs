@@ -12,10 +12,12 @@ using DateConnect.Helpers;
 
 namespace DateConnect
 {
+    // Manages user registration, input validation and profile creation.
     public partial class RegisterForm : Form
     {
         private ComboBox comboBoxLocation = new ComboBox();
 
+        // Initialises the registration form and configures the input fields.
         public RegisterForm(LoginForm loginForm)
         {
             InitializeComponent();
@@ -23,6 +25,7 @@ namespace DateConnect
             this.KeyPreview = true;
             this.KeyDown += RegisterForm_KeyDown;
 
+            // Replaces the location text box with a searchable dropdown.
             Control locationParent = textBoxLocation.Parent ?? this;
             comboBoxLocation.Location = textBoxLocation.Location;
             comboBoxLocation.Width = textBoxLocation.Width;
@@ -41,6 +44,7 @@ namespace DateConnect
 
             this.ActiveControl = textBoxName;
 
+            // Registers events to validate input as the user types.
             textBoxName.TextChanged += RegisterField_Changed;
             textBoxUsername.TextChanged += RegisterField_Changed;
             textBoxPassword.TextChanged += RegisterField_Changed;
@@ -58,6 +62,7 @@ namespace DateConnect
         private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
         private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
 
+        // Validates the registration details and creates a new account and profile.
         private async void buttonRegister_Click(object sender, EventArgs e)
         {
             string name = textBoxName.Text.Trim();
@@ -70,7 +75,7 @@ namespace DateConnect
 
             DateConnect.Matching.PlaceResult? place = LocationHelpers.GetSelected(comboBoxLocation);
 
-
+            // Checks for missing registration details.
             if (name == "" || username == "" || password == "" ||
                 confirmPassword == "" || email == "" || ageText == "" ||
                 gender == "")
@@ -95,6 +100,7 @@ namespace DateConnect
                 return;
             }
 
+            // Checks whether the password meets all requirements.
             if (password.Length < 6 ||
                 !password.Any(char.IsUpper) ||
                 !password.Any(char.IsLower) ||
@@ -123,6 +129,7 @@ namespace DateConnect
                 return;
             }
 
+            // Ensures the user is between 18 and 100 years old.
             if (!int.TryParse(ageText, out int age) || age < 18 || age > 100)
             {
                 labelMessage.Text = "Please enter a valid age between 18 and 100.";
@@ -139,6 +146,7 @@ namespace DateConnect
                 return;
             }
 
+            // Prevents repeated submissions while registration is in progress.
             buttonRegister.Enabled = false;
             buttonRegister.Text = "Creating account...";
 
@@ -146,6 +154,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Checks whether the username or email is already registered.
                     bool usernameExists = await databaseContext.UserAccounts
                         .AnyAsync(userAccount => userAccount.Username == username);
 
@@ -166,12 +175,15 @@ namespace DateConnect
                         return;
                     }
 
+                    // Hashes the password before storing it in the database.
                     string hashedPassword = await Task.Run(() => PasswordHelper.HashPassword(password));
 
+                    // Ensures the account, profile and activity log are saved together.
                     using (var transaction = await databaseContext.Database.BeginTransactionAsync())
                     {
                         try
                         {
+                            // Creates a new account with the default user role.
                             UserAccount newUserAccount = new UserAccount
                             {
                                 Username = username,
@@ -184,9 +196,11 @@ namespace DateConnect
                             databaseContext.UserAccounts.Add(newUserAccount);
                             await databaseContext.SaveChangesAsync();
 
+                            // Retrieves the selected location ID or creates a new location.
                             int locationID = LocationHelpers.GetOrCreateLocationId(
                                 databaseContext, place);
 
+                            // Creates a dating profile linked to the new user account.
                             DatingProfile newProfile = new DatingProfile
                             {
                                 Name = name,
@@ -201,6 +215,7 @@ namespace DateConnect
 
                             databaseContext.Profiles.Add(newProfile);
 
+                            // Records the registration in the activity log.
                             ActivityLog logEntry = new ActivityLog();
                             logEntry.Username = username;
                             logEntry.Action = "Registered";
@@ -210,6 +225,7 @@ namespace DateConnect
 
                             await transaction.CommitAsync();
 
+                            // Clears the registration fields without triggering validation.
                             isClearingForm = true;
 
                             textBoxName.Clear();
@@ -222,13 +238,14 @@ namespace DateConnect
                             comboBoxGender.Text = "";
                             comboBoxLocation.Items.Clear();
                             comboBoxLocation.Text = "";
-
+                 
                             isClearingForm = false;
 
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
                         {
+                            // Rolls back uncommitted changes if registration fails.
                             transaction.Rollback();
                             throw;
                         }
@@ -248,6 +265,7 @@ namespace DateConnect
             }
         }
 
+        // Submits the registration form when the Enter key is pressed.
         private void RegisterForm_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
@@ -257,24 +275,28 @@ namespace DateConnect
             }
         }
 
+        // Returns to the login form and closes the registration form.
         private void buttonBackToLogin_Click(object sender, EventArgs e)
         {
             loginForm.Show();
             this.Close();
         }
 
+        // Toggles password visibility and refreshes the icon.
         private void labelShowPassword_Click(object sender, EventArgs e)
         {
             textBoxPassword.UseSystemPasswordChar = !textBoxPassword.UseSystemPasswordChar;
             labelShowPassword.Invalidate();
         }
 
+        // Toggles the visibility of the confirmation password.
         private void labelShowConfirmPassword_Click(object sender, EventArgs e)
         {
             textBoxConfirmPassword.UseSystemPasswordChar = !textBoxConfirmPassword.UseSystemPasswordChar;
             labelShowConfirmPassword.Invalidate();
         }
 
+        // Displays a diagonal line across the icon when the password is hidden.
         private void labelShowPassword_Paint(object sender, PaintEventArgs e)
         {
             if (textBoxPassword.UseSystemPasswordChar)
@@ -283,6 +305,7 @@ namespace DateConnect
             }
         }
 
+        // Displays a diagonal line when the confirmation password is hidden.
         private void labelShowConfirmPassword_Paint(object sender, PaintEventArgs e)
         {
             if (textBoxConfirmPassword.UseSystemPasswordChar)
@@ -291,6 +314,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a diagonal line across the password visibility icon.
         private void DrawEyeLine(Graphics graphics, Label eyeLabel)
         {
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -301,17 +325,20 @@ namespace DateConnect
             }
         }
 
+        // Shows the gender placeholder when no option is selected.
         private void comboBoxGender_SelectedIndexChanged(object? sender, EventArgs e)
         {
             labelGenderPlaceholder.Visible = comboBoxGender.SelectedIndex == -1;
         }
 
+        // Opens the gender dropdown when the placeholder is clicked.
         private void labelGenderPlaceholder_Click(object? sender, EventArgs e)
         {
             comboBoxGender.Focus();
             comboBoxGender.DroppedDown = true;
         }
 
+        // Focuses the visible input field when its surrounding panel is clicked.
         private void InputBox_Click(object? sender, EventArgs e)
         {
             if (sender is RoundedPanel box)
@@ -327,6 +354,7 @@ namespace DateConnect
             }
         }
 
+        // Highlights the input field when it receives focus.
         private void InputField_Enter(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -335,6 +363,7 @@ namespace DateConnect
             }
         }
 
+        // Restores the normal border colour when the input field loses focus.
         private void InputField_Leave(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -343,6 +372,7 @@ namespace DateConnect
             }
         }
 
+        // Matches the background colour of the panel and its controls to the input field.
         private void InputField_BackColorChanged(object? sender, EventArgs e)
         {
             if (sender is Control field && field.Parent is RoundedPanel box)
@@ -358,6 +388,7 @@ namespace DateConnect
             }
         }
 
+        // Validates the edited field and highlights invalid input.
         private void RegisterField_Changed(object? sender, EventArgs e)
         {
             if (isClearingForm)
@@ -385,6 +416,7 @@ namespace DateConnect
                 labelMessage.Text = error;
             }
 
+            // Rechecks the confirmation password when the original password changes.
             if (field == textBoxPassword && textBoxConfirmPassword.Text != "")
             {
                 if (GetFieldError(textBoxConfirmPassword) == "")
@@ -398,6 +430,7 @@ namespace DateConnect
             }
         }
 
+        // Checks the validation rules for each registration field and returns any error.
         private string GetFieldError(Control field)
         {
             string text = field.Text.Trim();
@@ -459,6 +492,7 @@ namespace DateConnect
             return "";
         }
 
+        // Returns an error message listing any missing password requirements.
         private string GetPasswordError(string password)
         {
             List<string> missing = new List<string>();

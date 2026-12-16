@@ -3,10 +3,13 @@ using System.Windows.Forms;
 
 namespace DateConnect
 {
+    // Displays a selected photo in a separate window.
     public class PhotoViewerForm : Form
     {
+        // Initialises the photo viewer with the selected image.
         private PictureBox pictureBoxPhoto = new PictureBox();
 
+        // Scales the photo to fit the window while preserving its aspect ratio.
         public PhotoViewerForm(Image photo)
         {
             Text = "Photo - DateConnect";

@@ -12,13 +12,16 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Manages account lookup and password resetting.
     public partial class ForgotPasswordForm : Form
     {
+        // Defines the colours used for field validation and password requirements.
         private readonly Color normalBorderColour = Color.FromArgb(223, 197, 204);
         private readonly Color errorBorderColour = Color.FromArgb(200, 30, 30);
         private readonly Color requirementMetColour = Color.FromArgb(139, 30, 63);
         private readonly Color requirementNotMetColour = Color.FromArgb(70, 55, 62);
 
+        // Tracks failed attempts and the temporary lockout period.
         private const int MaximumAttempts = 5;
         private int failedAttempts = 0;
         private DateTime lockedUntil = DateTime.MinValue;
@@ -27,6 +30,7 @@ namespace DateConnect
 
         public string ResetUsername { get; private set; } = "";
 
+        // Initialises the form and fills in the login details already entered.
         public ForgotPasswordForm(string typedLogin)
         {
             InitializeComponent();
@@ -49,6 +53,7 @@ namespace DateConnect
             ShowStep(1);
         }
 
+        // Switches between the account lookup and password reset steps.
         private void ShowStep(int step)
         {
             bool isFirstStep = step == 1;
@@ -75,7 +80,7 @@ namespace DateConnect
                 ActiveControl = textNewPassword;
             }
         }
-
+        // Returns to the account lookup step or closes the form.
         private void ButtonGoBack_Click(object? sender, EventArgs e)
         {
             if (panelStepNewPassword.Visible)
@@ -92,6 +97,7 @@ namespace DateConnect
             Close();
         }
 
+        // Checks the username and email before allowing a password reset.
         private async void ButtonContinue_Click(object? sender, EventArgs e)
         {
             string username = textBoxUsername.Text.Trim();
@@ -111,6 +117,7 @@ namespace DateConnect
                 return;
             }
 
+            // Prevents further attempts until the temporary lockout expires.
             if (DateTime.Now < lockedUntil)
             {
                 int secondsLeft = (int)Math.Ceiling((lockedUntil - DateTime.Now).TotalSeconds);
@@ -125,6 +132,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Searches for an account matching both the username and email.
                     UserAccount? userAccount = await databaseContext.UserAccounts
                         .FirstOrDefaultAsync(account =>
                             account.Username == username &&
@@ -136,6 +144,7 @@ namespace DateConnect
                         return;
                     }
 
+                    // Prevents administrators and banned users from resetting their passwords here.
                     if (userAccount.Role == "Admin")
                     {
                         labelVerifyError.Text = "Admin passwords can't be reset here.";
@@ -148,6 +157,7 @@ namespace DateConnect
                         return;
                     }
 
+                    // Resets the failed attempt count and stores the matched account details.
                     failedAttempts = 0;
                     verifiedUserID = userAccount.UserID;
                     ResetUsername = userAccount.Username;
@@ -166,6 +176,7 @@ namespace DateConnect
             }
         }
 
+        // Temporarily blocks attempts for one minute after five failed account lookups.
         private void RecordFailedAttempt()
         {
             failedAttempts++;
@@ -182,6 +193,7 @@ namespace DateConnect
             }
         }
 
+        // Clears validation errors when the username or email is edited.
         private void VerifyField_Changed(object? sender, EventArgs e)
         {
             if (sender is TextBox field)
@@ -190,6 +202,7 @@ namespace DateConnect
             }
         }
 
+        // Validates and saves the new password.
         private async void ButtonSaveNewPassword_Click(object? sender, EventArgs e)
         {
             string newPassword = textNewPassword.Text;
@@ -201,6 +214,7 @@ namespace DateConnect
                 return;
             }
 
+            // Checks whether the new password meets all requirements.
             string passwordError = GetPasswordError(newPassword);
 
             if (passwordError != "")
@@ -210,6 +224,7 @@ namespace DateConnect
                 return;
             }
 
+            // Ensures both password fields contain the same password.
             if (textConfirmNewPassword.Text == "")
             {
                 ShowFieldResult(textConfirmNewPassword, labelNewPasswordError, "Please confirm your new password.");
@@ -243,6 +258,7 @@ namespace DateConnect
                         return;
                     }
 
+                    // Prevents the user from reusing their current password.
                     bool sameAsOldPassword = await Task.Run(() =>
                         PasswordHelper.VerifyPassword(newPassword, userAccount.Password));
 
@@ -254,8 +270,10 @@ namespace DateConnect
                         return;
                     }
 
+                    // Hashes the new password before storing it in the database.
                     userAccount.Password = await Task.Run(() => PasswordHelper.HashPassword(newPassword));
 
+                    // Creates a notification informing the user of the password reset.
                     databaseContext.Notifications.Add(new Notification
                     {
                         UserID = userAccount.UserID,
@@ -266,6 +284,7 @@ namespace DateConnect
                         CreatedAt = DateTime.Now
                     });
 
+                    // Records the password reset in the activity log.
                     ActivityLog logEntry = new ActivityLog();
                     logEntry.Username = userAccount.Username;
                     logEntry.Action = "Reset password";
@@ -292,6 +311,7 @@ namespace DateConnect
             }
         }
 
+        // Updates password requirements and validation messages as the user types.
         private void NewPasswordField_Changed(object? sender, EventArgs e)
         {
             if (sender == textNewPassword)
@@ -317,6 +337,7 @@ namespace DateConnect
             }
         }
 
+        // Checks each password requirement and updates its visual indicator.
         private void UpdateRequirements(string password)
         {
             ShowRequirement(labelRequirementLength, "At least 6 characters", password.Length >= 6);
@@ -327,6 +348,7 @@ namespace DateConnect
                 password.Any(character => !char.IsLetterOrDigit(character)));
         }
 
+        // Displays a tick or circle depending on whether the requirement is met.
         private void ShowRequirement(Label requirementLabel, string text, bool isMet)
         {
             if (isMet)
@@ -341,6 +363,7 @@ namespace DateConnect
             }
         }
 
+        // Returns an error message listing any missing password requirements.
         private string GetPasswordError(string password)
         {
             List<string> missing = new List<string>();
@@ -378,6 +401,7 @@ namespace DateConnect
             return "Password still needs: " + string.Join(", ", missing) + ".";
         }
 
+        // Updates the field border colour and displays the validation message.
         private void ShowFieldResult(TextBox field, Label errorLabel, string error)
         {
             if (field.Parent is RoundedPanel fieldBox)
@@ -389,6 +413,7 @@ namespace DateConnect
             errorLabel.Text = error;
         }
 
+        // Focuses the text box when its surrounding panel is clicked.
         private void FieldBox_Click(object? sender, EventArgs e)
         {
             if (sender is RoundedPanel fieldBox)
@@ -404,6 +429,7 @@ namespace DateConnect
             }
         }
 
+        // Toggles password visibility and refreshes the selected icon.
         private void LabelShowPassword_Click(object? sender, EventArgs e)
         {
             if (sender is not Label eyeLabel)
@@ -416,6 +442,7 @@ namespace DateConnect
             eyeLabel.Invalidate();
         }
 
+        // Draws a diagonal line across the icon when the password is hidden.
         private void LabelShowPassword_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Label eyeLabel || !GetPasswordBoxForEye(eyeLabel).UseSystemPasswordChar)
@@ -431,6 +458,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the password field associated with the selected visibility icon.
         private TextBox GetPasswordBoxForEye(Label eyeLabel)
         {
             if (eyeLabel == labelShowConfirmPassword)

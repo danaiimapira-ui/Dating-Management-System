@@ -7,13 +7,15 @@ using System.Linq;
 
 namespace DateConnect.Data
 {
+    // Manages mutual matches, conversation counts and unmatching.
     public class MutualMatchManager
     {
+        // Retrieves all mutual matches for the current profile.
         public List<DatingProfile> GetMatches(int profileID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
-                // Refresh the hash table with the saved mutual matches
+                // Refreshes the hash table with mutual matches stored in the database.
                 mutualMatchHashTable.Clear();
 
                 List<Match> savedMatches = databaseContext.Matches.ToList();
@@ -25,13 +27,14 @@ namespace DateConnect.Data
                         savedMatch.Profile2ID);
                 }
 
+                // Uses the hash table to identify matching profiles.
                 List<DatingProfile> matches = databaseContext.Profiles
                     .ToList()
                     .Where(datingProfile =>
                         mutualMatchHashTable.Contains(profileID, datingProfile.ProfileID))
                     .ToList();
 
-                // Store the matching dates for the current profile
+                // Stores each matched profile ID and its corresponding match date.
                 Dictionary<int, DateTime?> matchedDates =
                     savedMatches
                         .Where(savedMatch =>
@@ -45,14 +48,14 @@ namespace DateConnect.Data
 
                 foreach (DatingProfile datingProfile in matches)
                 {
-                    // Retrieve the profile picture
+                    // Loads the profile picture if available.
                     if (datingProfile.ProfilePictureData != null)
                     {
                         datingProfile.ProfilePicture =
                             GetProfilePicture(datingProfile.ProfilePictureData);
                     }
 
-                    // Retrieve the date when both profiles matched
+                    // Assigns the corresponding match date to each profile.
                     if (matchedDates.TryGetValue(
                         datingProfile.ProfileID, out DateTime? matchedAt))
                     {
@@ -64,9 +67,10 @@ namespace DateConnect.Data
             }
         }
 
+        // Stores mutual matches in a shared hash table for quick lookups.
         private static readonly MutualMatchHashTable mutualMatchHashTable = new MutualMatchHashTable();
 
-        // Count mutual matches with an existing conversation
+        // Counts mutual matches with an existing conversation.
         public int GetConversationCount(
             int profileID, List<DatingProfile> matches)
         {
@@ -84,12 +88,12 @@ namespace DateConnect.Data
 
                 int currentUserID = currentProfile.UserID;
 
-                // Retrieve the user IDs of all mutual matches
+                // Retrieves the user IDs of all mutual matches.
                 List<int> matchedUserIDs = matches
                     .Select(datingProfile => datingProfile.UserID)
                     .ToList();
 
-                // Count distinct users who have exchanged messages
+                // Counts each matched user with at least one sent or received message.
                 return databaseContext.Messages
                     .Where(message =>
                         (message.SenderID == currentUserID &&
@@ -106,11 +110,13 @@ namespace DateConnect.Data
             }
         }
 
+        // Adds a mutual match to the shared hash table.
         public static void AddToHashTable(int profile1ID, int profile2ID)
         {
             mutualMatchHashTable.Insert(profile1ID, profile2ID);
         }
 
+        // Converts stored image data into a profile picture.
         private Image GetProfilePicture(byte[] imageData)
         {
             using (MemoryStream stream = new MemoryStream(imageData))
@@ -122,6 +128,7 @@ namespace DateConnect.Data
             }
         }
 
+        // Removes a mutual match and the associated like or dislike decisions.
         public void Unmatch(int currentProfileID, int matchedProfileID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -130,6 +137,7 @@ namespace DateConnect.Data
                 {
                     try
                     {
+                        // Retrieves both profiles and verifies that they exist.
                         DatingProfile? currentProfile = databaseContext.Profiles
                             .FirstOrDefault(profile =>
                                 profile.ProfileID == currentProfileID);
@@ -144,6 +152,7 @@ namespace DateConnect.Data
                                 "Unable to find one or both profiles.");
                         }
 
+                        // Finds the mutual match regardless of the profile ID order.
                         List<Match> matchesToDelete = databaseContext.Matches
                             .Where(match =>
                                 (match.Profile1ID == currentProfileID &&
@@ -153,6 +162,7 @@ namespace DateConnect.Data
                                  match.Profile2ID == currentProfileID))
                             .ToList();
 
+                        // Retrieves the decisions made by both users towards each other.
                         List<LikeDislikeDecision> actionsToDelete =
                             databaseContext.MatchActions
                                 .Where(action =>
@@ -171,12 +181,12 @@ namespace DateConnect.Data
 
                         transaction.Commit();
 
-                        // Remove the mutual match from the hash table
+                        // Removes the match from the hash table after committing the changes.
                         mutualMatchHashTable.Remove(currentProfileID, matchedProfileID);
                     }
                     catch
                     {
-
+                        // Rolls back uncommitted changes if an error occurs.
                         transaction.Rollback();
                         throw;
                     }

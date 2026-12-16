@@ -12,23 +12,25 @@ using DateConnect.Helpers;
 
 namespace DateConnect
 {
+    // Allows users to permanently delete their account after password verification.
     public partial class DeleteAccountForm : Form
     {
-        // Store the logged-in user's ID
         private int userID;
 
         private readonly Color normalBorderColor = Color.FromArgb(223, 197, 204);
         private readonly Color focusBorderColor = Color.FromArgb(139, 30, 63);
+
+        // Tracks whether the account was successfully deleted.
         public bool AccountDeleted { get; private set; } = false;
 
+        // Initialises the form with the current user's ID.
         public DeleteAccountForm(int userID)
         {
             InitializeComponent();
-
-            // Save the logged-in user's ID
             this.userID = userID;
         }
 
+        // Verifies the password and requests confirmation before deleting the account.
         private void buttonConfirmDelete_Click(object sender, EventArgs e)
         {
             string currentPassword = textDeletePassword.Text;
@@ -46,6 +48,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Retrieves the current user's account from the database.
                     UserAccount? userAccount = databaseContext.UserAccounts
                         .FirstOrDefault(account => account.UserID == userID);
 
@@ -57,6 +60,8 @@ namespace DateConnect
 
                     string storedPassword = userAccount.Password;
 
+
+                    // Verifies the entered password before allowing account deletion.
                     if (!PasswordHelper.VerifyPassword(currentPassword, storedPassword))
                     {
                         labelDeleteError.Text = "Incorrect password. Please try again.";
@@ -66,6 +71,7 @@ namespace DateConnect
                         return;
                     }
 
+                    // Warns the user that account deletion is permanent.
                     DialogResult confirmation = MessageBox.Show(
                         "Are you sure you want to permanently delete your account?\n\n" +
                         "All your data including your profile and photo will be deleted.\n" +
@@ -81,10 +87,12 @@ namespace DateConnect
                         return;
                     }
 
+                    // Ensures the account and related records are deleted together.
                     using (var transaction = databaseContext.Database.BeginTransaction())
                     {
                         try
                         {
+                            // Checks that the account still exists and the password remains unchanged.
                             databaseContext.ChangeTracker.Clear();
 
                             UserAccount? currentUserAccount = databaseContext.UserAccounts
@@ -100,7 +108,7 @@ namespace DateConnect
                                 return;
                             }
 
-                            // Delete the user's messages
+                            // Removes all messages sent or received by the user.
                             List<DateConnect.Models.Message> messagesToDelete =
                                 databaseContext.Messages
                                     .Where(message =>
@@ -110,12 +118,14 @@ namespace DateConnect
 
                             databaseContext.Messages.RemoveRange(messagesToDelete);
 
+                            // Removes reports and block records involving the user.
                             databaseContext.Reports.RemoveRange(databaseContext.Reports
                                 .Where(report => report.ReporterUserID == userID || report.ReportedUserID == userID));
 
                             databaseContext.BlockedUsers.RemoveRange(databaseContext.BlockedUsers
                                 .Where(block => block.BlockerUserID == userID || block.BlockedUserID == userID));
 
+                            // Removes the user's post likes, comments and game sessions.
                             databaseContext.PostLikes.RemoveRange(databaseContext.PostLikes
                                 .Where(postLike => postLike.UserID == userID));
 
@@ -123,19 +133,20 @@ namespace DateConnect
 
                             GameHelper.RemoveUserGames(databaseContext, userID);
 
+                            // Removes match requests and notifications involving the user.
                             databaseContext.MatchRequests.RemoveRange(databaseContext.MatchRequests
                                 .Where(request => request.SenderUserID == userID || request.ReceiverUserID == userID));
 
                             databaseContext.Notifications.RemoveRange(databaseContext.Notifications
                                 .Where(notification => notification.UserID == userID || notification.RelatedUserID == userID));
 
-                            // Delete the user's profile and related data
+                            // Retrieves the user's profile and removes its related data.
                             DatingProfile? profileToDelete = databaseContext.Profiles
                                 .FirstOrDefault(profile => profile.UserID == userID);
 
                             if (profileToDelete != null)
                             {
-                                // Delete the user's profile photos
+                                // Removes the user's profile photos.
                                 List<ProfilePhoto> profilePhotosToDelete =
                                     databaseContext.ProfilePhotos
                                         .Where(photo => photo.UserID == userID)
@@ -143,7 +154,7 @@ namespace DateConnect
 
                                 databaseContext.ProfilePhotos.RemoveRange(profilePhotosToDelete);
 
-                                // Delete matches involving the user's profile
+                                // Removes mutual matches involving the user's profile.
                                 List<Match> matchesToDelete = databaseContext.Matches
                                     .Where(match =>
                                         match.Profile1ID == profileToDelete.ProfileID ||
@@ -152,6 +163,7 @@ namespace DateConnect
 
                                 databaseContext.Matches.RemoveRange(matchesToDelete);
 
+                                // Removes like and dislike decisions involving the user.
                                 List<LikeDislikeDecision> decisionsToDelete =
                                     databaseContext.MatchActions
                                         .Where(action =>
@@ -164,12 +176,13 @@ namespace DateConnect
                                 databaseContext.Profiles.Remove(profileToDelete);
                             }
 
+                            // Records the account deletion in the activity log.
                             ActivityLog logEntry = new ActivityLog();
                             logEntry.Username = currentUserAccount.Username;
                             logEntry.Action = "Deleted";
                             databaseContext.ActivityLogs.Add(logEntry);
 
-                            // Delete the user's account
+                            // Deletes the user account and commits the database changes.
                             databaseContext.UserAccounts.Remove(currentUserAccount);
 
                             databaseContext.SaveChanges();
@@ -177,6 +190,7 @@ namespace DateConnect
                         }
                         catch
                         {
+                            // Rolls back the transaction if an error occurs.
                             transaction.Rollback();
                             throw;
                         }
@@ -206,42 +220,50 @@ namespace DateConnect
             }
         }
 
+        // Returns to the account settings.
         private void buttonGoBackDelete_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
+        // Cancels the account deletion and closes the form.
         private void buttonCancelDelete_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
+        // Clears the error message when the password is edited.
         private void textDeletePassword_TextChanged(object sender, EventArgs e)
         {
             labelDeleteError.Text = "";
         }
 
+        // Highlights the password field when it receives focus.
         private void textDeletePassword_Enter(object sender, EventArgs e)
         {
             roundedPanelPassword.BorderColor = focusBorderColor;
         }
 
+        // Restores the normal border colour when the password field loses focus.
         private void textDeletePassword_Leave(object sender, EventArgs e)
         {
             roundedPanelPassword.BorderColor = normalBorderColor;
         }
 
+        // Focuses the password field when its surrounding panel is clicked.
         private void roundedPanelPassword_Click(object sender, EventArgs e)
         {
             textDeletePassword.Focus();
         }
 
+        // Toggles password visibility and refreshes the icon.
         private void labelShowPassword_Click(object sender, EventArgs e)
         {
             textDeletePassword.UseSystemPasswordChar = !textDeletePassword.UseSystemPasswordChar;
             labelShowPassword.Invalidate();
         }
 
+        // Draws a diagonal line across the icon when the password is hidden.
         private void labelShowPassword_Paint(object sender, PaintEventArgs e)
         {
             if (textDeletePassword.UseSystemPasswordChar)
