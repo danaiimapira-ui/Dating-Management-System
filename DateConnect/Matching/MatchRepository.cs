@@ -7,6 +7,7 @@ using DateConnect.Models;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using DateConnect.MachineLearning;
+using Tensorflow;
 
 namespace DateConnect.Matching
 {
@@ -452,6 +453,26 @@ namespace DateConnect.Matching
                     .OrderBy(p => p.UploadedAt)
                     .Select(p => p.Photo)
                     .ToListAsync();
+            }
+        }
+        public async Task<byte[]?> LoadProfilePhotoAsync(int userId)
+        {
+            using (DateConnectDbContext db = new DateConnectDbContext())
+            {
+                byte[]? photo = await db.ProfilePhotos
+                    .Where(photo => photo.UserID == userId)
+                    .OrderByDescending(photo => photo.IsFavourite)
+                    .ThenByDescending(photo => photo.UploadedAt)
+                    .Select(photo => photo.Photo)
+                    .FirstOrDefaultAsync();
+
+                if (photo != null && photo.Length > 0)
+                    return photo;
+
+                return await db.Profiles
+                    .Where(profile => profile.UserID == userId)
+                    .Select(profile => profile.ProfilePictureData)
+                    .FirstOrDefaultAsync();
             }
         }
     }

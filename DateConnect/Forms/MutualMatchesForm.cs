@@ -195,6 +195,7 @@ namespace DateConnect.Forms
                 genderColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 genderColumn.FillWeight = 75;
             }
+            
 
             if (grid.Columns["Location"] is DataGridViewColumn locationColumn)
             {

@@ -193,6 +193,51 @@ namespace DateConnect
             }
         }
 
+        // Same safety checks as ShowForUser, but without opening a window
+        public static bool TryGetProfileIds(IWin32Window owner, int currentUserID,
+            int viewedProfileID, out int currentProfileID)
+        {
+            currentProfileID = 0;
+
+            using (DateConnectDbContext databaseContext = new DateConnectDbContext())
+            {
+                DatingProfile? currentProfile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.UserID == currentUserID);
+
+                if (currentProfile == null)
+                {
+                    MessageBox.Show(owner, "Please create your profile first.", "View profile",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return false;
+                }
+
+                currentProfileID = currentProfile.ProfileID;
+
+                DatingProfile? viewedProfile = databaseContext.Profiles
+                    .FirstOrDefault(profile => profile.ProfileID == viewedProfileID);
+
+                if (viewedProfile != null && viewedProfile.UserID != currentUserID)
+                {
+                    bool isBanned = databaseContext.UserAccounts.Any(account =>
+                        account.UserID == viewedProfile.UserID &&
+                        account.AccountStatus == "Banned");
+
+                    bool blockedMe = databaseContext.BlockedUsers.Any(block =>
+                        block.BlockerUserID == viewedProfile.UserID &&
+                        block.BlockedUserID == currentUserID);
+
+                    if (isBanned || blockedMe)
+                    {
+                        MessageBox.Show(owner, "This profile is no longer available.", "View profile",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
         public static bool ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID)
         {
             int currentProfileID;
