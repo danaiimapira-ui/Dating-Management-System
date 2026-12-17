@@ -733,7 +733,12 @@ namespace DateConnect
                 if (panelPage == null)
                     SetupPageHost();
 
-                CloseCurrentPage();
+                if (!CloseCurrentPage())
+                {
+                    page.Dispose();
+                    return;
+                }
+
                 AddPage(page, afterClose);
                 HighlightNav(nav);
             }
@@ -773,6 +778,26 @@ namespace DateConnect
             }
 
             return null;
+        }
+
+        public static void ShowPageOrDialog(IWin32Window owner, Form page, Action? afterClose = null)
+        {
+            Control? ownerControl = owner as Control;
+
+            if (ownerControl != null && TryShowPage(ownerControl, page, afterClose))
+            {
+                return;
+            }
+
+            using (page)
+            {
+                page.ShowDialog(owner);
+            }
+
+            if (afterClose != null)
+            {
+                afterClose();
+            }
         }
 
         private void ShowPageOnTop(Form page, Action? afterClose)
@@ -829,6 +854,13 @@ namespace DateConnect
 
         private void OnPageClosed(Form page, Action? afterClose)
         {
+            bool wasShowing = currentPage == page;
+
+            if (wasShowing)
+            {
+                currentPage = null;
+            }
+
             if (afterClose != null)
             {
                 afterClose();
@@ -839,9 +871,8 @@ namespace DateConnect
                 return;
             }
 
-            if (currentPage == page)
+            if (wasShowing && currentPage == null)
             {
-                currentPage = null;
                 ShowPreviousPage();
             }
         }
@@ -863,14 +894,23 @@ namespace DateConnect
             ShowHome();
         }
 
-        private void CloseCurrentPage()
+        private bool CloseCurrentPage()
         {
             Form? old = currentPage;
             currentPage = null; // so its FormClosed does not jump back to Home
 
             if (old != null)
             {
+                bool closed = false;
+                old.FormClosed += (s, e) => closed = true;
                 old.Close();
+
+                if (!closed && !old.IsDisposed)
+                {
+                    currentPage = old;
+                    return false;
+                }
+
                 old.Dispose();
             }
 
@@ -880,11 +920,15 @@ namespace DateConnect
                 previous.Close();
                 previous.Dispose();
             }
+
+            return true;
         }
 
         private void ShowHome()
         {
-            CloseCurrentPage();
+            if (!CloseCurrentPage())
+                return;
+
             panelPage.Visible = false;
             panelContent.Visible = true;
             panelContent.AutoScrollPosition = new Point(0, 0);

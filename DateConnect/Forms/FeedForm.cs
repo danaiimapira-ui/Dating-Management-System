@@ -1076,10 +1076,8 @@ namespace DateConnect
         {
             string postSummary = post.PostText != "" ? post.PostText : "(photo only)";
 
-            using (ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, post.UserID, post.Name, postSummary))
-            {
-                reportAccountForm.ShowDialog(this);
-            }
+            ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, post.UserID, post.Name, postSummary);
+            MainForm.ShowPageOrDialog(this, reportAccountForm);
         }
 
         // Returns blocked and banned user IDs.
