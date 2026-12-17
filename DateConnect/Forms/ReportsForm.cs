@@ -9,6 +9,7 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Admin screen for viewing reports and banning or dismissing them
     public partial class ReportsForm : Form
     {
         private readonly Color burgundy = Color.FromArgb(139, 30, 63);
@@ -31,8 +32,10 @@ namespace DateConnect
         private readonly Font linkHoverFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold | FontStyle.Underline);
         private readonly Font initialsFont = new Font("Segoe UI", 12F, FontStyle.Bold);
 
+        // Which tab is showing: PENDING, REVIEWED or ALL
         private string currentTab = "PENDING";
 
+        // Raised after a ban or dismissal so other screens can update
         public event EventHandler? ReportsChanged;
 
         public ReportsForm()
@@ -41,11 +44,13 @@ namespace DateConnect
             LoadReports();
         }
 
+        // Lets another form reload the list
         public void RefreshReports()
         {
             LoadReports();
         }
 
+        // Tab buttons: set the filter, then reload
         private void ButtonPending_Click(object? sender, EventArgs e)
         {
             currentTab = "PENDING";
@@ -64,6 +69,7 @@ namespace DateConnect
             LoadReports();
         }
 
+        // Styles the selected tab differently from the other two
         private void HighlightTab()
         {
             RoundedButton[] tabButtons = { buttonPending, buttonReviewed, buttonAll };
@@ -93,6 +99,7 @@ namespace DateConnect
             selectedButton.HoverBackColor = burgundyHover;
         }
 
+        // Clears the list and rebuilds it from the database for the current tab
         private void LoadReports()
         {
             HighlightTab();
@@ -177,6 +184,7 @@ namespace DateConnect
             }
         }
 
+        // Message shown when the current tab has no reports
         private Label CreateEmptyLabel()
         {
             Label emptyLabel = new Label();
@@ -201,6 +209,7 @@ namespace DateConnect
             return emptyLabel;
         }
 
+        // Card width that leaves room for the scroll bar 
         private int CardWidth()
         {
             int width = flowLayoutPanelReports.ClientSize.Width - flowLayoutPanelReports.Padding.Horizontal
@@ -208,11 +217,13 @@ namespace DateConnect
             return Math.Max(600, width);
         }
 
+        // Scales pixel values to the screen's DPI 
         private int ScaleForScreen(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Builds one card showing a report and its actions
         private RoundedPanel CreateReportCard(Report report, Dictionary<int, UserAccount> accounts,
             Dictionary<int, ReportProfileInfo> profiles, Dictionary<int, int> pendingCounts)
         {
@@ -407,6 +418,7 @@ namespace DateConnect
             return card;
         }
 
+        // Creates a small rounded tag sized to fit its text
         private Label CreatePill(string text, Color backColour, Color textColour)
         {
             Label pillLabel = new Label();
@@ -429,6 +441,7 @@ namespace DateConnect
             return pillLabel;
         }
 
+        // Creates a button with the shared style
         private RoundedButton CreateButton(string text, Color backColour, Color textColour, Color borderColour, Color hoverColour)
         {
             RoundedButton button = new RoundedButton();
@@ -446,6 +459,7 @@ namespace DateConnect
             return button;
         }
 
+        // First letter of the first and last names, or "?" if the name is blank
         private string GetInitials(string name)
         {
             string[] parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -463,6 +477,7 @@ namespace DateConnect
             return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
         }
 
+        // Asks for confirmation, then bans the account
         private void BanAccount(int userID, string name)
         {
             DialogResult answer = MessageBox.Show(
@@ -490,6 +505,7 @@ namespace DateConnect
             }
         }
 
+        // Dismisses a single report without banning
         private void DismissReport(int reportID)
         {
             try
@@ -504,6 +520,7 @@ namespace DateConnect
             }
         }
 
+        // Opens the profile inside this form, hiding the report list
         private void ShowUserDetails(int profileID)
         {
             UserDetailsForm userDetailsForm = new UserDetailsForm(profileID);
@@ -521,11 +538,13 @@ namespace DateConnect
             userDetailsForm.BringToFront();
         }
 
+        // Brings the list back when the profile is closed
         private void UserDetailsForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             ShowReportList(true);
         }
 
+        // Shows or hides the header, tabs and report list together
         private void ShowReportList(bool isVisible)
         {
             panelHeader.Visible = isVisible;
@@ -533,6 +552,7 @@ namespace DateConnect
             flowLayoutPanelReports.Visible = isVisible;
         }
 
+        // Stretches the cards to match the new width
         private void FlowLayoutPanelReports_Resize(object? sender, EventArgs e)
         {
             int width = CardWidth();
@@ -546,6 +566,7 @@ namespace DateConnect
             }
         }
 
+        // Holds only the profile fields this screen needs
         private class ReportProfileInfo
         {
             public int UserID { get; set; }
