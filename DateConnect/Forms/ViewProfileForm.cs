@@ -1,3 +1,5 @@
+using DateConnect.Data;
+using DateConnect.Models;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -5,8 +7,8 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using DateConnect.Data;
-using DateConnect.Models;
+using Tensorflow.Contexts;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace DateConnect
 {
@@ -27,11 +29,11 @@ namespace DateConnect
         private ContextMenuStrip moreMenu = new ContextMenuStrip();
         private ToolStripMenuItem reportMenuItem = new ToolStripMenuItem();
         private ToolStripMenuItem blockMenuItem = new ToolStripMenuItem();
-
         private enum MatchState { None, RequestSent, RequestReceived, Matched, OwnProfile, Blocked }
 
         public bool MatchChanged { get; private set; } = false;
 
+        // Sets up the form and loads the viewed profile.
         public ViewProfileForm(int currentProfileID, int viewedProfileID)
         {
             InitializeComponent();
@@ -75,6 +77,7 @@ namespace DateConnect
             UpdateMatchButtons();
         }
 
+        // Loads the viewed user's details and match state.
         private void LoadProfile()
         {
             try
@@ -134,6 +137,7 @@ namespace DateConnect
             }
         }
 
+        // Works out how the two users are connected.
         private void LoadMatchState()
         {
             if (currentProfileID == viewedProfileID)
@@ -193,7 +197,7 @@ namespace DateConnect
             }
         }
 
-        // Same safety checks as ShowForUser, but without opening a window
+        // Gets the current profile ID and checks the profile can be viewed.
         public static bool TryGetProfileIds(IWin32Window owner, int currentUserID,
             int viewedProfileID, out int currentProfileID)
         {
@@ -238,6 +242,7 @@ namespace DateConnect
             return true;
         }
 
+        // Opens the profile and returns true if the match status changed.
         public static bool ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID)
         {
             int currentProfileID;
@@ -285,6 +290,7 @@ namespace DateConnect
             }
         }
 
+        // Loads the viewed user's photos, favourites first.
         private void LoadPhotos()
         {
             flowLayoutPanelPhotos.SuspendLayout();
@@ -358,6 +364,7 @@ namespace DateConnect
             }
         }
 
+        // Shows interests as tags, or a placeholder if there are none.
         private void ShowInterestTags(string interests)
         {
             flowLayoutPanelInterests.SuspendLayout();
@@ -405,6 +412,7 @@ namespace DateConnect
             flowLayoutPanelInterests.ResumeLayout();
         }
 
+        // Updates the buttons for the current match state.
         private void UpdateMatchButtons()
         {
             labelMatchBadge.Visible = matchState == MatchState.Matched;
@@ -446,6 +454,7 @@ namespace DateConnect
             LayoutIdentity();
         }
 
+        // Positions the identity section and the cards below it.
         private void LayoutIdentity()
         {
             if (!identityReady)
@@ -498,6 +507,7 @@ namespace DateConnect
             roundedPanelPhotos.Location = new Point(cardsLeft, panelIdentity.Bottom + photosOffset);
         }
 
+        // Centres two buttons in a row and returns the row's bottom.
         private int PlaceButtonRow(Control leftButton, Control rightButton, int centre, int top, int gap)
         {
             int rowWidth = leftButton.Width + gap + rightButton.Width;
@@ -506,6 +516,7 @@ namespace DateConnect
             return Math.Max(leftButton.Bottom, rightButton.Bottom);
         }
 
+        // Shows "Remove like" on hover.
         private void ButtonMatch_MouseEnter(object? sender, EventArgs e)
         {
             if (matchState == MatchState.RequestSent)
@@ -515,6 +526,7 @@ namespace DateConnect
             }
         }
 
+        // Restores "Liked" after hover.
         private void ButtonMatch_MouseLeave(object? sender, EventArgs e)
         {
             if (matchState == MatchState.RequestSent)
@@ -524,6 +536,7 @@ namespace DateConnect
             }
         }
 
+        // Saves or updates a like or dislike.
         private void SaveAction(string actionName)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -553,6 +566,7 @@ namespace DateConnect
             }
         }
 
+        // Withdraws a like after confirmation.   
         private void RemoveLike()
         {
             DialogResult answer = MessageBox.Show(
@@ -607,6 +621,7 @@ namespace DateConnect
             }
         }
 
+        // Likes, likes back, removes a like or unblocks.
         private void buttonMatch_Click(object? sender, EventArgs e)
         {
             if (matchState == MatchState.Blocked)
@@ -655,6 +670,7 @@ namespace DateConnect
             }
         }
 
+        // Declines a match request after confirmation.
         private void buttonDecline_Click(object? sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -689,6 +705,7 @@ namespace DateConnect
             }
         }
 
+        // Unmatches after confirmation.                    
         private void buttonUnmatch_Click(object? sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -718,6 +735,7 @@ namespace DateConnect
             }
         }
 
+        // Opens the chat with this user.
         private void buttonSendMessage_Click(object? sender, EventArgs e)
         {
             using (MessagingForm messagingForm = new MessagingForm(currentUserID, viewedUserID, viewedName))
@@ -726,16 +744,19 @@ namespace DateConnect
             }
         }
 
+        // Closes the profile.
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
         }
 
+        // Scales a pixel value for the screen's DPI.
         private int ScaleForScreen(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        //  Builds the report and block menu.
         private void CreateMoreMenu()
         {
             moreMenu.ShowImageMargin = true;
@@ -765,6 +786,7 @@ namespace DateConnect
             moreMenu.Items.Add(blockMenuItem);
         }
 
+        // Applies the shared menu item style.
         private void SetUpMenuItem(ToolStripMenuItem menuItem, string text, string iconName)
         {
             menuItem.Text = text;
@@ -775,6 +797,7 @@ namespace DateConnect
             menuItem.Padding = new Padding(ScaleForScreen(8), ScaleForScreen(10), ScaleForScreen(24), ScaleForScreen(10));
         }
 
+        // Rounds the menu's corners.
         private void MoreMenu_SizeChanged(object? sender, EventArgs e)
         {
             using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(
@@ -784,12 +807,14 @@ namespace DateConnect
             }
         }
 
+        // Shows the menu below the button.
         private void buttonMore_Click(object? sender, EventArgs e)
         {
             int gap = (int)Math.Round(6 * DeviceDpi / 96f);
             moreMenu.Show(buttonMore, new Point(buttonMore.Width, buttonMore.Height + gap), ToolStripDropDownDirection.BelowLeft);
         }
 
+        // Opens the report form.
         private void ReportMenuItem_Click(object? sender, EventArgs e)
         {
             using (ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, viewedUserID, viewedName))
@@ -798,6 +823,7 @@ namespace DateConnect
             }
         }
 
+        // Blocks or unblocks the user.
         private void BlockMenuItem_Click(object? sender, EventArgs e)
         {
             if (matchState == MatchState.Blocked)
@@ -810,6 +836,7 @@ namespace DateConnect
             }
         }
 
+        // Blocks the user and removes likes, matches and notifications.
         private void BlockUser()
         {
             DialogResult answer = MessageBox.Show(
@@ -883,6 +910,7 @@ namespace DateConnect
             }
         }
 
+        // Unblocks the user after confirmation.
         private void UnblockUser()
         {
             DialogResult answer = MessageBox.Show(
@@ -921,6 +949,7 @@ namespace DateConnect
             }
         }
 
+        // Styles the "More" menu.
         private class MoreMenuRenderer : ToolStripProfessionalRenderer
         {
             private readonly Color burgundy = Color.FromArgb(139, 30, 63);
@@ -930,6 +959,7 @@ namespace DateConnect
                 e.Graphics.Clear(Color.White);
             }
 
+            // Draws a rounded menu border.
             protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -944,6 +974,7 @@ namespace DateConnect
                 }
             }
 
+            // Highlights the selected item.
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
                 if (!e.Item.Selected)
@@ -961,6 +992,7 @@ namespace DateConnect
                 }
             }
 
+            // Draws the divider line.
             protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
             {
                 int lineY = e.Item.Height / 2;
@@ -971,10 +1003,12 @@ namespace DateConnect
                 }
             }
 
+            // Left empty to hide the image margin.
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
             {
             }
 
+            // Draws the item's icon and text.
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 float scale = e.ToolStrip != null ? e.ToolStrip.DeviceDpi / 96f : 1f;
@@ -1010,6 +1044,7 @@ namespace DateConnect
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
 
+            // // Draws the flag icon.
             private static void DrawFlag(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 float poleX = left + size * 0.15f;
@@ -1027,6 +1062,7 @@ namespace DateConnect
                 graphics.DrawPolygon(iconPen, flag);
             }
 
+            // the "Block user" menu item icon in the "More" context menu.
             private static void DrawBlock(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 graphics.DrawEllipse(iconPen, left, top, size, size);
@@ -1036,6 +1072,7 @@ namespace DateConnect
             }
         }
 
+        // Closes if no profile was found; otherwise scrolls to the top.
         private void ViewProfileForm_Shown(object? sender, EventArgs e)
         {
             if (!profileFound)
@@ -1047,16 +1084,19 @@ namespace DateConnect
             AutoScrollPosition = new Point(0, 0);
         }
 
+        // Re-lays out the identity section on resize.
         private void PanelIdentity_Resize(object? sender, EventArgs e)
         {
             LayoutIdentity();
         }
 
+        // Repaints the banner on resize
         private void PanelBanner_Resize(object? sender, EventArgs e)
         {
             panelBanner.Invalidate();
         }
 
+        // Draws the banner gradient.
         private void PanelBanner_Paint(object? sender, PaintEventArgs e)
         {
             if (panelBanner.Width <= 0 || panelBanner.Height <= 0)
@@ -1071,6 +1111,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a placeholder when there is no profile picture.
         private void PictureBoxProfile_Paint(object? sender, PaintEventArgs e)
         {
             if (pictureBoxProfile.Image != null)
@@ -1101,6 +1142,7 @@ namespace DateConnect
             }
         }
 
+        // Sizes the location pin to match the label font.
         private void ShowLocationIcon()
         {
             int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
@@ -1113,6 +1155,7 @@ namespace DateConnect
             labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
         }
 
+        // Draws the photos icon.
         private void LabelPhotosIcon_Paint(object? sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;

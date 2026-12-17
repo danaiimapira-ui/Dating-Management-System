@@ -7,6 +7,7 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Form that lets a user report another account, or one of that account's posts
     public partial class ReportAccountForm : Form
     {
         private readonly int reporterUserID;
@@ -15,6 +16,7 @@ namespace DateConnect
         private readonly Font reasonFont = new Font("Segoe UI", 10.8F);
         private readonly Font chosenReasonFont = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
 
+        // Constructor for reporting an account
         public ReportAccountForm(int reporterUserID, int reportedUserID, string reportedName)
         {
             InitializeComponent();
@@ -24,6 +26,7 @@ namespace DateConnect
             labelHeading.Text = "Report " + reportedName;
         }
 
+        // Constructor for reporting a post: reuses the one above, then changes the wording
         public ReportAccountForm(int reporterUserID, int reportedUserID, string reportedName, string reportedPostText)
             : this(reporterUserID, reportedUserID, reportedName)
         {
@@ -33,6 +36,7 @@ namespace DateConnect
             labelSubtitle.Text = "Why are you reporting " + reportedName + "'s post? Your report is private.";
         }
 
+        // Returns the text of the selected radio button, or "" if none is selected
         private string GetChosenReason()
         {
             foreach (Control control in roundedPanelReasons.Controls)
@@ -46,6 +50,7 @@ namespace DateConnect
             return "";
         }
 
+        // Highlights the selected reason and resets the style of deselected ones
         private void RadioButtonReason_CheckedChanged(object? sender, EventArgs e)
         {
             if (sender is not RadioButton reasonButton)
@@ -62,26 +67,31 @@ namespace DateConnect
             }
         }
 
+        // Updates the character counter as the user types
         private void TextBoxDetails_TextChanged(object? sender, EventArgs e)
         {
             labelCharacterCount.Text = textBoxDetails.TextLength + " / 500";
         }
 
+        // Darkens the border when the details box gains focus
         private void TextBoxDetails_Enter(object? sender, EventArgs e)
         {
             roundedPanelDetails.BorderColor = Color.FromArgb(128, 0, 32);
         }
 
+        // Restores the lighter border when the details box loses focus
         private void TextBoxDetails_Leave(object? sender, EventArgs e)
         {
             roundedPanelDetails.BorderColor = Color.FromArgb(223, 197, 204);
         }
 
+        // Clicking anywhere on the panel puts the cursor in the text box
         private void RoundedPanelDetails_Click(object? sender, EventArgs e)
         {
             textBoxDetails.Focus();
         }
 
+        // Validates the input, then saves the report to the database
         private void ButtonCancel_Click(object? sender, EventArgs e)
         {
             Close();
@@ -106,6 +116,7 @@ namespace DateConnect
 
             try
             {
+                // The using block disposes of the database connection when finished
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
                     bool alreadyReported = databaseContext.Reports.Any(report =>

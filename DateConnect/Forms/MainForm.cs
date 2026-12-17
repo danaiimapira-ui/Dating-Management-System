@@ -299,7 +299,7 @@ namespace DateConnect
 
         private void button1_Click_1(object sender, EventArgs e)
         {
-            ShowPage(new SearchHistoryForm(userID), navButtons[5]);
+            ShowPage(new SearchHistoryForm(userID, searchBox), navButtons[5]);
         }
 
         // Makes the unread message badge circular
@@ -448,7 +448,7 @@ namespace DateConnect
         private static readonly Color homeMuted = Color.FromArgb(110, 100, 105);
 
         // ---------- Controls created in code ----------
-        private Panel searchBox = null!;
+        private DateConnect.Controls.TopBarSearch searchBox = null!;
         private Panel panelContent = null!;
         private Label lblConnectionsTitle = null!;
         private Label lblConnectionsSubtitle = null!;
@@ -545,56 +545,15 @@ namespace DateConnect
             lblProfile.Cursor = Cursors.Hand;
             lblProfile.Click += (s, e) => buttonMyProfile_Click(this, EventArgs.Empty);
 
-            // Grey placeholder text instead of real text
-            txtMainSearch.Text = "";
-            txtMainSearch.PlaceholderText = "Search users...";
+            int profileRight = lblProfile.Right;
+            lblProfile.Text = "👤";
+            lblProfile.Left = profileRight - lblProfile.Width;
+            new ToolTip(components).SetToolTip(lblProfile, "My Profile");
 
             panelHeader.Controls.Remove(txtMainSearch);
 
-            searchBox = new Panel
-            {
-                BackColor = Color.White,
-                Size = new Size(Scaled(500), Scaled(40)),
-                Location = new Point(Scaled(453), Scaled(15)),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left
-            };
-            ApplyRoundedRegion(searchBox, 20);
-
-            Label searchIcon = new Label
-            {
-                BackColor = Color.Transparent,
-                Location = new Point(Scaled(12), Scaled(9)),
-                Size = new Size(Scaled(24), Scaled(24))
-            };
-
-            searchIcon.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
-                using Pen pen = new Pen(Color.FromArgb(75, 75, 75), Scaled(2));
-                e.Graphics.DrawEllipse(pen, Scaled(2), Scaled(2), Scaled(12), Scaled(12));
-                e.Graphics.DrawLine(pen, Scaled(13), Scaled(13), Scaled(21), Scaled(21));
-            };
-
-            txtMainSearch.BorderStyle = BorderStyle.None;
-            txtMainSearch.Location = new Point(Scaled(42), Scaled(9));
-            txtMainSearch.Size = new Size(Scaled(445), Scaled(24));
-
-            searchBox.Controls.Add(txtMainSearch);
-            searchBox.Controls.Add(searchIcon);
+            searchBox = new DateConnect.Controls.TopBarSearch(userID, page => ShowPage(page, null));
             panelHeader.Controls.Add(searchBox);
-
-
-            // Pressing Enter reuses your existing search code
-            txtMainSearch.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    txtSearch.Text = txtMainSearch.Text;
-                    buttonSearch_Click(this, EventArgs.Empty);
-                }
-            };
         }
 
         // Fits the search box between the brand name and the bell on any screen size
@@ -607,11 +566,12 @@ namespace DateConnect
             int spaceRight = buttonNotification.Left - Scaled(20);
             int availableWidth = spaceRight - spaceLeft;
 
-            searchBox.Visible = availableWidth >= Scaled(160);
-            if (!searchBox.Visible)
+            bool searchFits = availableWidth >= searchBox.SmallestWidth;
+            searchBox.Visible = searchFits;
+            if (!searchFits)
                 return;
 
-            int boxWidth = Math.Min(Scaled(500), availableWidth);
+            int boxWidth = Math.Min(searchBox.WidestWidth, availableWidth);
             int boxLeft = Math.Max(spaceLeft, (panelHeader.ClientSize.Width - boxWidth) / 2);
 
             if (boxLeft + boxWidth > spaceRight)
@@ -619,7 +579,6 @@ namespace DateConnect
 
             searchBox.SetBounds(boxLeft, (panelHeader.ClientSize.Height - searchBox.Height) / 2,
                 boxWidth, searchBox.Height);
-            txtMainSearch.Width = boxWidth - Scaled(55);
         }
 
         // ---------- Sidebar ----------

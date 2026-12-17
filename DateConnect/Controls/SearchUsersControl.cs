@@ -38,10 +38,12 @@ namespace DateConnect.Controls
         private const string AnyGender = "Any";
         private string selectedGender = AnyGender;
         private ClickOutsideFilter? clickFilter;   // while the filter card is open
+        private RoundedButton filtersButton;
 
         public SearchUsersControl(int userID)
         {
             InitializeComponent();
+            filtersButton = buttonFilters;
             ApplyTheme();
             this.userID = userID;
 
@@ -90,15 +92,54 @@ namespace DateConnect.Controls
             get { return showSearchBar; }
             set
             {
+                if (value == showSearchBar)
+                {
+                    return;
+                }
+
                 showSearchBar = value;
                 roundedPanelSearchBox.Visible = value;
-
                 buttonSearch.Visible = value;
+                buttonFilters.Visible = value;
 
-                buttonFilters.Left = value
-                    ? buttonSearch.Right + 10
-                    : roundedPanelSearchBox.Left;
+                int rowHeight = roundedPanelSearchBox.Bottom - buttonBack.Bottom;
+                int move = value ? rowHeight : -rowHeight;
+
+                labelResultsTitle.Top += move;
+                labelResultCount.Top += move;
+                panelTop.Height += move;
             }
+        }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string SearchText
+        {
+            get { return txtSearch.Text; }
+            set { txtSearch.Text = value; }
+        }
+
+        [Browsable(false)]
+        public int ActiveFilterCount => CountActiveFilters();
+
+        public void UseFiltersButton(RoundedButton button)
+        {
+            filtersButton = button;
+            button.IconText = "";
+            button.DrawSlidersIcon = true;
+            UpdateFiltersButton();
+            Filter_Changed(this, EventArgs.Empty);
+        }
+
+        public void ToggleFilters()
+        {
+            buttonFilters_Click(this, EventArgs.Empty);
+        }
+
+        public async Task SearchForAsync(string searchText)
+        {
+            txtSearch.Text = searchText;
+            await SearchUsersAsync();
         }
 
         // All colours come from SearchTheme (the designer file has layout only)
@@ -214,15 +255,15 @@ namespace DateConnect.Controls
         {
             if (panelFilters.Visible)
             {
-                buttonFilters.BackColor = SearchTheme.PaleHover;
-                buttonFilters.ForeColor = SearchTheme.Burgundy;
-                buttonFilters.BorderColor = SearchTheme.Burgundy;
-                buttonFilters.HoverBackColor = SearchTheme.PaleHover;
+                filtersButton.BackColor = SearchTheme.PaleHover;
+                filtersButton.ForeColor = SearchTheme.Burgundy;
+                filtersButton.BorderColor = SearchTheme.Burgundy;
+                filtersButton.HoverBackColor = SearchTheme.PaleHover;
             }
             else
             {
-                SearchTheme.StyleSecondaryButton(buttonFilters);
-                buttonFilters.ForeColor = SearchTheme.Burgundy;
+                SearchTheme.StyleSecondaryButton(filtersButton);
+                filtersButton.ForeColor = SearchTheme.Burgundy;
             }
         }
 
@@ -232,8 +273,16 @@ namespace DateConnect.Controls
             panelFilters.Height = tableFilters.PreferredSize.Height + panelFilters.Padding.Vertical;
 
             // Its right edge lines up with the button's, but it stays on the page
-            int left = Math.Max(roundedPanelSearchBox.Left, buttonFilters.Right - panelFilters.Width);
-            panelFilters.Location = new Point(left, panelTop.Top + buttonFilters.Bottom + SearchTheme.Scale(6));
+            Rectangle button = RectangleToClient(filtersButton.RectangleToScreen(filtersButton.ClientRectangle));
+            int gap = SearchTheme.Scale(6);
+
+            int left = button.Right - panelFilters.Width;
+            left = Math.Min(left, ClientSize.Width - panelFilters.Width - gap);
+            left = Math.Max(left, roundedPanelSearchBox.Left);
+
+            int top = Math.Max(button.Bottom + gap, gap);
+
+            panelFilters.Location = new Point(left, top);
             panelFilters.Visible = true;
             panelFilters.BringToFront();
             UpdateFiltersButton();
@@ -244,7 +293,7 @@ namespace DateConnect.Controls
                 // A click on the Filters button itself isn't "outside": its own
                 // Click handler closes the card
                 clickFilter = new ClickOutsideFilter(CloseFilters,
-                    () => new Control?[] { panelFilters, buttonFilters });
+                    () => new Control?[] { panelFilters, filtersButton });
                 Application.AddMessageFilter(clickFilter);
             }
         }
@@ -278,7 +327,7 @@ namespace DateConnect.Controls
             if (keyData == Keys.Escape && panelFilters.Visible)
             {
                 CloseFilters();
-                buttonFilters.Focus();
+                filtersButton.Focus();
                 return true;
             }
 
@@ -394,7 +443,7 @@ namespace DateConnect.Controls
         private void Filter_Changed(object? sender, EventArgs e)
         {
             int count = CountActiveFilters();
-            buttonFilters.Text = count == 0 ? "Filters" : "Filters (" + count + ")";
+            filtersButton.Text = count == 0 ? "Filters" : "Filters (" + count + ")";
         }
 
         private int CountActiveFilters()
