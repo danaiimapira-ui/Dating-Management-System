@@ -20,19 +20,16 @@ namespace DateConnect
         private const int CommentCountWarning = 250;
         private const int RepliesShown = 2;
         private const int MaximumIndentLevel = 4;
-
         private readonly int currentUserID;
         private readonly int focusPostID;
         private int currentProfileID;
         private string currentName = "";
         private byte[]? currentPicture;
-
         private string currentTab = "Everyone";
         private int postsShown = 0;
         private byte[]? newPostPhoto;
         private bool composerOpen = false;
         private readonly System.Windows.Forms.Timer resizeTimer = new System.Windows.Forms.Timer();
-
         private readonly Color burgundy = Color.FromArgb(139, 30, 63);
         private readonly Color burgundyHover = Color.FromArgb(112, 22, 50);
         private readonly Color paleRose = Color.FromArgb(250, 228, 234);
@@ -43,7 +40,6 @@ namespace DateConnect
         private readonly Color mutedText = Color.FromArgb(130, 100, 112);
         private readonly Color bubbleColour = Color.FromArgb(250, 242, 245);
         private readonly Color threadColour = Color.FromArgb(240, 205, 216);
-
         private readonly Font nameFont = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
         private readonly Font metaFont = new Font("Segoe UI", 9F);
         private readonly Font postFont = new Font("Segoe UI", 10.8F);
@@ -60,6 +56,7 @@ namespace DateConnect
         private readonly Font commentInitialsFont = new Font("Segoe UI", 9.6F, FontStyle.Bold);
         private readonly Font smallInitialsFont = new Font("Segoe UI", 8.4F, FontStyle.Bold);
 
+        // Sets up the feed for the given user.
         public FeedForm(int userID)
         {
             InitializeComponent();
@@ -75,11 +72,13 @@ namespace DateConnect
             HighlightTab();
         }
 
+        // Opens the feed showing a single post.
         public FeedForm(int userID, int postID) : this(userID)
         {
             focusPostID = postID;
         }
 
+        // Sizes the layout and loads the posts.
         private void FeedForm_Load(object? sender, EventArgs e)
         {
             if (focusPostID != 0)
@@ -93,16 +92,19 @@ namespace DateConnect
             LoadPosts(true);
         }
 
+        // Scales a pixel value for the screen's DPI.
         private int ScaleForScreen(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Returns the current feed column width.
         private int ColumnWidth()
         {
             return roundedPanelComposer.Width;
         }
 
+        // Loads the current user's name and picture.
         private void LoadCurrentUser()
         {
             try
@@ -129,6 +131,7 @@ namespace DateConnect
             SetCirclePicture(labelComposerAvatar, currentPicture);
         }
 
+        // Centres the feed and schedules a resize.
         private void PanelBody_Resize(object? sender, EventArgs e)
         {
             int left = Math.Max(ScaleForScreen(12), (panelBody.ClientSize.Width - flowLayoutPanelFeed.Width) / 2);
@@ -141,12 +144,14 @@ namespace DateConnect
             }
         }
 
+        // Calculates the column width within set limits.
         private int GetTargetColumnWidth()
         {
             int availableWidth = panelBody.Width - SystemInformation.VerticalScrollBarWidth - ScaleForScreen(80);
             return Math.Max(ScaleForScreen(620), Math.Min(ScaleForScreen(880), availableWidth));
         }
 
+        // Applies the column width to the feed controls.
         private void SetColumnWidth(int width)
         {
             int gap = ScaleForScreen(16);
@@ -158,6 +163,7 @@ namespace DateConnect
             buttonShowMore.Margin = new Padding((width - buttonShowMore.Width) / 2, buttonShowMore.Margin.Top, 0, 0);
         }
 
+        // Rebuilds the feed once resizing stops.
         private void ResizeTimer_Tick(object? sender, EventArgs e)
         {
             resizeTimer.Stop();
@@ -174,26 +180,31 @@ namespace DateConnect
             LoadPosts(true, Math.Max(PostsPerPage, postsShown));
         }
 
+        // Closes the feed.
         private void ButtonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
         }
 
+        // Shows everyone's posts..
         private void ButtonTabEveryone_Click(object? sender, EventArgs e)
         {
             ChangeTab("Everyone");
         }
 
+        // Shows posts from matches.
         private void ButtonTabMatches_Click(object? sender, EventArgs e)
         {
             ChangeTab("Matches");
         }
 
+        // Shows your own posts.
         private void ButtonTabMyPosts_Click(object? sender, EventArgs e)
         {
             ChangeTab("MyPosts");
         }
 
+        // Switches tabs and reloads the posts.
         private void ChangeTab(string tabName)
         {
             currentTab = tabName;
@@ -201,6 +212,7 @@ namespace DateConnect
             LoadPosts(true);
         }
 
+        // Highlights the selected tab.
         private void HighlightTab()
         {
             RoundedButton[] tabButtons = { buttonTabEveryone, buttonTabMatches, buttonTabMyPosts };
@@ -230,11 +242,13 @@ namespace DateConnect
             selectedButton.HoverBackColor = burgundyHover;
         }
 
+        // Opens the composer from the prompt box.
         private void Prompt_Click(object? sender, EventArgs e)
         {
             OpenComposer();
         }
 
+        // Opens the composer if the user has a profile.
         private void OpenComposer()
         {
             if (currentProfileID == 0)
@@ -249,6 +263,7 @@ namespace DateConnect
             textBoxPost.Focus();
         }
 
+        // Closes the composer and clears the draft.
         private void CloseComposer()
         {
             composerOpen = false;
@@ -258,6 +273,7 @@ namespace DateConnect
             LayoutComposer();
         }
 
+        // Arranges the composer for its current state.
         private void LayoutComposer()
         {
             roundedPanelComposer.SuspendLayout();
@@ -305,6 +321,7 @@ namespace DateConnect
             roundedPanelComposer.ResumeLayout();
         }
 
+        // Updates the character count and clears errors.
         private void TextBoxPost_TextChanged(object? sender, EventArgs e)
         {
             labelCharacterCount.Text = textBoxPost.TextLength + " / 300";
@@ -315,6 +332,7 @@ namespace DateConnect
             }
         }
 
+        // Lets the user attach a photo to the post.
         private void ButtonAddPhoto_Click(object? sender, EventArgs e)
         {
             if (!composerOpen)
@@ -360,6 +378,7 @@ namespace DateConnect
             }
         }
 
+        // Shrinks a wide photo and returns it as JPEG bytes.
         private byte[] ResizePhoto(string fileName)
         {
             using (Image originalImage = Image.FromFile(fileName))
@@ -386,12 +405,14 @@ namespace DateConnect
             }
         }
 
+        // Removes the attached photo.
         private void ButtonRemovePhoto_Click(object? sender, EventArgs e)
         {
             RemoveNewPhoto();
             LayoutComposer();
         }
 
+        // Clears and disposes the attached photo.
         private void RemoveNewPhoto()
         {
             newPostPhoto = null;
@@ -399,11 +420,13 @@ namespace DateConnect
             pictureBoxPostPhoto.Image = null;
         }
 
+        // Discards the draft.
         private void ButtonCancelPost_Click(object? sender, EventArgs e)
         {
             CloseComposer();
         }
 
+        // Validates and saves a new post.
         private void ButtonPost_Click(object? sender, EventArgs e)
         {
             string postText = textBoxPost.Text.Trim();
@@ -447,11 +470,13 @@ namespace DateConnect
             }
         }
 
+        // Loads more posts.
         private void ButtonShowMore_Click(object? sender, EventArgs e)
         {
             LoadPosts(false);
         }
 
+        // Adds a page of posts, optionally starting over.
         private void LoadPosts(bool startAgain, int count = PostsPerPage)
         {
             flowLayoutPanelFeed.SuspendLayout();
@@ -501,12 +526,14 @@ namespace DateConnect
             }
         }
 
+        // Adds a control above the "Show More" button.
         private void AddToFeed(Control feedControl)
         {
             flowLayoutPanelFeed.Controls.Add(feedControl);
             flowLayoutPanelFeed.Controls.SetChildIndex(buttonShowMore, flowLayoutPanelFeed.Controls.Count - 1);
         }
 
+        // Reads a page of visible posts for the current tab.
         private List<FeedPost> ReadPosts(int skip, int take)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -630,6 +657,7 @@ namespace DateConnect
             }
         }
 
+        // Builds the card for one post.
         private RoundedPanel CreatePostCard(FeedPost post)
         {
             int width = ColumnWidth();
@@ -807,6 +835,7 @@ namespace DateConnect
             return card;
         }
 
+        // Creates a rounded picture box for a post photo.
         private PictureBox CreatePostPhoto(byte[] photo, int width)
         {
             PictureBox photoBox = new PictureBox();
@@ -841,6 +870,7 @@ namespace DateConnect
             return photoBox;
         }
 
+        // Creates a styled action button.
         private RoundedButton CreateActionButton(string text, int height)
         {
             RoundedButton actionButton = new RoundedButton();
@@ -857,6 +887,7 @@ namespace DateConnect
             return actionButton;
         }
 
+        // Updates the heart icon and like count.
         private void UpdateHeartButton(RoundedButton heartButton, FeedPost post)
         {
             heartButton.IconText = post.LikedByMe ? "" : "";
@@ -864,6 +895,7 @@ namespace DateConnect
             heartButton.Width = TextRenderer.MeasureText(heartButton.Text, actionFont).Width + ScaleForScreen(48);
         }
 
+        // Likes or unlikes a post.
         private void ToggleHeart(FeedPost post, RoundedButton heartButton)
         {
             try
@@ -903,6 +935,7 @@ namespace DateConnect
             }
         }
 
+        // Builds the "Liked by" text.
         private string GetLikedByText(FeedPost post)
         {
             if (post.LikeCount == 0)
@@ -933,6 +966,7 @@ namespace DateConnect
             return "Liked by " + string.Join(", ", names) + " and " + othersCount + (othersCount == 1 ? " other" : " others");
         }
 
+        // Opens the poster's profile.
         private void OpenProfile(FeedPost post)
         {
             if (post.ProfileID == 0)
@@ -943,6 +977,7 @@ namespace DateConnect
             ViewProfileForm.ShowForUser(this, currentUserID, post.ProfileID);
         }
 
+        // Shows the delete or report menu for a post.
         private void ShowPostMenu(RoundedButton dotsButton, FeedPost post)
         {
             bool isMine = post.UserID == currentUserID;
@@ -1002,6 +1037,7 @@ namespace DateConnect
                 ToolStripDropDownDirection.BelowLeft);
         }
 
+        // Deletes your post after confirmation.
         private void DeletePost(FeedPost post)
         {
             DialogResult answer = MessageBox.Show("Delete this post?\n\nThis cannot be undone.", "Delete post",
@@ -1035,6 +1071,7 @@ namespace DateConnect
             }
         }
 
+        //  Opens the report form for a post.
         private void ReportPost(FeedPost post)
         {
             string postSummary = post.PostText != "" ? post.PostText : "(photo only)";
@@ -1045,6 +1082,7 @@ namespace DateConnect
             }
         }
 
+        // Returns blocked and banned user IDs.
         private HashSet<int> GetHiddenUserIDs(DateConnectDbContext databaseContext)
         {
             HashSet<int> hiddenUserIDs = databaseContext.BlockedUsers
@@ -1059,6 +1097,7 @@ namespace DateConnect
             return hiddenUserIDs;
         }
 
+        // Removes hidden users' comments and their replies.
         private static List<PostComment> KeepVisibleComments(List<PostComment> comments, HashSet<int> hiddenUserIDs)
         {
             HashSet<int> keptIDs = new HashSet<int>();
@@ -1078,6 +1117,7 @@ namespace DateConnect
             return keptComments;
         }
 
+        // Loads a post's visible comments.
         private bool LoadComments(FeedPost post)
         {
             try
@@ -1154,6 +1194,7 @@ namespace DateConnect
             }
         }
 
+        // Spaces the action buttons.
         private void PlaceActionButtons(CommentArea area)
         {
             area.CommentButton.Left = area.HeartButton.Right + ScaleForScreen(6);
@@ -1164,6 +1205,7 @@ namespace DateConnect
             }
         }
 
+        //  Updates the comment button's text and style.
         private void UpdateCommentButton(CommentArea area)
         {
             int count = area.Post.CommentCount;
@@ -1178,6 +1220,7 @@ namespace DateConnect
             PlaceActionButtons(area);
         }
 
+        // Opens or closes the comments.
         private void ToggleComments(CommentArea area)
         {
             FeedPost post = area.Post;
@@ -1200,6 +1243,7 @@ namespace DateConnect
             RenderComments(area);
         }
 
+        // Rebuilds the comments section.
         private void RenderComments(CommentArea area, string focusTarget = "")
         {
             FeedPost post = area.Post;
@@ -1283,6 +1327,7 @@ namespace DateConnect
             }
         }
 
+        // Adds a comment, its replies and thread lines. 
         private int AddCommentThread(CommentArea area, FeedComment comment, int depth, int top)
         {
             FeedPost post = area.Post;
@@ -1364,6 +1409,7 @@ namespace DateConnect
             return top;
         }
 
+        // Adds one comment with its actions.
         private int AddCommentRow(CommentArea area, FeedComment comment, int left, int avatarSize, int top)
         {
             Panel commentsPanel = area.Panel;
@@ -1465,6 +1511,7 @@ namespace DateConnect
             return Math.Max(bottom, avatarLabel.Bottom + ScaleForScreen(10));
         }
 
+        // Adds a box for writing a comment or reply.
         private int AddCommentBox(CommentArea area, FeedComment? parent, int left, int top)
         {
             FeedPost post = area.Post;
@@ -1603,6 +1650,7 @@ namespace DateConnect
             return top + boxHeight + ScaleForScreen(4);
         }
 
+        // Creates a circular comment avatar.
         private Label CreateCommentAvatar(string name, byte[]? picture, int size)
         {
             Label avatarLabel = new Label();
@@ -1616,6 +1664,7 @@ namespace DateConnect
             return avatarLabel;
         }
 
+        // Creates a link-style label.
         private Label CreateLinkLabel(string text, Color colour)
         {
             Label linkLabel = new Label();
@@ -1639,6 +1688,7 @@ namespace DateConnect
             return linkLabel;
         }
 
+        // Draws the comment's three-dot button
         private void CommentDots_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Label dotsLabel)
@@ -1673,6 +1723,7 @@ namespace DateConnect
             }
         }
 
+        // Shows the delete menu for a comment.
         private void ShowCommentMenu(Label dotsLabel, CommentArea area, FeedComment comment)
         {
             ContextMenuStrip commentMenu = new ContextMenuStrip();
@@ -1728,6 +1779,7 @@ namespace DateConnect
                 ToolStripDropDownDirection.BelowLeft);
         }
 
+        // Opens a reply box under a comment.
         private void StartReply(CommentArea area, FeedComment comment)
         {
             if (currentProfileID == 0)
@@ -1746,6 +1798,7 @@ namespace DateConnect
             RenderComments(area, "reply");
         }
 
+        // Closes the reply box.
         private void CancelReply(CommentArea area)
         {
             area.Post.ReplyToCommentID = null;
@@ -1753,6 +1806,7 @@ namespace DateConnect
             RenderComments(area);
         }
 
+        // Saves a comment or reply and sends notifications.
         private void AddComment(CommentArea area, FeedComment? parent, string rawText)
         {
             FeedPost post = area.Post;
@@ -1847,6 +1901,7 @@ namespace DateConnect
             RenderComments(area, parent == null ? "main" : "");
         }
 
+        // Builds a comment notification.
         private Notification CreateCommentNotification(int postID, int userID, string title, string message, string notificationType)
         {
             return new Notification
@@ -1862,6 +1917,7 @@ namespace DateConnect
             };
         }
 
+        // Deletes a comment and its replies after confirmation.
         private void DeleteComment(CommentArea area, FeedComment comment)
         {
             FeedPost post = area.Post;
@@ -1921,6 +1977,7 @@ namespace DateConnect
             RenderComments(area);
         }
 
+        // Returns a comment's ID and all reply IDs.
         private static List<int> GetThreadIDs(List<FeedComment> comments, int commentID)
         {
             HashSet<int> threadIDs = new HashSet<int> { commentID };
@@ -1936,6 +1993,7 @@ namespace DateConnect
             return threadIDs.ToList();
         }
 
+        // Formats a short age, such as "5m" or "2d".
         private string GetShortTime(DateTime createdAt)
         {
             TimeSpan age = DateTime.Now - createdAt;
@@ -1968,6 +2026,7 @@ namespace DateConnect
             return createdAt.ToString("dd MMM yyyy");
         }
 
+        // Creates the card shown when there are no posts.
         private Control CreateEmptyCard()
         {
             RoundedPanel card = new RoundedPanel();
@@ -2033,6 +2092,7 @@ namespace DateConnect
             return card;
         }
 
+        // Formats a post's age, such as "5m ago".
         private string GetTimeAgo(DateTime postedAt)
         {
             TimeSpan age = DateTime.Now - postedAt;
@@ -2065,6 +2125,7 @@ namespace DateConnect
             return postedAt.ToString("dd MMM yyyy");
         }
 
+        // Returns initials for a name.
         private string GetInitials(string name)
         {
             string[] parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -2082,6 +2143,7 @@ namespace DateConnect
             return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
         }
 
+        // Crops a picture to fit a circular label.
         private void SetCirclePicture(Label circleLabel, byte[]? picture)
         {
             if (picture == null || picture.Length == 0)
@@ -2116,6 +2178,7 @@ namespace DateConnect
             }
         }
 
+        // Draws a circular picture or initials.
         private void CircleLabel_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Label circleLabel)
@@ -2150,6 +2213,7 @@ namespace DateConnect
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 
+        // Data and UI state for one post.
         private class FeedPost
         {
             public int PostID { get; set; }
@@ -2193,6 +2257,7 @@ namespace DateConnect
             public string ReplyDraft { get; set; } = "";
         }
 
+        // Data for one comment.
         private class FeedComment
         {
             public int CommentID { get; set; }
@@ -2214,6 +2279,7 @@ namespace DateConnect
             public DateTime CreatedAt { get; set; }
         }
 
+        // Controls and state for a post's comments.
         private class CommentArea
         {
             public RoundedPanel Card { get; set; } = null!;
@@ -2237,6 +2303,7 @@ namespace DateConnect
             public TextBox? ReplyBox { get; set; }
         }
 
+        // Draws wrapped comment text with a highlighted mention.
         private class CommentTextLabel : Control
         {
             private const TextFormatFlags TextFlags =
@@ -2262,6 +2329,7 @@ namespace DateConnect
                          ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             }
 
+            // Wraps the words and returns the size needed.
             public Size Arrange(int maximumWidth)
             {
                 pieces.Clear();
@@ -2320,6 +2388,7 @@ namespace DateConnect
                 return new Size(Math.Max(1, widest), y + lineHeight);
             }
 
+            // Breaks a word that is too wide for one line.
             private static List<string> SplitLongWord(string word, Font font, int maximumWidth)
             {
                 List<string> parts = new List<string>();
@@ -2352,6 +2421,7 @@ namespace DateConnect
                 return parts;
             }
 
+            //  Draws the arranged text.
             protected override void OnPaint(PaintEventArgs e)
             {
                 e.Graphics.Clear(BackColor);
@@ -2363,6 +2433,7 @@ namespace DateConnect
                 }
             }
 
+            // One word or mention and its position.
             private class TextPiece
             {
                 public TextPiece(string text, bool isMention)
@@ -2379,6 +2450,7 @@ namespace DateConnect
             }
         }
 
+        // Styles the post and comment menus.
         private class FeedMenuRenderer : ToolStripProfessionalRenderer
         {
             private readonly Color burgundy = Color.FromArgb(139, 30, 63);
@@ -2388,6 +2460,7 @@ namespace DateConnect
                 e.Graphics.Clear(Color.White);
             }
 
+            // Draws a rounded menu border.
             protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -2402,6 +2475,7 @@ namespace DateConnect
                 }
             }
 
+            // Highlights the selected item.
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
                 if (!e.Item.Selected)
@@ -2419,10 +2493,12 @@ namespace DateConnect
                 }
             }
 
+            // Left empty to hide the image margin.
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
             {
             }
 
+            // Draws the item's icon and text.
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 float scale = e.ToolStrip != null ? e.ToolStrip.DeviceDpi / 96f : 1f;
@@ -2458,6 +2534,7 @@ namespace DateConnect
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
 
+            // Draws the flag icon.
             private static void DrawFlag(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 float poleX = left + size * 0.15f;
@@ -2475,6 +2552,7 @@ namespace DateConnect
                 graphics.DrawPolygon(iconPen, flag);
             }
 
+            // Draws the bin icon.
             private static void DrawBin(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 graphics.DrawLine(iconPen, left, top + size * 0.2f, left + size, top + size * 0.2f);

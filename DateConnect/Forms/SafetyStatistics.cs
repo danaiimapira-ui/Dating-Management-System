@@ -20,22 +20,20 @@ namespace DateConnect
         };
 
         public string Message { get; private set; } = "";
-
         public int PendingReports { get; private set; }
         public int ReportsLastMonth { get; private set; }
         public int BannedAccounts { get; private set; }
         public int BlocksLastMonth { get; private set; }
-
         public int BannedReports { get; private set; }
         public int DismissedReports { get; private set; }
         public int TotalReports { get; private set; }
-
         public List<string> WeekNames { get; } = new List<string>();
         public List<int> ReportsPerWeek { get; } = new List<int>();
         public List<int> BlocksPerWeek { get; } = new List<int>();
 
         public List<KeyValuePair<string, int>> ReasonCounts { get; private set; } = new List<KeyValuePair<string, int>>();
 
+        // Loads the safety statistics from the database.
         public bool Load()
         {
             try
@@ -46,6 +44,7 @@ namespace DateConnect
                         .Select(report => new { report.Reason, report.Status, report.CreatedAt })
                         .ToList();
 
+                    // Get the dates of blocked users
                     List<DateTime> blockDates = databaseContext.BlockedUsers
                         .Select(block => block.BlockedAt)
                         .ToList();
@@ -67,6 +66,7 @@ namespace DateConnect
                     ReportsPerWeek.Clear();
                     BlocksPerWeek.Clear();
 
+                    // Calculate weekly statistics for the last 4 weeks
                     for (int week = 0; week < WeekCount; week++)
                     {
                         DateTime weekStart = today.AddDays(-7 * (WeekCount - week) + 1);
@@ -77,6 +77,7 @@ namespace DateConnect
                         BlocksPerWeek.Add(blockDates.Count(date => date >= weekStart && date < weekEnd));
                     }
 
+                    // Calculate the counts of reports for each reason
                     List<KeyValuePair<string, int>> reasonCounts = new List<KeyValuePair<string, int>>();
 
                     foreach (string reasonName in ReasonNames)

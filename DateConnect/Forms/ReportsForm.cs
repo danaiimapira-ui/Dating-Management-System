@@ -20,7 +20,6 @@ namespace DateConnect
         private readonly Color mutedText = Color.FromArgb(130, 100, 112);
         private readonly Color greyPill = Color.FromArgb(238, 234, 235);
         private readonly Color greyText = Color.FromArgb(110, 98, 102);
-
         private readonly Font nameFont = new Font("Segoe UI", 11.4F, FontStyle.Bold);
         private readonly Font usernameFont = new Font("Segoe UI", 10.2F);
         private readonly Font pillFont = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);

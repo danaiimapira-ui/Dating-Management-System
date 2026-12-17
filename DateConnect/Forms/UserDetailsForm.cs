@@ -11,6 +11,7 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Represents the form that displays the details of a user profile.
     public partial class UserDetailsForm : Form
     {
         private int userID = 0;
@@ -19,6 +20,7 @@ namespace DateConnect
         private readonly List<Image> allPhotos = new List<Image>();
         private const int PhotosToShow = 3;
 
+        // Initializes a new instance of the UserDetailsForm class with the specified profile ID.
         public UserDetailsForm(int profileID)
         {
             InitializeComponent();
@@ -27,11 +29,13 @@ namespace DateConnect
             this.Load += UserDetailsForm_Load;
         }
 
+        // Loads the photos of the user profile when the form is loaded.
         private async void UserDetailsForm_Load(object? sender, EventArgs e)
         {
             await LoadPhotos();
         }
 
+        // Loads the details of the user profile with the specified profile ID from the database.
         private void LoadProfile(int profileID)
         {
             try
@@ -105,6 +109,7 @@ namespace DateConnect
             }
         }
 
+        // Adds a detail row to the details panel with the specified icon, title, and value.
         private void AddDetail(string icon, string title, string value)
         {
             Font iconFont = new Font("Segoe MDL2 Assets", 12F);
@@ -160,6 +165,7 @@ namespace DateConnect
             flowLayoutPanelDetails.Controls.Add(rowPanel);
         }
 
+        // Handles the Resize event of the flowLayoutPanelDetails control to adjust the width of each detail row.
         private void flowLayoutPanelDetails_Resize(object? sender, EventArgs e)
         {
             foreach (Control rowPanel in flowLayoutPanelDetails.Controls)
@@ -168,6 +174,7 @@ namespace DateConnect
             }
         }
 
+        // Displays the interests of the user profile as chips in the flowLayoutPanelInterests control.
         private void ShowInterests(string interests)
         {
             flowLayoutPanelInterests.Controls.Clear();
@@ -202,6 +209,7 @@ namespace DateConnect
             }
         }
 
+        // Loads the profile photos of the user from the database and displays them in the flowLayoutPanelPhotos control.
         private async Task LoadPhotos()
         {
             flowLayoutPanelPhotos.Controls.Clear();
@@ -293,6 +301,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Click event of a photo panel to open the photo in a PhotoViewerForm.
         private void photo_Click(object? sender, EventArgs e)
         {
             RoundedPanel clickedPhoto = (RoundedPanel)sender!;
@@ -303,6 +312,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Click event of the "more photos" tile to open the AllPhotosForm with all photos of the user.
         private void morePhotos_Click(object? sender, EventArgs e)
         {
             using (AllPhotosForm allPhotosForm = new AllPhotosForm(allPhotos))
@@ -311,6 +321,7 @@ namespace DateConnect
             }
         }
 
+        // Loads the number of messages sent by the user in the last 7 days and stores them in the messageDayCounts array.
         private void LoadMessagesPerDay()
         {
             try
@@ -348,6 +359,7 @@ namespace DateConnect
             }
         }
 
+        // Handles the Paint event of the panelActivityChart control to draw the activity chart showing messages sent in the last 7 days.
         private void panelActivityChart_Paint(object sender, PaintEventArgs e)
         {
             Graphics graphics = e.Graphics;
@@ -423,16 +435,19 @@ namespace DateConnect
             }
         }
 
+        // Handles the Resize event of the panelActivityChart control to invalidate the panel and trigger a repaint.
         private void panelActivityChart_Resize(object sender, EventArgs e)
         {
             panelActivityChart.Invalidate();
         }
 
+        // Handles the Click event of the buttonClose control to close the UserDetailsForm.
         private void buttonClose_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
+        // Handles the Click event of the buttonBlockedUsers control to open the AdminBlockedUsersForm for the user.
         private void buttonBlockedUsers_Click(object? sender, EventArgs e)
         {
             if (userID == 0)
@@ -455,6 +470,7 @@ namespace DateConnect
             adminBlockedUsersForm.BringToFront();
         }
 
+        // Handles the FormClosed event of the AdminBlockedUsersForm to restore the visibility of the header panel and details table layout panel.
         private void AdminBlockedUsersForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             panelHeader.Visible = true;

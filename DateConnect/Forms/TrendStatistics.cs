@@ -12,31 +12,25 @@ namespace DateConnect
         public const int MatchMonthCount = 6;
         public const int SwipeMonthCount = 4;
         public const int InterestCount = 12;
-
         public string Message { get; private set; } = "";
-
         public int ActiveCount { get; private set; }
         public int ReactivatedCount { get; private set; }
         public int DeactivatedCount { get; private set; }
         public int DeletedCount { get; private set; }
         public int BannedCount { get; private set; }
         public int ProfileCount { get; private set; }
-
         public int[,] MessageCounts { get; } = new int[TimeSlotCount, DayCount];
         public int[,] LikeCounts { get; } = new int[TimeSlotCount, DayCount];
         public int[,] DislikeCounts { get; } = new int[TimeSlotCount, DayCount];
-
         public List<string> MatchMonthNames { get; } = new List<string>();
         public List<int> MatchMonthCounts { get; } = new List<int>();
-
         public List<string> SwipeMonthNames { get; } = new List<string>();
         public List<int> LikeMonthCounts { get; } = new List<int>();
         public List<int> DislikeMonthCounts { get; } = new List<int>();
-
         public List<KeyValuePair<string, int>> TopInterests { get; private set; } = new List<KeyValuePair<string, int>>();
-
         private readonly List<DateTime> registrationDates = new List<DateTime>();
 
+        // Loads the trend statistics from the database.
         public bool Load()
         {
             try
@@ -64,6 +58,7 @@ namespace DateConnect
                         .Select(match => new { match.Profile1ID, match.Profile2ID })
                         .ToList();
 
+                    // Get the dates of messages sent
                     List<DateTime> messageTimes = databaseContext.Messages
                         .Select(message => message.SentAt)
                         .ToList();
@@ -88,6 +83,7 @@ namespace DateConnect
                         .Distinct()
                         .Count();
 
+                    // Clear previous counts
                     foreach (DateTime messageTime in messageTimes)
                     {
                         MessageCounts[GetTimeSlot(messageTime), GetDayIndex(messageTime)]++;
@@ -95,6 +91,7 @@ namespace DateConnect
 
                     Dictionary<string, DateTime> likeTimes = new Dictionary<string, DateTime>();
 
+                    // Clear previous counts
                     foreach (var swipe in swipes)
                     {
                         string action = swipe.Action.ToLower();
@@ -110,6 +107,7 @@ namespace DateConnect
                         }
                     }
 
+                    // Load the counts of matches for each of the last 6 months.
                     DateTime thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
 
                     LoadMatchMonths(matches.Select(match => new KeyValuePair<int, int>(match.Profile1ID, match.Profile2ID)).ToList(),
@@ -146,6 +144,7 @@ namespace DateConnect
             return true;
         }
 
+        // Loads the counts of matches for each of the last 6 months.
         private void LoadMatchMonths(List<KeyValuePair<int, int>> matches, Dictionary<int, int> userIDs,
                                      Dictionary<string, DateTime> likeTimes, DateTime thisMonth)
         {
@@ -188,6 +187,7 @@ namespace DateConnect
             }
         }
 
+        // Loads the top interests from the given list of interest texts.
         private void LoadTopInterests(List<string> interestTexts)
         {
             Dictionary<string, int> interestCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -214,6 +214,7 @@ namespace DateConnect
                 .ToList();
         }
 
+        // Gets the index of the day of the week, with Monday as 0 and Sunday as 6.
         public void GetRegistrations(string range, List<string> labels, List<int> counts)
         {
             labels.Clear();
@@ -221,6 +222,7 @@ namespace DateConnect
 
             DateTime today = DateTime.Today;
 
+            // Handle the "7 days" and "30 days" ranges.
             if (range == "7 days" || range == "30 days")
             {
                 int dayCount = range == "7 days" ? 7 : 30;
@@ -235,6 +237,7 @@ namespace DateConnect
                 return;
             }
 
+            // Handle the "3 months" range.
             if (range == "3 months")
             {
                 DateTime thisWeek = today.AddDays(-GetDayIndex(today));
@@ -253,6 +256,7 @@ namespace DateConnect
             DateTime thisMonth = new DateTime(today.Year, today.Month, 1);
             DateTime firstMonth = thisMonth.AddMonths(-5);
 
+            // Handle the "6 months" range. 
             if (registrationDates.Count > 0)
             {
                 DateTime firstDate = registrationDates.Min();
@@ -266,6 +270,7 @@ namespace DateConnect
 
             bool sameYear = firstMonth.Year == thisMonth.Year;
 
+            // Loop through each month from the first month to this month and count registrations.
             for (DateTime monthStart = firstMonth; monthStart <= thisMonth; monthStart = monthStart.AddMonths(1))
             {
                 DateTime monthEnd = monthStart.AddMonths(1);
@@ -274,11 +279,13 @@ namespace DateConnect
             }
         }
 
+        // Gets the index of the day of the week, with Monday as 0 and Sunday as 6.
         public static int GetDayIndex(DateTime date)
         {
             return ((int)date.DayOfWeek + 6) % 7;
         }
 
+        // Gets the index of the time slot.
         private static int GetTimeSlot(DateTime date)
         {
             return date.Hour / 4;
