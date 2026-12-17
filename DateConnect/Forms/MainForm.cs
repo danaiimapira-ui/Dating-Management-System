@@ -30,9 +30,7 @@ namespace DateConnect
             this.userID = userID;
             this.loginForm = loginForm;
             SetupHomePage();
-            UpdateUnreadMessageCount();
-            timerUnreadMessages.Start();
-            
+
             // Notifications button
             buttonNotification = new Button();
             buttonNotification.Text = "Notifications";
@@ -59,13 +57,8 @@ namespace DateConnect
             // Automatically refresh unread notification count
             notificationCountTimer = new System.Windows.Forms.Timer();
             notificationCountTimer.Interval = 5000;
-            notificationCountTimer.Tick += (s, e) =>
-                LoadUnreadNotificationCount();
-
-            notificationCountTimer.Start();
-
-            // Load the initial count
-            LoadUnreadNotificationCount();
+            notificationCountTimer.Tick += async (s, e) =>
+                await LoadUnreadNotificationCountAsync();
 
             // Automatic ML.NET retraining timer
             mlRetrainingTimer = new System.Windows.Forms.Timer();
@@ -81,19 +74,60 @@ namespace DateConnect
 
             // Stop timers when MainForm closes
             FormClosed += (s, e) =>
-                {
-                    notificationCountTimer.Stop();
-                    notificationCountTimer.Dispose();
+            {
+                notificationCountTimer.Stop();
+                notificationCountTimer.Dispose();
 
-                    mlRetrainingTimer.Stop();
-                    mlRetrainingTimer.Dispose();
-                };
+                mlRetrainingTimer.Stop();
+                mlRetrainingTimer.Dispose();
+            };
         }
 
         private async void MainForm_Load(object sender, EventArgs e)
         {
             MakeUnreadBadgeRound();
-            await LoadTopPicksAsync();
+            timerUnreadMessages.Tick += timerUnreadMessages_Tick;
+            timerUnreadMessages.Start();
+            notificationCountTimer.Start();
+
+            // Loads the counts and Top Picks together after the window appears
+            await Task.WhenAll(
+                LoadWelcomeNameAsync(),
+                UpdateUnreadMessageCountAsync(),
+                LoadUnreadNotificationCountAsync(),
+                LoadTopPicksAsync());
+        }
+
+        // Shows the logged-in user's first name in the welcome banner
+        private async Task LoadWelcomeNameAsync()
+        {
+            try
+            {
+                string? fullName = await Task.Run(() =>
+                {
+                    using DateConnectDbContext databaseContext = new DateConnectDbContext();
+
+                    return databaseContext.Profiles
+                        .Where(profile => profile.UserID == userID)
+                        .Select(profile => profile.Name)
+                        .FirstOrDefault();
+                });
+
+                if (IsDisposed)
+                    return;
+
+                string firstName = string.IsNullOrWhiteSpace(fullName)
+                    ? ""
+                    : fullName.Trim().Split(' ')[0];
+
+                lblWelcomeTitle.Text = firstName == ""
+                    ? "Welcome!"
+                    : "Welcome, " + firstName + "!";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Could not load welcome name: " + ex.Message);
+            }
         }
 
         private async Task LoadTopPicksAsync()
@@ -109,14 +143,17 @@ namespace DateConnect
                     return;
                 }
                 var candidates = await repository.LoadAllProfilesAsync();
-                var engine = new MatchEngine(viewer, candidates);
+                var excludedUsers = await repository.LoadExcludedUsersAsync(userID);
+                var history = await repository.LoadActionsAsync(userID);
 
-                engine.LoadExcludedUsers(
-                    await repository.LoadExcludedUsersAsync(userID));
-                engine.LoadHistory(
-                    await repository.LoadActionsAsync(userID));
-
-                var ranking = engine.PreviewRanking();
+                // Scores the profiles on a background thread so the screen stays responsive
+                var ranking = await Task.Run(() =>
+                {
+                    var engine = new MatchEngine(viewer, candidates);
+                    engine.LoadExcludedUsers(excludedUsers);
+                    engine.LoadHistory(history);
+                    return engine.PreviewRanking();
+                });
                 int count = Math.Min(3, ranking.Count);
 
                 foreach (Panel oldCard in pickCards)
@@ -191,7 +228,7 @@ namespace DateConnect
         {
             try
             {
-                ShowPage(new NotificationsForm(userID), null, LoadUnreadNotificationCount);
+                ShowPage(new NotificationsForm(userID), null, () => _ = LoadUnreadNotificationCountAsync());
             }
             catch (Exception ex)
             {
@@ -246,7 +283,7 @@ namespace DateConnect
 
         private void buttonMessaging_Click(object sender, EventArgs e)
         {
-            ShowPage(new MessagingForm(userID), navButtons[3], UpdateUnreadMessageCount);
+            ShowPage(new MessagingForm(userID), navButtons[3], () => _ = UpdateUnreadMessageCountAsync());
         }
 
         private void buttonAskCupid_Click(object sender, EventArgs e)
@@ -269,7 +306,7 @@ namespace DateConnect
         private void MakeUnreadBadgeRound()
         {
             labelUnreadMessages.AutoSize = false;
-            labelUnreadMessages.Size = new Size(28, 28);
+            labelUnreadMessages.Size = new Size(Scaled(28), Scaled(28));
             labelUnreadMessages.Padding = new Padding(0);
             labelUnreadMessages.Margin = new Padding(0);
             labelUnreadMessages.BackColor = Color.White;
@@ -299,39 +336,52 @@ namespace DateConnect
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 
-        // Retrieves the total number of unread messages
-        private void UpdateUnreadMessageCount()
-        {
-            using DateConnectDbContext databaseContext = new DateConnectDbContext();
-
-            int unreadCount = databaseContext.Messages
-                .Count(message => message.ReceiverID == userID
-                               && !message.IsRead);
-
-            // Display the number of unread messages
-            labelUnreadMessages.Text = unreadCount > 99
-                ? "99+"
-                : unreadCount.ToString();
-
-            // Hide the badge when there are no unread messages
-            labelUnreadMessages.Visible = unreadCount > 0;
-
-            labelUnreadMessages.BringToFront();
-        }
-
-        // Refreshes the unread message count every five seconds
-        private void timerUnreadMessages_Tick(object sender, EventArgs e)
-        {
-            UpdateUnreadMessageCount();
-        }
-
-        private void LoadUnreadNotificationCount()
+        // Counts unread messages on a background thread and updates the badge
+        private async Task UpdateUnreadMessageCountAsync()
         {
             try
             {
-                using (DateConnectDbContext context =
-                    new DateConnectDbContext())
+                int unreadCount = await Task.Run(() =>
                 {
+                    using DateConnectDbContext databaseContext = new DateConnectDbContext();
+
+                    return databaseContext.Messages
+                        .Count(message => message.ReceiverID == userID
+                                       && !message.IsRead);
+                });
+
+                if (IsDisposed)
+                    return;
+
+                labelUnreadMessages.Text = unreadCount > 99
+                    ? "99+"
+                    : unreadCount.ToString();
+
+                labelUnreadMessages.Visible = unreadCount > 0;
+                labelUnreadMessages.BringToFront();
+                labelUnreadMessages.Invalidate();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Could not load unread message count: " + ex.Message);
+            }
+        }
+
+        // Refreshes the unread message count every five seconds
+        private async void timerUnreadMessages_Tick(object? sender, EventArgs e)
+        {
+            await UpdateUnreadMessageCountAsync();
+        }
+
+        // Counts unread notifications on a background thread and updates the bell badge
+        private async Task LoadUnreadNotificationCountAsync()
+        {
+            try
+            {
+                int unreadCount = await Task.Run(() =>
+                {
+                    using DateConnectDbContext context = new DateConnectDbContext();
+
                     int unreadNotifications = context.Notifications.Count(
                         notification =>
                             notification.UserID == userID &&
@@ -343,19 +393,22 @@ namespace DateConnect
                         .Distinct()
                         .Count();
 
-                    int unreadCount = unreadNotifications + unreadMessageSenders;
+                    return unreadNotifications + unreadMessageSenders;
+                });
 
-                    if (unreadCount > 0)
-                    {
-                        labelNotificationCount.Text =
-                            unreadCount > 99 ? "99+" : unreadCount.ToString();
+                if (IsDisposed)
+                    return;
 
-                        labelNotificationCount.Visible = true;
-                    }
-                    else
-                    {
-                        labelNotificationCount.Visible = false;
-                    }
+                if (unreadCount > 0)
+                {
+                    labelNotificationCount.Text =
+                        unreadCount > 99 ? "99+" : unreadCount.ToString();
+
+                    labelNotificationCount.Visible = true;
+                }
+                else
+                {
+                    labelNotificationCount.Visible = false;
                 }
             }
             catch (Exception ex)
@@ -395,6 +448,7 @@ namespace DateConnect
         private static readonly Color homeMuted = Color.FromArgb(110, 100, 105);
 
         // ---------- Controls created in code ----------
+        private Panel searchBox = null!;
         private Panel panelContent = null!;
         private Label lblConnectionsTitle = null!;
         private Label lblConnectionsSubtitle = null!;
@@ -408,7 +462,7 @@ namespace DateConnect
 
         private void SetupHomePage()
         {
-            MinimumSize = new Size(1100, 650);
+            MinimumSize = new Size(Scaled(1100), Scaled(650));
 
             WindowState = FormWindowState.Maximized;
 
@@ -497,34 +551,34 @@ namespace DateConnect
 
             panelHeader.Controls.Remove(txtMainSearch);
 
-            Panel searchBox = new Panel
+            searchBox = new Panel
             {
                 BackColor = Color.White,
-                Size = new Size(500, 40),
-                Location = new Point(453, 15),
-                Anchor = AnchorStyles.Top
+                Size = new Size(Scaled(500), Scaled(40)),
+                Location = new Point(Scaled(453), Scaled(15)),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left
             };
             ApplyRoundedRegion(searchBox, 20);
 
             Label searchIcon = new Label
             {
                 BackColor = Color.Transparent,
-                Location = new Point(12, 9),
-                Size = new Size(24, 24)
+                Location = new Point(Scaled(12), Scaled(9)),
+                Size = new Size(Scaled(24), Scaled(24))
             };
 
             searchIcon.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-                using Pen pen = new Pen(Color.FromArgb(75, 75, 75), 2);
-                e.Graphics.DrawEllipse(pen, 2, 2, 12, 12);
-                e.Graphics.DrawLine(pen, 13, 13, 21, 21);
+                using Pen pen = new Pen(Color.FromArgb(75, 75, 75), Scaled(2));
+                e.Graphics.DrawEllipse(pen, Scaled(2), Scaled(2), Scaled(12), Scaled(12));
+                e.Graphics.DrawLine(pen, Scaled(13), Scaled(13), Scaled(21), Scaled(21));
             };
 
             txtMainSearch.BorderStyle = BorderStyle.None;
-            txtMainSearch.Location = new Point(42, 9);
-            txtMainSearch.Size = new Size(445, 24);
+            txtMainSearch.Location = new Point(Scaled(42), Scaled(9));
+            txtMainSearch.Size = new Size(Scaled(445), Scaled(24));
 
             searchBox.Controls.Add(txtMainSearch);
             searchBox.Controls.Add(searchIcon);
@@ -541,6 +595,31 @@ namespace DateConnect
                     buttonSearch_Click(this, EventArgs.Empty);
                 }
             };
+        }
+
+        // Fits the search box between the brand name and the bell on any screen size
+        private void LayoutHeaderSearch()
+        {
+            if (searchBox == null || buttonNotification == null)
+                return;
+
+            int spaceLeft = lblBrand.Right + Scaled(30);
+            int spaceRight = buttonNotification.Left - Scaled(20);
+            int availableWidth = spaceRight - spaceLeft;
+
+            searchBox.Visible = availableWidth >= Scaled(160);
+            if (!searchBox.Visible)
+                return;
+
+            int boxWidth = Math.Min(Scaled(500), availableWidth);
+            int boxLeft = Math.Max(spaceLeft, (panelHeader.ClientSize.Width - boxWidth) / 2);
+
+            if (boxLeft + boxWidth > spaceRight)
+                boxLeft = spaceRight - boxWidth;
+
+            searchBox.SetBounds(boxLeft, (panelHeader.ClientSize.Height - searchBox.Height) / 2,
+                boxWidth, searchBox.Height);
+            txtMainSearch.Width = boxWidth - Scaled(55);
         }
 
         // ---------- Sidebar ----------
@@ -588,7 +667,7 @@ namespace DateConnect
 
             for (int i = 0; i < nav.Length; i++)
             {
-                StyleNavButton(nav[i], names[i], 30 + i * 64, i == 0);
+                StyleNavButton(nav[i], names[i], Scaled(30 + i * 64), i == 0);
             }
 
             string[] iconGlyphs =
@@ -609,24 +688,23 @@ namespace DateConnect
             labelUnreadMessages = new Label
             {
                 AutoSize = false,
-                Size = new Size(28, 28),
-                Location = new Point(250 - 28 - 16, 13),
+                Size = new Size(Scaled(28), Scaled(28)),
+                Location = new Point(buttonMessaging.Width - Scaled(28 + 16), Scaled(13)),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                 BackColor = Color.White,
                 ForeColor = homeBurgundy,
                 Visible = false
             };
-            
+
+            // Puts the unread badge on the Messages button and makes it open Messages too
+            buttonMessaging.Controls.Add(labelUnreadMessages);
+            labelUnreadMessages.Click += (s, e) => buttonMessaging_Click(this, EventArgs.Empty);
 
             // Home scrolls the page back to the top
             buttonHome.Click += (s, e) => ShowHome();
 
             // Logout stays at the bottom of the sidebar
-            StyleNavButton(buttonLogout, "Logout", 0, false);
-            panelSidebar.Resize += (s, e) => PositionLogout();
-            PositionLogout();
-
             StyleNavButton(buttonLogout, "Logout", 0, false);
             AddNavIcon(buttonLogout, "\uE7E8"); // Logout
             panelSidebar.Resize += (s, e) => PositionLogout();
@@ -635,15 +713,15 @@ namespace DateConnect
         }
         private void PositionLogout()
         {
-            buttonLogout.Location = new Point(15, panelSidebar.Height - buttonLogout.Height - 24);
+            buttonLogout.Location = new Point(Scaled(15), panelSidebar.Height - buttonLogout.Height - Scaled(24));
         }
 
         private void StyleNavButton(Button b, string text, int top, bool selected)
         {
             b.AutoSize = false;
             b.Text = text;
-            b.Size = new Size(250, 54);
-            b.Location = new Point(15, top);
+            b.Size = new Size(panelSidebar.ClientSize.Width - Scaled(30), Scaled(54));
+            b.Location = new Point(Scaled(15), top);
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.MouseOverBackColor = homeBurgundyLight;
@@ -652,7 +730,7 @@ namespace DateConnect
             b.ForeColor = Color.White;
             b.Font = new Font("Segoe UI", 13F);
             b.TextAlign = ContentAlignment.MiddleLeft;
-            b.Padding = new Padding(20, 0, 0, 0);
+            b.Padding = new Padding(Scaled(20), 0, 0, 0);
             b.Cursor = Cursors.Hand;
             b.Visible = true;
             b.Dock = DockStyle.None;
@@ -663,14 +741,14 @@ namespace DateConnect
         private void AddNavIcon(Button b, string glyph)
         {
             b.TextAlign = ContentAlignment.MiddleLeft;
-            b.Padding = new Padding(46, 0, 0, 0);
+            b.Padding = new Padding(Scaled(46), 0, 0, 0);
 
             b.Paint += (s, e) =>
             {
                 using (Font iconFont = new Font("Segoe MDL2 Assets", 13F))
                 {
                     TextRenderer.DrawText(e.Graphics, glyph, iconFont,
-                        new Rectangle(12, 0, 32, b.Height), b.ForeColor,
+                        new Rectangle(Scaled(12), 0, Scaled(32), b.Height), b.ForeColor,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
             };
@@ -760,18 +838,18 @@ namespace DateConnect
         // ---------- Welcome banner ----------
         private void SetupBanner()
         {
-            lblBannerEyebrow.Location = new Point(40, 24);
-            lblWelcomeTitle.Location = new Point(36, 48);
+            lblBannerEyebrow.Location = new Point(Scaled(40), Scaled(24));
+            lblWelcomeTitle.Location = new Point(Scaled(36), Scaled(48));
 
             lblWelcomeSubtitle.Font = new Font("Segoe UI", 12F);
-            lblWelcomeSubtitle.Location = new Point(40, 108);
+            lblWelcomeSubtitle.Location = new Point(Scaled(40), Scaled(108));
 
             lblWelcomeDescription.Font = new Font("Segoe UI", 12F);
-            lblWelcomeDescription.Location = new Point(40, 134);
+            lblWelcomeDescription.Location = new Point(Scaled(40), Scaled(134));
 
             buttonStartMatching.AutoSize = false;
-            buttonStartMatching.Size = new Size(210, 46);
-            buttonStartMatching.Location = new Point(40, 174);
+            buttonStartMatching.Size = new Size(Scaled(210), Scaled(46));
+            buttonStartMatching.Location = new Point(Scaled(40), Scaled(174));
             buttonStartMatching.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             buttonStartMatching.Cursor = Cursors.Hand;
             buttonStartMatching.Click += (s, e) => OpenStartMatching();
@@ -822,7 +900,7 @@ namespace DateConnect
             buttonNotification.UseVisualStyleBackColor = false;
             buttonNotification.BackColor = homeBurgundy;
             buttonNotification.ForeColor = Color.White;
-            buttonNotification.Size = new Size(56, 48);
+            buttonNotification.Size = new Size(Scaled(56), Scaled(48));
             buttonNotification.Cursor = Cursors.Hand;
             buttonNotification.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             buttonNotification.Visible = true;
@@ -847,14 +925,16 @@ namespace DateConnect
                 snapping = true;
                 try
                 {
-                    buttonNotification.Location = new Point(lblProfile.Left - buttonNotification.Width - 20, 11);
+                    buttonNotification.Location = new Point(lblProfile.Left - buttonNotification.Width - Scaled(20), Scaled(11));
                     buttonNotification.BringToFront();
 
-                    labelNotificationCount.Size = new Size(22, 22);
-                    labelNotificationCount.Location = new Point(buttonNotification.Right - 28, 6);
+                    labelNotificationCount.Size = new Size(Scaled(22), Scaled(22));
+                    labelNotificationCount.Location = new Point(buttonNotification.Right - Scaled(28), Scaled(6));
                     labelNotificationCount.BackColor = Color.White;
                     labelNotificationCount.ForeColor = homeBurgundy;
                     labelNotificationCount.BringToFront();
+
+                    LayoutHeaderSearch();
                 }
                 finally
                 {
@@ -927,23 +1007,23 @@ namespace DateConnect
 
             panelContent.AutoScrollPosition = new Point(0, 0);
 
-            int left = 30;
-            int gap = 16;
-            int width = Math.Max(600, panelContent.ClientSize.Width - left * 2);
-            int y = 15;
+            int left = Scaled(30);
+            int gap = Scaled(16);
+            int width = Math.Max(Scaled(600), panelContent.ClientSize.Width - left * 2);
+            int y = Scaled(15);
 
             lblHomeTitle.Location = new Point(left, y);
-            lblHomeSubtitle.Location = new Point(left + 4, y + 54);
+            lblHomeSubtitle.Location = new Point(left + Scaled(4), y + Scaled(54));
 
-            panelWelcome.SetBounds(left, y + 92, width, 230);
-            y = panelWelcome.Bottom + 28;
+            panelWelcome.SetBounds(left, y + Scaled(92), width, Scaled(230));
+            y = panelWelcome.Bottom + Scaled(28);
 
             // Top Picks
             lblTopPicksTitle.Location = new Point(left, y);
-            lblTopPicksSubtitle.Location = new Point(left + 2, y + 38);
-            y += 78;
+            lblTopPicksSubtitle.Location = new Point(left + Scaled(2), y + Scaled(38));
+            y += Scaled(78);
 
-            int cardHeight = 215;
+            int cardHeight = Scaled(215);
             if (pickCards.Count > 0)
             {
                 int cardWidth = (width - gap * (pickCards.Count - 1)) / pickCards.Count;
@@ -952,24 +1032,25 @@ namespace DateConnect
                     pickCards[i].SetBounds(left + i * (cardWidth + gap), y, cardWidth, cardHeight);
                 }
             }
-            y += cardHeight + 28;
+            y += cardHeight + Scaled(28);
 
             // Your Connections
             lblConnectionsTitle.Location = new Point(left, y);
-            lblConnectionsSubtitle.Location = new Point(left + 2, y + 38);
-            y += 78;
+            lblConnectionsSubtitle.Location = new Point(left + Scaled(2), y + Scaled(38));
+            y += Scaled(78);
 
             int half = (width - gap) / 2;
-            cardMutual.SetBounds(left, y, half, 92);
-            cardMessages.SetBounds(left + half + gap, y, half, 92);
-            y += 92 + gap;
-            cardCupid.SetBounds(left, y, width, 92);
-            y += 92 + 24;
+            int linkCardHeight = Scaled(92);
+            cardMutual.SetBounds(left, y, half, linkCardHeight);
+            cardMessages.SetBounds(left + half + gap, y, half, linkCardHeight);
+            y += linkCardHeight + gap;
+            cardCupid.SetBounds(left, y, width, linkCardHeight);
+            y += linkCardHeight + Scaled(24);
 
-            lblHomeFooter.SetBounds(left, y, width, 30);
-            y += 30 + 30;
+            lblHomeFooter.SetBounds(left, y, width, Scaled(30));
+            y += Scaled(60);
 
-            
+
             panelContent.AutoScrollMinSize = new Size(0, y);
         }
 
@@ -1002,7 +1083,7 @@ namespace DateConnect
             Panel card = new Panel
             {
                 BackColor = Color.White,
-                Size = new Size(350, 215)
+                Size = new Size(Scaled(350), Scaled(215))
             };
             ApplyRoundedRegion(card, 14);
 
@@ -1010,7 +1091,7 @@ namespace DateConnect
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath path = HomeRoundedPath(
-                    new Rectangle(0, 0, card.Width - 1, card.Height - 1), 14))
+                    new Rectangle(0, 0, card.Width - 1, card.Height - 1), Scaled(14)))
                 using (Pen pen = new Pen(homeBorder))
                 {
                     e.Graphics.DrawPath(pen, path);
@@ -1034,8 +1115,8 @@ namespace DateConnect
 
             Panel photoPanel = new Panel
             {
-                Location = new Point(14, 14),
-                Size = new Size(125, 187),
+                Location = new Point(Scaled(14), Scaled(14)),
+                Size = new Size(Scaled(125), Scaled(187)),
                 BackColor = photoBack
             };
             ApplyRoundedRegion(photoPanel, 12);
@@ -1079,21 +1160,21 @@ namespace DateConnect
             // ---- Name and location (same size on every card) ----
             Label nameLabel = MakeHomeLabel(name, 11F, FontStyle.Bold, homeText);
             nameLabel.AutoSize = false;
-            nameLabel.Size = new Size(185, 24);
+            nameLabel.Size = new Size(Scaled(185), Scaled(24));
             nameLabel.AutoEllipsis = true;
-            nameLabel.Location = new Point(152, 14);
-            nameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;    
+            nameLabel.Location = new Point(Scaled(152), Scaled(14));
+            nameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             Label locationLabel = MakeHomeLabel(location, 9F, FontStyle.Regular, homeMuted);
             locationLabel.AutoSize = false;
-            locationLabel.Size = new Size(185, 20);
+            locationLabel.Size = new Size(Scaled(185), Scaled(20));
             locationLabel.AutoEllipsis = true;
-            locationLabel.Location = new Point(152, 40);
+            locationLabel.Location = new Point(Scaled(152), Scaled(40));
             locationLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             // ---- Compatibility text + score bar ----
             Label matchLabel = MakeHomeLabel(compatibility, 9.5F, FontStyle.Bold, homeBurgundy);
-            matchLabel.Location = new Point(152, 70);
+            matchLabel.Location = new Point(Scaled(152), Scaled(70));
 
             int percent = 0;
             foreach (char ch in compatibility)
@@ -1105,25 +1186,25 @@ namespace DateConnect
 
             Panel scoreBar = new Panel
             {
-                Location = new Point(152, 94),
-                Size = new Size(155, 6),
+                Location = new Point(Scaled(152), Scaled(94)),
+                Size = new Size(Scaled(155), Scaled(6)),
                 BackColor = Color.Transparent
             };
             scoreBar.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath track = HomeRoundedPath(
-                    new Rectangle(0, 0, scoreBar.Width - 1, scoreBar.Height - 1), 3))
+                    new Rectangle(0, 0, scoreBar.Width - 1, scoreBar.Height - 1), Scaled(3)))
                 using (Brush trackBrush = new SolidBrush(homePaleRose))
                 {
                     e.Graphics.FillPath(trackBrush, track);
                 }
 
                 int fillWidth = (scoreBar.Width - 1) * percent / 100;
-                if (fillWidth >= 6)
+                if (fillWidth >= Scaled(6))
                 {
                     using (GraphicsPath fill = HomeRoundedPath(
-                        new Rectangle(0, 0, fillWidth, scoreBar.Height - 1), 3))
+                        new Rectangle(0, 0, fillWidth, scoreBar.Height - 1), Scaled(3)))
                     using (Brush fillBrush = new SolidBrush(homeBurgundy))
                     {
                         e.Graphics.FillPath(fillBrush, fill);
@@ -1135,24 +1216,24 @@ namespace DateConnect
             scoreBar.Resize += (s, e) => scoreBar.Invalidate();
 
             // ---- Interest chips (sized to their text) ----
-            int chipX = 152;
+            int chipX = Scaled(152);
             Label? MakeChip(string text)
             {
                 if (string.IsNullOrWhiteSpace(text)) return null;
 
-                int width = TextRenderer.MeasureText(text, new Font("Segoe UI", 9F)).Width + 22;
+                int width = TextRenderer.MeasureText(text, new Font("Segoe UI", 9F)).Width + Scaled(22);
                 Label chip = new Label
                 {
                     Text = text,
-                    Location = new Point(chipX, 112),
-                    Size = new Size(width, 26),
+                    Location = new Point(chipX, Scaled(112)),
+                    Size = new Size(width, Scaled(26)),
                     TextAlign = ContentAlignment.MiddleCenter,
                     Font = new Font("Segoe UI", 9F),
                     ForeColor = homeText,
                     BackColor = homePaleRose
                 };
                 ApplyRoundedRegion(chip, 12);
-                chipX += width + 6;
+                chipX += width + Scaled(6);
                 return chip;
             }
             Label? chip1 = MakeChip(interest1);
@@ -1162,8 +1243,8 @@ namespace DateConnect
             Button viewProfile = new Button
             {
                 Text = "View Profile",
-                Location = new Point(152, 154),
-                Size = new Size(180, 38),
+                Location = new Point(Scaled(152), Scaled(154)),
+                Size = new Size(Scaled(180), Scaled(38)),
                 BackColor = homeBurgundy,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
@@ -1228,7 +1309,7 @@ namespace DateConnect
             card.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using GraphicsPath path = HomeRoundedPath(new Rectangle(0, 0, card.Width - 1, card.Height - 1), 14);
+                using GraphicsPath path = HomeRoundedPath(new Rectangle(0, 0, card.Width - 1, card.Height - 1), Scaled(14));
                 using Pen pen = new Pen(homeBorder);
                 e.Graphics.DrawPath(pen, path);
             };
@@ -1237,8 +1318,8 @@ namespace DateConnect
             {
                 Text = glyph,
                 AutoSize = false,
-                Size = new Size(60, 60),
-                Location = new Point(18, 16),
+                Size = new Size(Scaled(60), Scaled(60)),
+                Location = new Point(Scaled(18), Scaled(16)),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font = new Font("Segoe UI", 18F),
                 BackColor = filled ? homeBurgundy : homePaleRose,
@@ -1247,14 +1328,14 @@ namespace DateConnect
             ApplyRoundedRegion(icon, filled ? 30 : 12);
 
             Label labelTitle = MakeHomeLabel(title, 13F, FontStyle.Bold, filled ? homeBurgundy : homeText);
-            labelTitle.Location = new Point(96, 18);
+            labelTitle.Location = new Point(Scaled(96), Scaled(18));
 
             Label labelSubtitle = MakeHomeLabel(subtitle, 10F, FontStyle.Regular, homeMuted);
-            labelSubtitle.Location = new Point(98, 50);
+            labelSubtitle.Location = new Point(Scaled(98), Scaled(50));
 
             Label arrow = MakeHomeLabel("→", 16F, FontStyle.Regular, homeBurgundy);
-            arrow.Location = new Point(0, 28);
-            card.SizeChanged += (s, e) => arrow.Left = card.Width - 55;
+            arrow.Location = new Point(0, Scaled(28));
+            card.SizeChanged += (s, e) => arrow.Left = card.Width - Scaled(55);
 
             card.Controls.AddRange(new Control[] { icon, labelTitle, labelSubtitle, arrow });
             MakeClickable(card, onClick);
@@ -1273,6 +1354,9 @@ namespace DateConnect
             }
         }
 
+        // Converts a size designed at 100% display scaling to the current scaling
+        private int Scaled(int value) => LogicalToDeviceUnits(value);
+
         // Rounded corners for any control; keeps them when it is resized
         private void ApplyRoundedRegion(Control control, int radius)
         {
@@ -1281,7 +1365,7 @@ namespace DateConnect
                 if (control.Width <= 0 || control.Height <= 0)
                     return;
 
-                using GraphicsPath path = HomeRoundedPath(new Rectangle(0, 0, control.Width, control.Height), radius);
+                using GraphicsPath path = HomeRoundedPath(new Rectangle(0, 0, control.Width, control.Height), Scaled(radius));
                 control.Region = new Region(path);
             }
 
@@ -1311,15 +1395,18 @@ namespace DateConnect
 
             try
             {
-                // Load the currently saved model before checking for retraining.
-                mlModel.LoadModel(out string loadMessage);
+                // Loads the model and checks for retraining on a background thread
+                string loadMessage = await Task.Run(() =>
+                {
+                    mlModel.LoadModel(out string message);
+                    return message;
+                });
 
                 System.Diagnostics.Debug.WriteLine(
                     "ML.NET model: " + loadMessage);
 
-                // Check whether enough new decisions have been recorded.
-                var result = await mlModel.TryRunScheduledRetrainingAsync(
-                    mlRepository);
+                var result = await Task.Run(() =>
+                    mlModel.TryRunScheduledRetrainingAsync(mlRepository));
 
                 System.Diagnostics.Debug.WriteLine(
                     "ML.NET scheduled check: " + result.Message);
