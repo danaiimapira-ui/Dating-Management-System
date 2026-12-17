@@ -100,27 +100,26 @@ namespace DateConnect.Forms
 
             if (session.Status == GameHelper.Waiting && session.Player2UserID == userID)
             {
-                using (GamePlayForm playForm = new GamePlayForm(userID, gameSessionID))
+                GamePlayForm playForm = new GamePlayForm(userID, gameSessionID);
+
+                if (!playForm.IsReady)
                 {
-                    if (!playForm.IsReady)
-                    {
-                        return;
-                    }
-
-                    playForm.ShowDialog(owner);
-
-                    if (!playForm.CompletedSessionID.HasValue)
-                    {
-                        return;
-                    }
+                    playForm.Dispose();
+                    return;
                 }
 
-                showResults = true;
+                MainForm.ShowPageOrDialog(owner, playForm, () => OpenResultsIfFinished(owner, userID, playForm));
+                return;
             }
 
-            using (GamesForm gamesForm = new GamesForm(userID, showResults ? gameSessionID : (int?)null))
+            MainForm.ShowPageOrDialog(owner, new GamesForm(userID, showResults ? gameSessionID : (int?)null));
+        }
+
+        private static void OpenResultsIfFinished(IWin32Window owner, int userID, GamePlayForm playForm)
+        {
+            if (playForm.CompletedSessionID.HasValue)
             {
-                gamesForm.ShowDialog(owner);
+                MainForm.ShowPageOrDialog(owner, new GamesForm(userID, playForm.CompletedSessionID.Value));
             }
         }
 
@@ -728,25 +727,48 @@ namespace DateConnect.Forms
         // Starts a new game with a match
         private void StartNewGame(string gameType, GamePlayer? player)
         {
-            if (player == null)
+            if (player != null)
             {
-                using (PickMatchForm pickMatchForm = new PickMatchForm(userID, gameType))
-                {
-                    if (pickMatchForm.ShowDialog(this) != DialogResult.OK || pickMatchForm.SelectedPlayer == null)
-                    {
-                        return;
-                    }
-
-                    player = pickMatchForm.SelectedPlayer;
-                }
+                PlayNewGame(gameType, player);
+                return;
             }
 
-            using (GamePlayForm playForm = new GamePlayForm(userID, gameType, player))
+            PickMatchForm pickMatchForm = new PickMatchForm(userID, gameType);
+
+            MainForm.ShowPageOrDialog(this, pickMatchForm, () => PlayChosenMatch(gameType, pickMatchForm));
+        }
+
+        private void PlayChosenMatch(string gameType, PickMatchForm pickMatchForm)
+        {
+            GamePlayer? player = pickMatchForm.SelectedPlayer;
+
+            if (player == null || IsDisposed)
             {
-                if (playForm.IsReady)
-                {
-                    playForm.ShowDialog(this);
-                }
+                return;
+            }
+
+            PlayNewGame(gameType, player);
+        }
+
+        private void PlayNewGame(string gameType, GamePlayer player)
+        {
+            GamePlayForm playForm = new GamePlayForm(userID, gameType, player);
+
+            if (!playForm.IsReady)
+            {
+                playForm.Dispose();
+                ShowMainView();
+                return;
+            }
+
+            MainForm.ShowPageOrDialog(this, playForm, ShowMainView);
+        }
+
+        private void ShowMainView()
+        {
+            if (IsDisposed)
+            {
+                return;
             }
 
             currentView = MainView;
@@ -756,20 +778,28 @@ namespace DateConnect.Forms
         // Plays a game a match invited you to
         private void PlaySession(int gameSessionID)
         {
-            int? completedSessionID = null;
+            GamePlayForm playForm = new GamePlayForm(userID, gameSessionID);
 
-            using (GamePlayForm playForm = new GamePlayForm(userID, gameSessionID))
+            if (!playForm.IsReady)
             {
-                if (playForm.IsReady)
-                {
-                    playForm.ShowDialog(this);
-                    completedSessionID = playForm.CompletedSessionID;
-                }
+                playForm.Dispose();
+                Render();
+                return;
             }
 
-            if (completedSessionID.HasValue)
+            MainForm.ShowPageOrDialog(this, playForm, () => ShowSessionOutcome(playForm));
+        }
+
+        private void ShowSessionOutcome(GamePlayForm playForm)
+        {
+            if (IsDisposed)
             {
-                ShowResults(completedSessionID.Value, false);
+                return;
+            }
+
+            if (playForm.CompletedSessionID.HasValue)
+            {
+                ShowResults(playForm.CompletedSessionID.Value, false);
                 return;
             }
 
@@ -805,10 +835,7 @@ namespace DateConnect.Forms
         // Opens the chat with the other player
         private void OpenMessages(GamePlayer otherPlayer)
         {
-            using (MessagingForm messagingForm = new MessagingForm(userID, otherPlayer.UserID, otherPlayer.Name))
-            {
-                messagingForm.ShowDialog(this);
-            }
+            MainForm.ShowPageOrDialog(this, new MessagingForm(userID, otherPlayer.UserID, otherPlayer.Name));
         }
 
         // Shows how long ago the game was started

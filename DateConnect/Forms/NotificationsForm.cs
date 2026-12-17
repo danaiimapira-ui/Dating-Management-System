@@ -529,6 +529,14 @@ namespace DateConnect.Forms
             }
         }
 
+        private void RefreshAfterPageCloses()
+        {
+            if (!IsDisposed)
+            {
+                LoadNotifications(true);
+            }
+        }
+
         // Open a notification and perform the action for its type
         private void OpenNotification(NotificationItem item)
         {
@@ -538,10 +546,9 @@ namespace DateConnect.Forms
                 {
                     if (item.RelatedUserID.HasValue)
                     {
-                        using (MessagingForm messagingForm = new MessagingForm(userID, item.RelatedUserID.Value, item.RelatedName))
-                        {
-                            messagingForm.ShowDialog(this);
-                        }
+                        MessagingForm messagingForm = new MessagingForm(userID, item.RelatedUserID.Value, item.RelatedName);
+                        MainForm.ShowPageOrDialog(this, messagingForm, RefreshAfterPageCloses);
+                        return;
                     }
 
                     LoadNotifications(true);
@@ -564,11 +571,7 @@ namespace DateConnect.Forms
                 if (item.NotificationType == "ACCOUNT" &&
                     item.Title == "Profile updated")
                 {
-                    using (ProfileForm profileForm = new ProfileForm(userID))
-                    {
-                        profileForm.ShowDialog(this);
-                    }
-
+                    MainForm.ShowPageOrDialog(this, new ProfileForm(userID), RefreshAfterPageCloses);
                     LoadNotifications(true);
                     return;
                 }
@@ -594,11 +597,7 @@ namespace DateConnect.Forms
 
                 if (isCommentNotification && item.RelatedPostID.HasValue)
                 {
-                    using (FeedForm feedForm = new FeedForm(userID, item.RelatedPostID.Value))
-                    {
-                        feedForm.ShowDialog(this);
-                    }
-
+                    MainForm.ShowPageOrDialog(this, new FeedForm(userID, item.RelatedPostID.Value), RefreshAfterPageCloses);
                     LoadNotifications(true);
                     return;
                 }

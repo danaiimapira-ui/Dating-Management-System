@@ -369,36 +369,6 @@ namespace DateConnect.Controls
             await SearchUsersAsync();
         }
 
-        // Temporary way to open the page until MainForm has a content area.
-        // MainForm only needs one line: SearchUsersControl.ShowInWindow(this, userID);
-        // savedSearch is optional ("= null"): MainForm's call without it still works.
-        // Search History passes a saved search to re-run it with all its criteria.
-        public static void ShowInWindow(IWin32Window owner, int userID,
-                                        SearchHistory? savedSearch = null)
-        {
-            using (Form window = new Form())
-            {
-                SearchUsersControl page = new SearchUsersControl(userID) { Dock = DockStyle.Fill };
-
-                window.Text = "Search Users";
-                window.Size = SearchTheme.ScaleWindow(950, 650);
-                window.MinimumSize = SearchTheme.ScaleWindow(750, 450);   // can't be squeezed until text overlaps
-                window.StartPosition = FormStartPosition.CenterParent;
-                window.Controls.Add(page);
-                page.BackClicked += (sender, e) => window.Close();
-
-                if (savedSearch != null)
-                {
-                    // Run it once the window is on screen
-                    window.Shown += async (sender, e) => await page.RunSearchAsync(
-                        savedSearch.SearchText, savedSearch.Age, savedSearch.Gender,
-                        savedSearch.Location, savedSearch.Interests);
-                }
-
-                window.ShowDialog(owner);
-            }
-        }
-
         // Re-runs a saved search (used by Search History).
         // Fills the boxes so the user can see the criteria, then searches as if
         // they clicked Search - so the re-run is saved to history again.
@@ -716,14 +686,19 @@ namespace DateConnect.Controls
 
         private async void Card_ViewClicked(object? sender, DatingProfile profile)
         {
-            await ViewProfileAsync(this, userID, profile);
-            await RefreshMatchStatesAsync();   // the profile page can like or unmatch too
+            await ViewProfileAsync(this, userID, profile, RefreshCardsAfterPageCloses);
+        }
+
+        private async void RefreshCardsAfterPageCloses()
+        {
+            await RefreshMatchStatesAsync();
         }
 
         // The ONE place a profile is "viewed", used by the result cards and by
         // Recently viewed on the history page. It saves the view (unless it's
         // the user's own profile or saving is off), then opens the profile.
-        public static async Task ViewProfileAsync(IWin32Window owner, int userID, DatingProfile profile)
+        public static async Task ViewProfileAsync(IWin32Window owner, int userID, DatingProfile profile,
+                                                  Action? afterClose = null)
         {
             try
             {
@@ -741,7 +716,7 @@ namespace DateConnect.Controls
                 return;
             }
 
-            ViewProfileForm.ShowForUser(owner, userID, profile.ProfileID);
+            ViewProfileForm.ShowForUser(owner, userID, profile.ProfileID, afterClose);
         }
 
         // People whose like is being saved now, so a double click can't like twice
@@ -816,12 +791,19 @@ namespace DateConnect.Controls
                 switch (states.GetState(profile))
                 {
                     case CardMatchState.Matched:
-                        using (MessagingForm messagingForm = new MessagingForm(userID, profile.UserID, profile.Name))
+                        MessagingForm messagingForm = new MessagingForm(userID, profile.UserID, profile.Name);
+
+                        if (MainForm.TryShowPage(this, messagingForm, RefreshCardsAfterPageCloses))
+                        {
+                            break;
+                        }
+
+                        using (messagingForm)
                         {
                             messagingForm.ShowDialog(this);
                         }
 
-                        await RefreshMatchStatesAsync();   // they can be unmatched from there
+                        await RefreshMatchStatesAsync();
                         break;
 
                     case CardMatchState.Liked:
@@ -868,7 +850,7 @@ namespace DateConnect.Controls
             }
         }
 
-        private async Task RefreshMatchStatesAsync()
+        public async Task RefreshMatchStatesAsync()
         {
             if (IsDisposed)
             {
