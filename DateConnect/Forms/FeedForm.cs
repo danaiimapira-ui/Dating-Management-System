@@ -186,7 +186,7 @@ namespace DateConnect
             Close();
         }
 
-        // Shows everyone's posts..
+        // Shows everyone's posts.
         private void ButtonTabEveryone_Click(object? sender, EventArgs e)
         {
             ChangeTab("Everyone");

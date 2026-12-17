@@ -1,3 +1,7 @@
+IF DB_ID('DateConnectDB') IS NULL
+    CREATE DATABASE DateConnectDB;
+GO
+
 USE DateConnectDB;
 GO
 
