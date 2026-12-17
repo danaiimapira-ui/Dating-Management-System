@@ -180,7 +180,7 @@ namespace DateConnect.Matching
             return fallbackResult;
         }
 
-        // Computes the edit distance between two strings, which is the minimum number of single-character edits (insertions, deletions, or substitutions) required to change one string into the other.
+        // Computes the edit distance between two strings
         public static int EditDistance(string firstText, string secondText) 
         {
             int[] previousRow = new int[secondText.Length + 1]; 

@@ -1,3 +1,5 @@
+using DateConnect.Data;
+using DateConnect.Models;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -5,8 +7,8 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using DateConnect.Data;
-using DateConnect.Models;
+using Tensorflow.Contexts;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace DateConnect
 {
@@ -1087,7 +1089,7 @@ namespace DateConnect
                 graphics.DrawPolygon(iconPen, flag);
             }
 
-            // Draws a block icon on the specified graphics surface using the provided pen, position, and size. The block consists of a circular shape with a diagonal line across it, representing a "no entry" or "blocked" symbol. This method is used to render the "Block user" menu item icon in the "More" context menu.
+            // the "Block user" menu item icon in the "More" context menu.
             private static void DrawBlock(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 graphics.DrawEllipse(iconPen, left, top, size, size);
@@ -1097,7 +1099,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the Shown event of the ViewProfileForm, checking if the profile was found. If not, it closes the form; otherwise, it resets the AutoScrollPosition to ensure the form starts at the top-left corner. This ensures that users see the beginning of the profile content when the form is displayed.
+        // Closes if no profile was found; otherwise scrolls to the top.
         private void ViewProfileForm_Shown(object? sender, EventArgs e)
         {
             if (!profileFound)
@@ -1109,19 +1111,19 @@ namespace DateConnect
             AutoScrollPosition = new Point(0, 0);
         }
 
-        // Handles the Resize event of the panelIdentity, calling the LayoutIdentity method to rearrange the layout of the identity panel based on its new size. This ensures that the UI elements within the panel are properly positioned and sized when the panel is resized.
+        // Re-lays out the identity section on resize.
         private void PanelIdentity_Resize(object? sender, EventArgs e)
         {
             LayoutIdentity();
         }
 
-        // Handles the Resize event of the panelBanner, invalidating the panel to trigger a repaint. This ensures that the banner is redrawn correctly when its size changes, maintaining the visual appearance of the gradient background.
+        // Repaints the banner on resize
         private void PanelBanner_Resize(object? sender, EventArgs e)
         {
             panelBanner.Invalidate();
         }
 
-        // Handles the Paint event of the panelBanner, drawing a horizontal linear gradient background using specified colors. The method checks if the panel's dimensions are valid before creating a LinearGradientBrush and filling the panel's rectangle with the gradient. This provides a visually appealing banner effect for the profile view.
+        // Draws the banner gradient.
         private void PanelBanner_Paint(object? sender, PaintEventArgs e)
         {
             if (panelBanner.Width <= 0 || panelBanner.Height <= 0)
@@ -1136,7 +1138,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the Paint event of the pictureBoxProfile, drawing a default profile icon if no image is set. The method creates a circular background and draws a stylized person icon in the center, providing a placeholder visual for users without a profile picture. Anti-aliasing is used to ensure smooth edges for the shapes.
+        // Draws a placeholder when there is no profile picture.
         private void PictureBoxProfile_Paint(object? sender, PaintEventArgs e)
         {
             if (pictureBoxProfile.Image != null)
@@ -1167,7 +1169,7 @@ namespace DateConnect
             }
         }
 
-        // Displays the location icon next to the location label, scaling it based on the font size of the label. The method calculates the appropriate dimensions for the icon and sets its size and image accordingly, ensuring that it aligns visually with the text in the label.
+        // Sizes the location pin to match the label font.
         private void ShowLocationIcon()
         {
             int textHeight = TextRenderer.MeasureText("Ag", labelDisplayLocation.Font).Height;
@@ -1180,7 +1182,7 @@ namespace DateConnect
             labelDisplayLocationIcon.Image = new Bitmap(Properties.Resources.location_pin, iconWidth, iconHeight);
         }
 
-        // Handles the Paint event of the labelPhotosIcon, drawing a stylized photo icon with a rounded rectangle frame, a circular element representing a camera lens, and a mountain-like shape to indicate a photo. The method calculates the appropriate dimensions and positions for the elements based on the label's size and uses anti-aliasing for smooth rendering.
+        // Draws the photos icon.
         private void LabelPhotosIcon_Paint(object? sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;

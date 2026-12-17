@@ -478,7 +478,7 @@ namespace DateConnect.Forms
             return item.Text;
         }
 
-        // Format the time of a notification item into a human-readable string, indicating how long ago the notification was created (e.g., "Just now", "5m ago", "Yesterday", etc.)
+        // Format the time of a notification item into a human-readable string, indicating how long ago the notification was created 
         private string FormatTime(DateTime createdAt)
         {
             TimeSpan age = DateTime.Now - createdAt;
@@ -537,7 +537,7 @@ namespace DateConnect.Forms
             }
         }
 
-        // Open a notification item, handling different types of notifications such as messages, account updates, game invites/results, comments/replies, and profile interactions, and performing the appropriate action based on the notification type
+        // Open a notification and perform the action for its type
         private void OpenNotification(NotificationItem item)
         {
             try
