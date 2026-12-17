@@ -39,14 +39,7 @@ namespace DateConnect.Controls
         public void ShowResults(string text, List<DatingProfile> people, List<SearchHistory> recents)
         {
             panelBorder.SuspendLayout();
-
-            while (panelBorder.Controls.Count > 0)
-            {
-                panelBorder.Controls[0].Dispose();
-            }
-
-            items.Clear();
-            selectedIndex = -1;
+            RemoveRows();
 
             int y = 6;
 
@@ -92,6 +85,52 @@ namespace DateConnect.Controls
 
             Height = y + 6;
             panelBorder.ResumeLayout();
+        }
+
+        public void ShowRecent(List<SearchHistory> recents, List<DatingProfile> viewed)
+        {
+            panelBorder.SuspendLayout();
+            RemoveRows();
+
+            int y = 6;
+
+            if (recents.Count > 0)
+            {
+                y = AddHeading("Recent searches", y);
+
+                foreach (SearchHistory search in recents)
+                {
+                    SearchDropdownItemControl item = CreateItem();
+                    item.SetSearch(search);
+                    y = AddItem(item, y);
+                }
+            }
+
+            if (viewed.Count > 0)
+            {
+                y = AddHeading("Recently viewed", y);
+
+                foreach (DatingProfile profile in viewed)
+                {
+                    SearchDropdownItemControl item = CreateItem();
+                    item.SetProfile(profile);
+                    y = AddItem(item, y);
+                }
+            }
+
+            Height = y + 6;
+            panelBorder.ResumeLayout();
+        }
+
+        private void RemoveRows()
+        {
+            while (panelBorder.Controls.Count > 0)
+            {
+                panelBorder.Controls[0].Dispose();
+            }
+
+            items.Clear();
+            selectedIndex = -1;
         }
 
         private SearchDropdownItemControl CreateItem()

@@ -10,10 +10,12 @@ namespace DateConnect.Forms
     {
         private int userID;
         private DataGridView dgvSearchHistory = null!;
+        private readonly TopBarSearch? topBarSearch;
 
-        public SearchHistoryForm(int userID)
+        public SearchHistoryForm(int userID, TopBarSearch? topBarSearch = null)
         {
             this.userID = userID;
+            this.topBarSearch = topBarSearch;
 
             Text = "Search History";
             Size = SearchTheme.ScaleWindow(900, 650);
@@ -39,6 +41,12 @@ namespace DateConnect.Forms
         // then refresh the list (the re-run was saved to history again)
         private async void HistoryControl_SearchSelected(object? sender, SearchHistory savedSearch)
         {
+            if (topBarSearch != null && !topBarSearch.IsDisposed)
+            {
+                topBarSearch.BeginInvoke(async () => await topBarSearch.RunSavedSearchAsync(savedSearch));
+                return;
+            }
+
             SearchUsersControl.ShowInWindow(this, userID, savedSearch);
 
             if (sender is SearchHistoryControl historyControl)
