@@ -67,13 +67,13 @@ public sealed class TextHelperTests
     }
 
     [TestMethod]
-    public void Normalise_WordNotInAnyGroup_ReturnsStem()
+    public void Normalise_PluralWordNotInAnyGroup_ReturnsSingularStem()
     {
-        string word = "architecture";
+        string word = "volunteers";
 
         string normalised = TextHelper.Normalise(word);
 
-        Assert.AreEqual("architectur", normalised);
+        Assert.AreEqual("volunteer", normalised);
     }
 
     [TestMethod]
