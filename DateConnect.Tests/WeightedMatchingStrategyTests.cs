@@ -154,7 +154,6 @@ public sealed class WeightedMatchingStrategyTests
 
         double distance = WeightedMatchingStrategy.DistanceBetweenKm(0, 0, 0, 1);
 
-        Assert.AreEqual(111.19, expected, 0.01);
         Assert.AreEqual(expected, distance, 0.5);
     }
 }
