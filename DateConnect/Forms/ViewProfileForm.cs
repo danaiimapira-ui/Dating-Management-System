@@ -240,8 +240,8 @@ namespace DateConnect
             return true;
         }
 
-        // Opens the profile and returns true if the match status changed.
-        public static bool ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID)
+        public static void ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID,
+                                       Action? afterClose = null)
         {
             int currentProfileID;
 
@@ -254,7 +254,7 @@ namespace DateConnect
                 {
                     MessageBox.Show(owner, "Please create your profile first.", "View profile",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return false;
+                    return;
                 }
 
                 currentProfileID = currentProfile.ProfileID;
@@ -276,15 +276,28 @@ namespace DateConnect
                     {
                         MessageBox.Show(owner, "This profile is no longer available.", "View profile",
                             MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        return false;
+                        return;
                     }
                 }
             }
 
-            using (ViewProfileForm viewProfileForm = new ViewProfileForm(currentProfileID, viewedProfileID))
+            ViewProfileForm viewProfileForm = new ViewProfileForm(currentProfileID, viewedProfileID);
+
+            Control? ownerControl = owner as Control;
+
+            if (ownerControl != null && MainForm.TryShowPage(ownerControl, viewProfileForm, afterClose))
+            {
+                return;
+            }
+
+            using (viewProfileForm)
             {
                 viewProfileForm.ShowDialog(owner);
-                return viewProfileForm.MatchChanged;
+            }
+
+            if (afterClose != null)
+            {
+                afterClose();
             }
         }
 
@@ -736,7 +749,14 @@ namespace DateConnect
         // Opens the chat with this user.
         private void buttonSendMessage_Click(object? sender, EventArgs e)
         {
-            using (MessagingForm messagingForm = new MessagingForm(currentUserID, viewedUserID, viewedName))
+            MessagingForm messagingForm = new MessagingForm(currentUserID, viewedUserID, viewedName);
+
+            if (MainForm.TryShowPage(this, messagingForm))
+            {
+                return;
+            }
+
+            using (messagingForm)
             {
                 messagingForm.ShowDialog(this);
             }
@@ -815,7 +835,14 @@ namespace DateConnect
         // Opens the report form.
         private void ReportMenuItem_Click(object? sender, EventArgs e)
         {
-            using (ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, viewedUserID, viewedName))
+            ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, viewedUserID, viewedName);
+
+            if (MainForm.TryShowPage(this, reportAccountForm))
+            {
+                return;
+            }
+
+            using (reportAccountForm)
             {
                 reportAccountForm.ShowDialog(this);
             }

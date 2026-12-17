@@ -715,6 +715,7 @@ namespace DateConnect
 
         private Panel panelPage = null!;
         private Form? currentPage;
+        private readonly Stack<Form> previousPages = new Stack<Form>();
         private Button[] navButtons = Array.Empty<Button>();
 
         private void SetupPageHost()
@@ -733,32 +734,7 @@ namespace DateConnect
                     SetupPageHost();
 
                 CloseCurrentPage();
-
-                currentPage = page;
-                page.TopLevel = false;
-                page.FormBorderStyle = FormBorderStyle.None;
-                page.Dock = DockStyle.Fill;
-
-                // When the page closes (for example its back arrow), return to Home
-                page.FormClosed += (s, e) =>
-                {
-                    afterClose?.Invoke();
-
-                    if (IsDisposed || Disposing)
-                        return;
-
-                    if (currentPage == page)
-                    {
-                        currentPage = null;
-                        ShowHome();
-                    }
-                };
-
-                panelPage.Controls.Add(page);
-                panelContent.Visible = false;
-                panelPage.Visible = true;
-                panelPage.BringToFront();
-                page.Show();
+                AddPage(page, afterClose);
                 HighlightNav(nav);
             }
             catch (Exception ex)
@@ -767,15 +743,143 @@ namespace DateConnect
             }
         }
 
+        public static bool TryShowPage(Control from, Form page, Action? afterClose = null)
+        {
+            MainForm? mainForm = FindMainForm(from);
+
+            if (mainForm == null || mainForm.IsDisposed)
+            {
+                return false;
+            }
+
+            mainForm.ShowPageOnTop(page, afterClose);
+            return true;
+        }
+
+        private static MainForm? FindMainForm(Control from)
+        {
+            Control? control = from;
+
+            while (control != null)
+            {
+                MainForm? mainForm = control as MainForm;
+
+                if (mainForm != null)
+                {
+                    return mainForm;
+                }
+
+                control = control.Parent;
+            }
+
+            return null;
+        }
+
+        private void ShowPageOnTop(Form page, Action? afterClose)
+        {
+            try
+            {
+                if (currentPage != null)
+                {
+                    currentPage.Hide();
+                    previousPages.Push(currentPage);
+                    currentPage = null;
+                }
+
+                AddPage(page, afterClose);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString(), "Could not open page");
+            }
+        }
+
+        private void AddPage(Form page, Action? afterClose)
+        {
+            panelContent.Visible = false;
+            panelPage.Visible = true;
+            panelPage.BringToFront();
+
+            currentPage = page;
+            page.TopLevel = false;
+
+            if (page.FormBorderStyle == FormBorderStyle.FixedDialog)
+            {
+                Size dialogSize = page.ClientSize;
+                page.FormBorderStyle = FormBorderStyle.None;
+                page.ClientSize = dialogSize;
+                page.Anchor = AnchorStyles.None;
+                page.Location = new Point(
+                    Math.Max(0, (panelPage.ClientSize.Width - page.Width) / 2),
+                    Math.Max(0, (panelPage.ClientSize.Height - page.Height) / 2));
+            }
+            else
+            {
+                page.FormBorderStyle = FormBorderStyle.None;
+                page.MinimumSize = Size.Empty;
+                page.Dock = DockStyle.Fill;
+            }
+
+            page.FormClosed += (s, e) => OnPageClosed(page, afterClose);
+
+            panelPage.Controls.Add(page);
+            page.Show();
+            page.BringToFront();
+        }
+
+        private void OnPageClosed(Form page, Action? afterClose)
+        {
+            if (afterClose != null)
+            {
+                afterClose();
+            }
+
+            if (IsDisposed || Disposing)
+            {
+                return;
+            }
+
+            if (currentPage == page)
+            {
+                currentPage = null;
+                ShowPreviousPage();
+            }
+        }
+
+        private void ShowPreviousPage()
+        {
+            while (previousPages.Count > 0)
+            {
+                Form previous = previousPages.Pop();
+
+                if (!previous.IsDisposed)
+                {
+                    currentPage = previous;
+                    previous.Show();
+                    return;
+                }
+            }
+
+            ShowHome();
+        }
+
         private void CloseCurrentPage()
         {
-            if (currentPage == null)
-                return;
-
-            Form old = currentPage;
+            Form? old = currentPage;
             currentPage = null; // so its FormClosed does not jump back to Home
-            old.Close();
-            old.Dispose();
+
+            if (old != null)
+            {
+                old.Close();
+                old.Dispose();
+            }
+
+            while (previousPages.Count > 0)
+            {
+                Form previous = previousPages.Pop();
+                previous.Close();
+                previous.Dispose();
+            }
         }
 
         private void ShowHome()
