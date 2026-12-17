@@ -1391,16 +1391,18 @@ namespace DateConnect
         // Opens settings; closes this form if the account is deleted or deactivated.
         private void buttonSettings_Click(object sender, EventArgs e)
         {
-            using (AccountSettingsForm settingsForm = new AccountSettingsForm(userID))
+            AccountSettingsForm settingsForm = new AccountSettingsForm(userID);
+
+            MainForm.ShowPageOrDialog(this, settingsForm, () => CloseIfAccountRemoved(settingsForm));
+        }
+
+        private void CloseIfAccountRemoved(AccountSettingsForm settingsForm)
+        {
+            if (settingsForm.AccountDeleted || settingsForm.AccountDeactivated)
             {
-                settingsForm.ShowDialog(this);
+                AccountDeleted = true;
 
-                if (settingsForm.AccountDeleted || settingsForm.AccountDeactivated)
-                {
-                    AccountDeleted = true;
-
-                    this.Close();
-                }
+                this.Close();
             }
         }
 

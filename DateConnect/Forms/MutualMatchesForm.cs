@@ -303,13 +303,16 @@ namespace DateConnect.Forms
                 return;
             }
 
-            using (GamesForm gamesForm = new GamesForm(userID))
-            {
-                gamesForm.ShowDialog(this);
-            }
+            MainForm.ShowPageOrDialog(this, new GamesForm(userID), RefreshAfterGames);
+        }
 
-            LoadMatches();
-            UpdateGamesCard();
+        private void RefreshAfterGames()
+        {
+            if (!IsDisposed)
+            {
+                LoadMatches();
+                UpdateGamesCard();
+            }
         }
 
         // Filter mutual matches based on the search text
@@ -344,13 +347,10 @@ namespace DateConnect.Forms
             if (dataGridViewMatches.Rows[e.RowIndex].DataBoundItem
                 is DatingProfile selectedProfile)
             {
-                using ViewProfileForm viewProfileForm =
+                ViewProfileForm viewProfileForm =
                     new ViewProfileForm(currentProfileID, selectedProfile.ProfileID);
 
-                viewProfileForm.ShowDialog(this);
-
-                // Refresh mutual matches after closing the details form
-                LoadMatches();
+                MainForm.ShowPageOrDialog(this, viewProfileForm, ReloadMatches);
             }
         }
 
@@ -377,13 +377,18 @@ namespace DateConnect.Forms
                 return;
             }
 
-            using (ViewProfileForm viewProfileForm =
-                new ViewProfileForm(currentProfileID, profile.ProfileID))
-            {
-                viewProfileForm.ShowDialog(this);
-            }
+            ViewProfileForm viewProfileForm =
+                new ViewProfileForm(currentProfileID, profile.ProfileID);
 
-            LoadMatches();
+            MainForm.ShowPageOrDialog(this, viewProfileForm, ReloadMatches);
+        }
+
+        private void ReloadMatches()
+        {
+            if (!IsDisposed)
+            {
+                LoadMatches();
+            }
         }
 
         // Adjusts the width and position of the statistics panels when the window is resized

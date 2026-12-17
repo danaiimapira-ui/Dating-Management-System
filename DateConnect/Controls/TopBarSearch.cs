@@ -102,7 +102,7 @@ namespace DateConnect.Controls
 
         private SearchUsersControl OpenSearchPage()
         {
-            if (searchPage != null && !searchPage.IsDisposed)
+            if (searchPage != null && !searchPage.IsDisposed && searchPage.Visible)
             {
                 return searchPage;
             }
@@ -126,6 +126,11 @@ namespace DateConnect.Controls
             showPage(host);
 
             return page;
+        }
+
+        private bool SearchPageIsShowing()
+        {
+            return searchPage != null && !searchPage.IsDisposed && searchPage.Visible;
         }
 
         private void ShowFiltersButtonClosed()
@@ -166,14 +171,22 @@ namespace DateConnect.Controls
         private async void SearchBar_ProfileChosen(object? sender, DatingProfile profile)
         {
             IWin32Window owner = FindForm() ?? (IWin32Window)this;
-            await SearchUsersControl.ViewProfileAsync(owner, userID, profile);
+            await SearchUsersControl.ViewProfileAsync(owner, userID, profile, RefreshSearchPage);
+        }
+
+        private async void RefreshSearchPage()
+        {
+            if (searchPage != null && !searchPage.IsDisposed)
+            {
+                await searchPage.RefreshMatchStatesAsync();
+            }
         }
 
         private void ButtonFilters_Click(object? sender, EventArgs e)
         {
             searchBar.CloseDropdown();
 
-            bool isNewPage = searchPage == null || searchPage.IsDisposed;
+            bool isNewPage = !SearchPageIsShowing();
             SearchUsersControl page = OpenSearchPage();
 
             if (isNewPage)
