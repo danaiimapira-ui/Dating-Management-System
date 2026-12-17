@@ -16,6 +16,7 @@ namespace DateConnect
     {
         private int userID;
         private LoginForm loginForm;
+        private bool isLoggingOut = false;
         private Button buttonNotification = null!;
         private Label labelUnreadMessages = null!;
         private Label labelNotificationCount = null!;
@@ -80,6 +81,11 @@ namespace DateConnect
 
                 mlRetrainingTimer.Stop();
                 mlRetrainingTimer.Dispose();
+
+                if (!isLoggingOut)
+                {
+                    loginForm.Close();
+                }
             };
         }
 
@@ -205,6 +211,7 @@ namespace DateConnect
 
         private void button1_Click(object sender, EventArgs e)
         {
+            isLoggingOut = true;
             loginForm.Show();
             loginForm.ClearLoginFields();
             this.Close();
@@ -245,6 +252,7 @@ namespace DateConnect
             {
                 if (profileForm.AccountDeleted)
                 {
+                    isLoggingOut = true;
                     loginForm.ClearLoginFields();
                     loginForm.Show();
                     this.Close();
