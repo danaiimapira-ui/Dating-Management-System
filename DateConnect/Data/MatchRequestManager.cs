@@ -1,14 +1,17 @@
-﻿using System;
+﻿using DateConnect.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic.ApplicationServices;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using DateConnect.Models;
-using Microsoft.EntityFrameworkCore;
+using Tensorflow;
 
 namespace DateConnect.Data
 {
+    // Manages match requests, mutual matches and related notifications.
     public class MatchRequestManager
     {
-        // Sends a like request from one user to another.
+        // Sends a like request or creates a match if both users like each other.
         public bool SendRequest(
             int senderUserID,
             int receiverUserID,
@@ -27,6 +30,7 @@ namespace DateConnect.Data
             {
                 try
                 {
+                    // Retrieves the sender's and receiver's profiles.
                     DatingProfile? senderProfile =
                         databaseContext.Profiles.FirstOrDefault(
                             profile => profile.UserID == senderUserID);
@@ -41,6 +45,7 @@ namespace DateConnect.Data
                         return false;
                     }
 
+                    // Orders the profile IDs to ensure consistent match records.
                     int firstProfileID = Math.Min(
                         senderProfile.ProfileID,
                         receiverProfile.ProfileID);
@@ -60,7 +65,7 @@ namespace DateConnect.Data
                         return false;
                     }
 
-                    // Check whether the sender has already sent a pending request.
+                    // Prevents duplicate pending requests.
                     MatchRequest? existingRequest =
                         databaseContext.MatchRequests.FirstOrDefault(
                             request =>
@@ -74,7 +79,7 @@ namespace DateConnect.Data
                         return false;
                     }
 
-                    // Check whether the other user has already sent a request.
+                    // Checks whether the other user has already sent a pending request.
                     MatchRequest? reverseRequest =
                         databaseContext.MatchRequests.FirstOrDefault(
                             request =>
@@ -84,7 +89,7 @@ namespace DateConnect.Data
 
                     if (reverseRequest != null)
                     {
-                        // Both users have liked each other.
+                        // Accepts the existing request and creates a mutual match.
                         reverseRequest.Status = "ACCEPTED";
                         reverseRequest.RespondedAt = DateTime.Now;
 
@@ -109,7 +114,7 @@ namespace DateConnect.Data
                         return true;
                     }
 
-                    // No reverse request exists, so create a new pending request.
+                    // Creates a pending request and notifies the receiver.
                     MatchRequest newRequest = new MatchRequest
                     {
                         SenderUserID = senderUserID,
@@ -148,8 +153,7 @@ namespace DateConnect.Data
             }
         }
 
-        // Retrieves pending requests sent by the current user.
-        // These will appear under Pending Requests in their Mutual Matches screen.
+        // Retrieves pending requests sent by the current user, newest first.
         public List<MatchRequest> GetSentRequests(int userID)
         {
             using (DateConnectDbContext databaseContext =
@@ -346,7 +350,7 @@ namespace DateConnect.Data
             }
         }
 
-        // Sends a match notification to both users.
+        // Creates a match notification for each user.
         private void AddMatchNotifications(
             DateConnectDbContext databaseContext,
             int firstUserID,

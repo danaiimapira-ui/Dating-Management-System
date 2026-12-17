@@ -4,27 +4,26 @@ using System.Windows.Forms;
 
 namespace DateConnect.Controls
 {
-    // One viewed profile in the history list. Same look as a search row,
-    // with the profile's avatar. It only displays data and raises events;
-    // SearchHistoryControl decides what happens.
+    // Displays a previously viewed profile in the search history.
     public partial class ViewedProfileRowControl : UserControl
     {
+        // Events triggered when the user selects or removes a history entry.
         public event EventHandler<ViewedProfile>? RowClicked;
         public event EventHandler<ViewedProfile>? DeleteClicked;
 
         public ViewedProfile? Viewed { get; private set; }
 
-        // Parameterless constructor so the Visual Studio designer can open it
+        // Initialises the profile row and applies the theme.
         public ViewedProfileRowControl()
         {
             InitializeComponent();
             ApplyTheme();
 
-            // High enough for both lines of text at any display scaling
+            // Adjusts the row height to fit the text and avatar.
             Height = Math.Max(labelNameAge.PreferredHeight + labelLocation.PreferredHeight, picAvatar.Height)
                      + panelRow.Padding.Vertical + SearchTheme.Scale(6);
 
-            // Clicking anywhere on the row (except the ×) views the profile again
+            // Allows the user to select the profile by clicking anywhere except the delete button.
             panelRow.Click += Row_Click;
             tableRow.Click += Row_Click;
             picAvatar.Click += Row_Click;
@@ -33,9 +32,10 @@ namespace DateConnect.Controls
             labelTime.Click += Row_Click;
         }
 
+        // Applies the theme colours and delete button style.
         private void ApplyTheme()
         {
-            BackColor = SearchTheme.PageBackground;   // shows around the rounded corners
+            BackColor = SearchTheme.PageBackground;   
 
             panelRow.BackColor = SearchTheme.CardBackground;
             panelRow.BorderColor = SearchTheme.CardBorder;
@@ -52,7 +52,7 @@ namespace DateConnect.Controls
             SearchTheme.StyleSecondaryButton(buttonDelete);
         }
 
-        // timeText is worked out by the list, because it depends on the date group
+        // Displays the profile's name, age, location, avatar and viewing time.
         public void SetViewedProfile(ViewedProfile viewed, string timeText)
         {
             Viewed = viewed;
@@ -66,11 +66,13 @@ namespace DateConnect.Controls
             picAvatar.Image = AvatarHelper.GetAvatar(viewed.Profile, Math.Min(picAvatar.Width, picAvatar.Height));
         }
 
+        // Raises the event to view the selected profile again.
         private void Row_Click(object? sender, EventArgs e)
         {
             if (Viewed != null) RowClicked?.Invoke(this, Viewed);
         }
 
+        // Raises the event to remove the profile from the viewing history.
         private void buttonDelete_Click(object? sender, EventArgs e)
         {
             if (Viewed != null) DeleteClicked?.Invoke(this, Viewed);

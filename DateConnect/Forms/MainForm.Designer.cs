@@ -243,7 +243,7 @@
             lblBrand.Name = "lblBrand";
             lblBrand.Size = new Size(101, 32);
             lblBrand.TabIndex = 9;
-            lblBrand.Text = "♥ Spark";
+            lblBrand.Text = "♥ DateConnect";
             // 
             // txtMainSearch
             // 
@@ -352,7 +352,7 @@
             lblWelcomeTitle.Name = "lblWelcomeTitle";
             lblWelcomeTitle.Size = new Size(316, 50);
             lblWelcomeTitle.TabIndex = 1;
-            lblWelcomeTitle.Text = "Welcome, Danai!";
+            lblWelcomeTitle.Text = "Welcome!";
             // 
             // lblWelcomeSubtitle
             // 

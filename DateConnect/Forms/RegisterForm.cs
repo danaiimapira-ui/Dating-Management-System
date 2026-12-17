@@ -12,6 +12,7 @@ using DateConnect.Helpers;
 
 namespace DateConnect
 {
+    // Manages user registration, input validation and profile creation.
     public partial class RegisterForm : Form
     {
         private ComboBox comboBoxLocation = new ComboBox();
@@ -24,6 +25,7 @@ namespace DateConnect
             this.KeyPreview = true;
             this.KeyDown += RegisterForm_KeyDown;
 
+            // Replaces the location text box with a searchable dropdown.
             Control locationParent = textBoxLocation.Parent ?? this;
             comboBoxLocation.Location = textBoxLocation.Location;
             comboBoxLocation.Width = textBoxLocation.Width;
@@ -42,6 +44,7 @@ namespace DateConnect
 
             this.ActiveControl = textBoxName;
 
+            // Registers events to validate input as the user types.
             textBoxName.TextChanged += RegisterField_Changed;
             textBoxUsername.TextChanged += RegisterField_Changed;
             textBoxPassword.TextChanged += RegisterField_Changed;
@@ -95,6 +98,7 @@ namespace DateConnect
                 return;
             }
 
+            // Checks whether the password meets all requirements.
             if (password.Length < 6 ||
                 !password.Any(char.IsUpper) ||
                 !password.Any(char.IsLower) ||
@@ -123,6 +127,7 @@ namespace DateConnect
                 return;
             }
 
+            // Ensures the user is between 18 and 100 years old.
             if (!int.TryParse(ageText, out int age) || age < 18 || age > 100)
             {
                 labelMessage.Text = "Please enter a valid age between 18 and 100.";
@@ -139,6 +144,7 @@ namespace DateConnect
                 return;
             }
 
+            // Prevents repeated submissions while registration is in progress.
             buttonRegister.Enabled = false;
             buttonRegister.Text = "Creating account...";
 
@@ -147,6 +153,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Checks whether the username or email is already registered.
                     bool usernameExists = await databaseContext.UserAccounts
                         .AnyAsync(userAccount => userAccount.Username == username);
 
@@ -167,13 +174,16 @@ namespace DateConnect
                         return;
                     }
 
+                    // Hashes the password before storing it in the database.
                     string hashedPassword = await Task.Run(() => PasswordHelper.HashPassword(password));
 
+                    // Ensures the account, profile and activity log are saved together.
                     using (var transaction = await databaseContext.Database.BeginTransactionAsync())
                     {
                         // Create a new UserAccount and DatingProfile, and save them to the database within a transaction
                         try
                         {
+                            // Creates a new account with the default user role.
                             UserAccount newUserAccount = new UserAccount
                             {
                                 Username = username,
@@ -186,9 +196,11 @@ namespace DateConnect
                             databaseContext.UserAccounts.Add(newUserAccount);
                             await databaseContext.SaveChangesAsync();
 
+                            // Retrieves the selected location ID or creates a new location.
                             int locationID = LocationHelpers.GetOrCreateLocationId(
                                 databaseContext, place);
 
+                            // Creates a dating profile linked to the new user account.
                             DatingProfile newProfile = new DatingProfile
                             {
                                 Name = name,
@@ -203,6 +215,7 @@ namespace DateConnect
 
                             databaseContext.Profiles.Add(newProfile);
 
+                            // Records the registration in the activity log.
                             ActivityLog logEntry = new ActivityLog();
                             logEntry.Username = username;
                             logEntry.Action = "Registered";
@@ -212,6 +225,7 @@ namespace DateConnect
 
                             await transaction.CommitAsync();
 
+                            // Clears the registration fields without triggering validation.
                             isClearingForm = true;
 
                             textBoxName.Clear();
@@ -224,13 +238,14 @@ namespace DateConnect
                             comboBoxGender.Text = "";
                             comboBoxLocation.Items.Clear();
                             comboBoxLocation.Text = "";
-
+                 
                             isClearingForm = false;
 
                             labelMessage.Text = "Registration successful! You can now log in.";
                         }
                         catch
                         {
+                            // Rolls back uncommitted changes if registration fails.
                             transaction.Rollback();
                             throw;
                         }
@@ -401,6 +416,7 @@ namespace DateConnect
                 labelMessage.Text = error;
             }
 
+            // Rechecks the confirmation password when the original password changes.
             if (field == textBoxPassword && textBoxConfirmPassword.Text != "")
             {
                 if (GetFieldError(textBoxConfirmPassword) == "")

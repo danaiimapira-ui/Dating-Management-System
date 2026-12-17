@@ -9,6 +9,7 @@ using DateConnect.Models;
 
 namespace DateConnect.Forms
 {
+    // Handles game questions, player answers and game completion
     public partial class GamePlayForm : Form
     {
         private readonly int userID;
@@ -36,6 +37,7 @@ namespace DateConnect.Forms
 
         public int? CompletedSessionID { get; private set; }
 
+        // Sets up a new game with a match
         public GamePlayForm(int userID, string gameType, GamePlayer otherPlayer)
         {
             InitializeComponent();
@@ -50,6 +52,7 @@ namespace DateConnect.Forms
             SetUpGame();
         }
 
+        // Opens a game the match started
         public GamePlayForm(int userID, int gameSessionID)
         {
             InitializeComponent();
@@ -66,6 +69,7 @@ namespace DateConnect.Forms
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Gets the current user's name from the database
         private bool LoadMyName()
         {
             try
@@ -93,6 +97,7 @@ namespace DateConnect.Forms
             return true;
         }
 
+        // Checks if the game is still available and loads its details
         private bool LoadSession()
         {
             try
@@ -134,6 +139,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Loads the questions and sets up the game
         private void SetUpGame()
         {
             questions = GameHelper.GetQuestions(gameType, questionIDs);
@@ -161,6 +167,8 @@ namespace DateConnect.Forms
             MessageBox.Show(message, "Games", MessageBoxButtons.OK, icon);
         }
 
+
+        // Shows the current question and answer options
         private void ShowQuestion()
         {
             if (questions.Count == 0)
@@ -178,6 +186,7 @@ namespace DateConnect.Forms
             BuildOptions();
         }
 
+        // Updates the progress bar
         private void UpdateProgress()
         {
             if (questions.Count == 0)
@@ -190,6 +199,7 @@ namespace DateConnect.Forms
                 panelProgressTrack.Height);
         }
 
+        // Creates the answer buttons for each question
         private void BuildOptions()
         {
             if (answersSent || questions.Count == 0)
@@ -267,6 +277,7 @@ namespace DateConnect.Forms
             return optionButton;
         }
 
+        // Highlights the selected answer
         private void StyleOption(RoundedButton optionButton, bool isSelected)
         {
             optionButton.BackColor = isSelected ? GameStyle.PaleRose : Color.White;
@@ -276,6 +287,7 @@ namespace DateConnect.Forms
             optionButton.ForeColor = isSelected ? GameStyle.Burgundy : GameStyle.DarkText;
         }
 
+        // Saves the selected answer
         private void SelectOption(int index)
         {
             answers[currentIndex] = index;
@@ -287,6 +299,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Goes back to the previous question
         private void buttonBack_Click(object? sender, EventArgs e)
         {
             if (currentIndex > 0)
@@ -296,6 +309,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Goes to the next question if an answer is selected
         private void buttonNext_Click(object? sender, EventArgs e)
         {
             if (answersSent)
@@ -327,6 +341,7 @@ namespace DateConnect.Forms
             Close();
         }
 
+        // Asks before leaving an unfinished game
         private void GamePlayForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
             if (answersSent || closeWithoutAsking || !answers.Any(answer => answer >= 0))
@@ -343,6 +358,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Saves the answers and sends the game invitation or completion notification
         private void SendAnswers()
         {
             string answerText = string.Join(",", answers);
@@ -467,6 +483,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Shows a confirmation once the answers are sent
         private void ShowSentScreen(string otherFirstName)
         {
             answersSent = true;

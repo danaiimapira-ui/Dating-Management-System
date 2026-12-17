@@ -7,15 +7,14 @@ using System.Windows.Forms;
 
 namespace DateConnect.Controls
 {
-    // Draws a profile's interests as rounded tags. ONE control paints them all:
-    // a label per tag would be up to 7 extra windows on every card, which is
-    // what made scrolling the results slow.
+    // Displays profile interests as rounded tags within a single control.
     public class InterestTagsControl : Control
     {
         private const int MaxLines = 2;
 
         private string[] interests = Array.Empty<string>();
 
+        // Enables smooth rendering and prevents the control from receiving focus.
         public InterestTagsControl()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
@@ -24,16 +23,16 @@ namespace DateConnect.Controls
             TabStop = false;
         }
 
-        // Interests are stored as "History, Art, Architecture" -> one tag each
+        // Splits comma-separated interests into individual tags.
         public void SetInterests(string? text)
         {
             interests = (text ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-            Invalidate();   // "please repaint me"
+            Invalidate();   
         }
 
-        // The height these tags need (one or two lines)
+        // Calculates the height required to display the interest tags.
         public int GetNeededHeight()
         {
             if (interests.Length == 0)
@@ -44,7 +43,7 @@ namespace DateConnect.Controls
             return ArrangeTags(Width).Max(tag => tag.Area.Bottom);
         }
 
-        // As many tags as fit in two lines, then "+2 more" for the rest
+        // Displays up to two lines of tags and shows the remaining count as "+X more".
         private List<(string Text, Rectangle Area)> ArrangeTags(int width)
         {
             for (int shown = interests.Length; shown > 0; shown--)
@@ -67,7 +66,7 @@ namespace DateConnect.Controls
             return PlaceTags(interests.Take(1).ToList(), width);
         }
 
-        // Left to right, starting a new line when one is full
+        // Positions tags from left to right and wraps them onto a new line when needed.
         private static List<(string Text, Rectangle Area)> PlaceTags(List<string> texts, int width)
         {
             List<(string Text, Rectangle Area)> tags = new List<(string Text, Rectangle Area)>();
@@ -93,6 +92,7 @@ namespace DateConnect.Controls
             return tags;
         }
 
+        // Draws the rounded interest tags or a message if no interests are listed.
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(BackColor);
@@ -120,7 +120,7 @@ namespace DateConnect.Controls
                         SearchTheme.Burgundy,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
-                        TextFormatFlags.NoPrefix);   // NoPrefix: show "&" as it is
+                        TextFormatFlags.NoPrefix);  
                 }
             }
         }

@@ -9,6 +9,7 @@ using DateConnect.Models;
 
 namespace DateConnect.Forms
 {
+    // Games page showing the games, history, invitations and results
     public partial class GamesForm : Form
     {
         private const string MainView = "Main";
@@ -40,6 +41,7 @@ namespace DateConnect.Forms
         private readonly Font scoreFont = new Font("Segoe UI", 26F, FontStyle.Bold);
         private readonly Font tickFont = new Font("Segoe MDL2 Assets", 11F);
 
+        // Sets up the games page
         public GamesForm(int userID, int? resultsSessionID = null)
         {
             InitializeComponent();
@@ -57,6 +59,7 @@ namespace DateConnect.Forms
             Load += (sender, e) => Render();
         }
 
+        // Opens a game from a notification
         public static void OpenGame(IWin32Window owner, int userID, int gameSessionID)
         {
             GameSession? session;
@@ -121,6 +124,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Adjusts sizes according to screen scaling
         private int ScaleValue(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
@@ -164,6 +168,7 @@ namespace DateConnect.Forms
                 (panelBody.ClientSize.Width - flowLayoutPanelContent.Width) / 2);
         }
 
+        // Loads games played with mutual matches
         private bool LoadGames()
         {
             try
@@ -190,6 +195,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Loads the current page
         private void Render()
         {
             if (!LoadGames())
@@ -244,6 +250,7 @@ namespace DateConnect.Forms
             CenterContent();
         }
 
+        // Changes the header depending on the page
         private void UpdateHeader()
         {
             if (currentView == HistoryView)
@@ -263,6 +270,7 @@ namespace DateConnect.Forms
             buttonHistory.Visible = currentView == MainView;
         }
 
+        // Goes back to the previous page
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             if (currentView == MainView)
@@ -281,6 +289,7 @@ namespace DateConnect.Forms
             Render();
         }
 
+        // Shows the results of completed games
         private void ShowResults(int gameSessionID, bool fromHistory)
         {
             resultsSessionID = gameSessionID;
@@ -364,6 +373,7 @@ namespace DateConnect.Forms
             return introPanel;
         }
 
+        // Shows the list of games
         private Control CreateGameCards(int width)
         {
             int gap = ScaleValue(14);
@@ -388,6 +398,7 @@ namespace DateConnect.Forms
             return gridPanel;
         }
 
+        // Creates a card for each game
         private Control CreateGameCard(string gameType, string description, int width, int height)
         {
             RoundedPanel card = new RoundedPanel();
@@ -423,6 +434,7 @@ namespace DateConnect.Forms
             return card;
         }
 
+        // Shows whose turn it is to play
         private Control CreateYourGamesCard(int width)
         {
             RoundedPanel card = CreateCard(width);
@@ -455,6 +467,7 @@ namespace DateConnect.Forms
             return card;
         }
 
+        // Adds a section such as Your turn or Waiting to the games list
         private int AddSection(RoundedPanel card, string title, List<GameSession> sectionSessions, string emptyText,
             string rowType, int left, int width, int top)
         {
@@ -479,6 +492,7 @@ namespace DateConnect.Forms
             return top;
         }
 
+        // Adds a game to the list with its details
         private int AddGameRow(RoundedPanel card, GameSession session, string rowType, int left, int width, int top, bool drawLine)
         {
             if (drawLine)
@@ -538,6 +552,7 @@ namespace DateConnect.Forms
             return top + rowHeight;
         }
 
+        // Returns the game details based on the row type
         private string GetRowMeta(GameSession session, string rowType)
         {
             if (rowType == HistoryRow)
@@ -553,6 +568,7 @@ namespace DateConnect.Forms
             return "Started " + GetTimeAgo(session.CreatedAt);
         }
 
+        // Shows completed games
         private Control CreateHistoryCard(int width)
         {
             RoundedPanel card = CreateCard(width);
@@ -587,6 +603,7 @@ namespace DateConnect.Forms
             return card;
         }
 
+        // Shows the score and answers of both players
         private Control CreateResultsCard(GameSession session, int width)
         {
             RoundedPanel card = CreateCard(width);
@@ -697,6 +714,7 @@ namespace DateConnect.Forms
             return card;
         }
 
+        // Gets the selected answer
         private string GetOptionText(GameQuestion question, List<int> answers, int index)
         {
             if (index < answers.Count && answers[index] >= 0 && answers[index] < question.Options.Length)
@@ -707,6 +725,7 @@ namespace DateConnect.Forms
             return "-";
         }
 
+        // Starts a new game with a match
         private void StartNewGame(string gameType, GamePlayer? player)
         {
             if (player == null)
@@ -734,6 +753,7 @@ namespace DateConnect.Forms
             Render();
         }
 
+        // Plays a game a match invited you to
         private void PlaySession(int gameSessionID)
         {
             int? completedSessionID = null;
@@ -756,6 +776,7 @@ namespace DateConnect.Forms
             Render();
         }
 
+        // Plays the same game again
         private void PlayAgain(string gameType, GamePlayer otherPlayer)
         {
             try
@@ -781,6 +802,7 @@ namespace DateConnect.Forms
             StartNewGame(gameType, otherPlayer);
         }
 
+        // Opens the chat with the other player
         private void OpenMessages(GamePlayer otherPlayer)
         {
             using (MessagingForm messagingForm = new MessagingForm(userID, otherPlayer.UserID, otherPlayer.Name))
@@ -789,6 +811,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Shows how long ago the game was started
         private string GetTimeAgo(DateTime time)
         {
             TimeSpan age = DateTime.Now - time;
@@ -821,6 +844,7 @@ namespace DateConnect.Forms
             return "on " + time.ToString("dd MMM yyyy");
         }
 
+        // Shows a date as Today, Yesterday or the date
         private string FormatDate(DateTime date)
         {
             if (date.Date == DateTime.Today)

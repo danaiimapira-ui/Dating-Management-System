@@ -9,18 +9,22 @@ using DateConnect.Helpers;
 
 namespace DateConnect.Forms
 {
+    // Allows the user to select a mutual match to play a game with.
     public partial class PickMatchForm : Form
-    {
+    {  
         private readonly int userID;
         private readonly string gameType;
 
+        // Defines the fonts used in the match list.
         private readonly Font nameFont = new Font("Segoe UI Semibold", 10.8F, FontStyle.Bold);
         private readonly Font statusFont = new Font("Segoe UI", 9F);
         private readonly Font initialsFont = new Font("Segoe UI", 10.2F, FontStyle.Bold);
         private readonly Font chevronFont = new Font("Segoe MDL2 Assets", 10.2F);
 
+        // Stores the player selected by the current user.
         public GamePlayer? SelectedPlayer { get; private set; }
 
+        // Initialises the form with the current user's ID and selected game type.
         public PickMatchForm(int userID, string gameType)
         {
             InitializeComponent();
@@ -31,11 +35,13 @@ namespace DateConnect.Forms
             Load += (sender, e) => LoadMatches();
         }
 
+        // Adjusts dimensions according to the screen's display scaling.
         private int ScaleValue(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Retrieves mutual matches and checks their availability for the selected game.
         private void LoadMatches()
         {
             List<GamePlayer> players;
@@ -47,6 +53,7 @@ namespace DateConnect.Forms
                 {
                     players = GameHelper.GetMatchedPlayers(databaseContext, userID);
 
+                    // Identifies users who already have a pending game of this type with the current user.
                     busyUserIDs = databaseContext.GameSessions
                         .Where(session => session.GameType == gameType &&
                                           session.Status == GameHelper.Waiting &&
@@ -64,6 +71,7 @@ namespace DateConnect.Forms
 
             flowLayoutPanelMatches.SuspendLayout();
 
+            // Displays a message if the user has no mutual matches.
             if (players.Count == 0)
             {
                 Label emptyLabel = new Label();
@@ -74,7 +82,7 @@ namespace DateConnect.Forms
                 emptyLabel.Text = "You don't have any matches yet. When you match with someone, you can play together here.";
                 flowLayoutPanelMatches.Controls.Add(emptyLabel);
             }
-
+            // Creates a row for each match based on their availability.
             foreach (GamePlayer player in players)
             {
                 flowLayoutPanelMatches.Controls.Add(CreateRow(player, busyUserIDs.Contains(player.UserID)));
@@ -83,11 +91,13 @@ namespace DateConnect.Forms
             flowLayoutPanelMatches.ResumeLayout();
         }
 
+        // Calculates the row width while allowing space for the vertical scrollbar.
         private int RowWidth()
         {
             return flowLayoutPanelMatches.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - ScaleValue(6);
         }
 
+        // Creates a row displaying the player's avatar, name, age and availability.
         private Control CreateRow(GamePlayer player, bool isBusy)
         {
             Panel row = new Panel();
@@ -141,6 +151,7 @@ namespace DateConnect.Forms
                 chevronLabel.Text = "";
                 row.Controls.Add(chevronLabel);
 
+                // Enables selection and hover effects across the entire row.
                 foreach (Control part in row.Controls.Cast<Control>().Append(row).ToList())
                 {
                     part.Cursor = Cursors.Hand;
@@ -158,6 +169,7 @@ namespace DateConnect.Forms
             return row;
         }
 
+        // Updates the row's background colour and refreshes its controls.
         private void SetRowColour(Panel row, Color colour)
         {
             row.BackColor = colour;
@@ -168,6 +180,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Stores the selected player and closes the form with a successful result.
         private void ChoosePlayer(GamePlayer player)
         {
             SelectedPlayer = player;
@@ -175,6 +188,7 @@ namespace DateConnect.Forms
             Close();
         }
 
+        // Cancels the player selection and closes the form.
         private void buttonCancel_Click(object? sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;

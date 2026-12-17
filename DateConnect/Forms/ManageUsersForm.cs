@@ -25,6 +25,7 @@ namespace DateConnect
         private int chosenSortIndex = 0;
         private Font statusFont = new Font("Segoe UI Semibold", 9.6F, FontStyle.Bold);
 
+        // Notifies other forms when a user is banned, unbanned or deleted
         public event EventHandler? UsersChanged;
 
         // Returns the height of the profile tree
@@ -33,7 +34,7 @@ namespace DateConnect
             get { return profileTree.Height(); }
         }
 
-        
+        // Initialises the user table, sorting options and profile list
         public ManageUsersForm()
         {
             InitializeComponent();
@@ -481,6 +482,7 @@ namespace DateConnect
                     }
                 }
 
+                // Updates the profile tree and user list after deleting the account
                 profileTree.Delete(profileID);
                 allProfiles.Remove(profile);
                 ShowProfilesInTable(profileTree.GetAllProfiles());
@@ -511,6 +513,7 @@ namespace DateConnect
 
             Stopwatch stopwatch = new Stopwatch();
 
+            // Searches for a profile by ID using the binary search tree
             if (int.TryParse(searchText, out int profileID))
             {
                 stopwatch.Start();
@@ -538,6 +541,7 @@ namespace DateConnect
             }
             else
             {
+                // Searches for matching names or usernames without considering letter case
                 string searchLower = searchText.ToLower();
                 List<DatingProfile> matches = new List<DatingProfile>();
 
@@ -647,6 +651,7 @@ namespace DateConnect
             }
         }
 
+        // Highlights the sorting dropdown and stores the selected option
         private void comboBoxSort_DropDown(object? sender, EventArgs e)
         {
             chosenSortIndex = comboBoxSort.SelectedIndex;
@@ -654,12 +659,14 @@ namespace DateConnect
             labelSortArrow.Text = "\uE70E";
         }
 
+        // Restores the border colour and arrow when the dropdown closes
         private void comboBoxSort_DropDownClosed(object? sender, EventArgs e)
         {
             roundedPanelSort.BorderColor = Color.FromArgb(223, 197, 204);
             labelSortArrow.Text = "\uE70D";
         }
 
+        // Opens the sorting dropdown when the arrow is clicked
         private void labelSortArrow_Click(object? sender, EventArgs e)
         {
             comboBoxSort.Focus();
@@ -697,6 +704,7 @@ namespace DateConnect
             userDetailsForm.BringToFront();
         }
 
+        // Restores the user list when the user details form closes
         private void userDetailsForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             ShowUserList(true);

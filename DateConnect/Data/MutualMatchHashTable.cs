@@ -3,14 +3,17 @@ using System.Collections.Generic;
 
 namespace DateConnect.Data
 {
+    // Stores mutual matches using a hash table with separate chaining.
     public class MutualMatchHashTable
     {
+        // Stores two matched profile IDs and a reference to the next node.
         private class Node
         {
             public int Profile1ID;
             public int Profile2ID;
             public Node? Next;
 
+            // Initialises a node with the matched profile IDs.
             public Node(int profile1ID, int profile2ID)
             {
                 Profile1ID = profile1ID;
@@ -20,14 +23,14 @@ namespace DateConnect.Data
         private const int Capacity = 101;
         private readonly Node?[] buckets = new Node[Capacity];
 
-        // Calculates the bucket index for a pair of profile IDs
+        // Calculates the bucket index for a pair of profile IDs.
         private int GetHash(int profile1ID, int profile2ID)
         {
             int hash = (profile1ID * 31 + profile2ID) % Capacity;
             return hash < 0 ? hash + Capacity : hash;
         }
 
-        // Ensures that the same pair is stored in the same order
+        // Orders the profile IDs so the same pair always produces the same hash.
         private void SortProfileIDs(ref int profile1ID, ref int profile2ID)
         {
             if (profile1ID > profile2ID)
@@ -38,7 +41,7 @@ namespace DateConnect.Data
             }
         }
 
-        // Adds a mutual match to the hash table
+        // Adds a mutual match while preventing duplicate entries.
         public void Insert(int profile1ID, int profile2ID)
         {
             if (profile1ID == profile2ID)
@@ -51,6 +54,7 @@ namespace DateConnect.Data
             int index = GetHash(profile1ID, profile2ID);
             Node? current = buckets[index];
 
+            // Traverses the bucket to check whether the match already exists.
             while (current != null)
             {
                 if (current.Profile1ID == profile1ID &&
@@ -62,12 +66,13 @@ namespace DateConnect.Data
                 current = current.Next;
             }
 
+            // Inserts the new node at the beginning of the linked list.
             Node newNode = new Node(profile1ID, profile2ID);
             newNode.Next = buckets[index];
             buckets[index] = newNode;
         }
 
-        // Checks whether two profiles are mutual matches
+        // Checks whether a mutual match exists between two profiles.
         public bool Contains(int profile1ID, int profile2ID)
         {
             if (profile1ID == profile2ID)
@@ -80,6 +85,7 @@ namespace DateConnect.Data
             int index = GetHash(profile1ID, profile2ID);
             Node? current = buckets[index];
 
+            // Searches the linked list for the matching pair of profile IDs.
             while (current != null)
             {
                 if (current.Profile1ID == profile1ID &&
@@ -94,7 +100,7 @@ namespace DateConnect.Data
             return false;
         }
 
-        // Removes a mutual match from the hash table
+        // Removes a mutual match from the hash table if it exists.
         public bool Remove(int profile1ID, int profile2ID)
         {
             SortProfileIDs(ref profile1ID, ref profile2ID);
@@ -127,7 +133,7 @@ namespace DateConnect.Data
             return false;
         }
 
-        // Removes all mutual matches from the hash table
+        // Removes all mutual matches by resetting every bucket.
         public void Clear()
         {
             for (int index = 0; index < Capacity; index++)

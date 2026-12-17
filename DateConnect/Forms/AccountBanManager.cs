@@ -6,8 +6,10 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Manages account bans, account reactivation and user reports.
     public static class AccountBanManager
     {
+        // Bans a user account and updates all pending reports against the user.
         public static void BanAccount(int userID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -22,16 +24,19 @@ namespace DateConnect
 
                 userAccount.AccountStatus = "Banned";
 
+                // Retrieves all pending reports against the banned user.
                 List<Report> pendingReports = databaseContext.Reports
                     .Where(report => report.ReportedUserID == userID && report.Status == "PENDING")
                     .ToList();
 
+                // Updates the report status and records the review time.
                 foreach (Report report in pendingReports)
                 {
                     report.Status = "BANNED";
                     report.ReviewedAt = DateTime.Now;
                 }
 
+                // Records the account ban in the activity log.
                 ActivityLog logEntry = new ActivityLog();
                 logEntry.Username = userAccount.Username;
                 logEntry.Action = "Banned";
@@ -41,6 +46,7 @@ namespace DateConnect
             }
         }
 
+        // Reactivates a banned account and records the action in the activity log.
         public static void UnbanAccount(int userID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -64,6 +70,7 @@ namespace DateConnect
             }
         }
 
+        // Dismisses a report and records the review time.
         public static void DismissReport(int reportID)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -83,6 +90,7 @@ namespace DateConnect
             }
         }
 
+        // Returns the total number of reports awaiting review.
         public static int CountPendingReports()
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())

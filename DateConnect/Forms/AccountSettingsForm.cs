@@ -1,23 +1,27 @@
-﻿using System;
+﻿using DateConnect.Data;
+using DateConnect.Models;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Text;
 using System.Linq;
+using System.Text;
 using System.Windows.Forms;
-using DateConnect.Data;
 
 namespace DateConnect
 {
+    // Manages password changes, blocked accounts, account deactivation and deletion.
     public partial class AccountSettingsForm : Form
     {
         private int userID;
 
+        // Tracks whether the account has been deleted or deactivated.
         public bool AccountDeleted { get; private set; } = false;
         public bool AccountDeactivated { get; private set; } = false;
 
+        // Initialises the account settings and displays the number of blocked accounts.
         public AccountSettingsForm(int userID)
         {
             InitializeComponent();
@@ -30,11 +34,13 @@ namespace DateConnect
 
         }
 
+        // Closes the account settings form.
         private void buttonGoBackSettings_Click(object sender, EventArgs e)
         {
             this.Close();
         }
 
+        // Opens the change password form within the account settings.
         private void buttonChangePassword_Click(object sender, EventArgs e)
         {
             ChangePasswordForm changePasswordForm = new ChangePasswordForm(userID);
@@ -50,11 +56,13 @@ namespace DateConnect
             changePasswordForm.BringToFront();
         }
 
+        // Restores the settings panel when the change password form closes.
         private void ChangePasswordForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             panelBody.Visible = true;
         }
 
+        // Retrieves and displays the number of accounts blocked by the current user.
         private void UpdateBlockedText()
         {
             try
@@ -79,10 +87,12 @@ namespace DateConnect
             }
             catch
             {
+                // Displays a default message if the blocked account count cannot be retrieved.
                 labelBlockedText.Text = "See who you've blocked and unblock them.";
             }
         }
 
+        // Opens the blocked accounts form to view and unblock users.
         private void buttonBlockedAccounts_Click(object? sender, EventArgs e)
         {
             BlockedAccountsForm blockedAccountsForm = new BlockedAccountsForm(userID);
@@ -98,12 +108,14 @@ namespace DateConnect
             blockedAccountsForm.BringToFront();
         }
 
+        // Refreshes the blocked account count and restores the settings panel.
         private void BlockedAccountsForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             UpdateBlockedText();
             panelBody.Visible = true;
         }
 
+        // Opens the account deactivation form.
         private void buttonDeactivateAccount_Click(object sender, EventArgs e)
         {
             DeactivateAccountForm deactivateAccountForm = new DeactivateAccountForm(userID);
@@ -119,6 +131,7 @@ namespace DateConnect
             deactivateAccountForm.BringToFront();
         }
 
+        // Closes the settings form if the account was deactivated or restores the settings panel.
         private void DeactivateAccountForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             DeactivateAccountForm? deactivateAccountForm = sender as DeactivateAccountForm;
@@ -133,6 +146,7 @@ namespace DateConnect
             panelBody.Visible = true;
         }
 
+        // Opens the account deletion form.
         private void buttonDeleteAccount_Click(object sender, EventArgs e)
         {
             DeleteAccountForm deleteAccountForm = new DeleteAccountForm(userID);
@@ -148,6 +162,7 @@ namespace DateConnect
             deleteAccountForm.BringToFront();
         }
 
+        // Closes the settings form if the account was deleted or restores the settings panel.
         private void DeleteAccountForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             DeleteAccountForm? deleteAccountForm = sender as DeleteAccountForm;
@@ -162,6 +177,7 @@ namespace DateConnect
             panelBody.Visible = true;
         }
 
+        // Draws a circular pause symbol on the account deactivation icon.
         private void labelDeactivateIcon_Paint(object sender, PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
