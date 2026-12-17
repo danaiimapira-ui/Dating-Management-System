@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="DateConnect.Tests/DateConnect.Tests.csproj" />
   <Project Path="DateConnect/DateConnect.csproj" />
 </Solution>
