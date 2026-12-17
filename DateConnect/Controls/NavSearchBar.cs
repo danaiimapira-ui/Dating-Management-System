@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace DateConnect.Controls
@@ -17,6 +18,7 @@ namespace DateConnect.Controls
 
         private readonly UserSearchInfo searchInfo = new UserSearchInfo();
         private readonly SearchHistoryInfo historyInfo = new SearchHistoryInfo();
+        private readonly ProfileViewInfo viewInfo = new ProfileViewInfo();
 
         private SearchDropdownControl? dropdown;
         private ClickOutsideFilter? clickFilter;
@@ -28,6 +30,7 @@ namespace DateConnect.Controls
         public event EventHandler<string>? SearchSubmitted;
         public event EventHandler<DatingProfile>? ProfileChosen;
         public event EventHandler<SearchHistory>? RecentSearchChosen;
+        public event EventHandler? SearchTextChanged;
 
         // Identifies the user whose search history is shown.
         [Browsable(false)]
@@ -49,8 +52,9 @@ namespace DateConnect.Controls
             InitializeComponent();
             ApplyTheme();
 
-            roundedPanelBox.Click += (sender, e) => txtSearch.Focus();
-            labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
+            roundedPanelBox.Click += (sender, e) => FocusAndOpen();
+            labelSearchIcon.Click += (sender, e) => FocusAndOpen();
+            txtSearch.Click += (sender, e) => FocusAndOpen();
 
             Disposed += NavSearchBar_Disposed;
         }
@@ -80,10 +84,22 @@ namespace DateConnect.Controls
         }
 
         // Delays automatic lookups until the user pauses typing.
+        private void FocusAndOpen()
+        {
+            txtSearch.Focus();
+
+            if (!DropdownIsOpen)
+            {
+                OpenDropdown();
+            }
+        }
+
         private void txtSearch_TextChanged(object? sender, EventArgs e)
         {
+            SearchTextChanged?.Invoke(this, EventArgs.Empty);
+
             typingTimer.Stop();
-            lookupNumber++;   
+            lookupNumber++;
 
             if (string.IsNullOrWhiteSpace(txtSearch.Text))
             {
@@ -107,7 +123,7 @@ namespace DateConnect.Controls
             string text = txtSearch.Text.Trim();
             Form? form = FindForm();
 
-            if (text.Length == 0 || form == null)
+            if (form == null)
             {
                 return;
             }
@@ -118,8 +134,19 @@ namespace DateConnect.Controls
 
             try
             {
-                people = await searchInfo.SuggestProfilesAsync(text, MaxPeople, UserID);
-                recents = await historyInfo.GetMatchingSearchesAsync(UserID, text, MaxRecentSearches);
+                if (text.Length == 0)
+                {
+                    List<SearchHistory> allSearches = await historyInfo.GetDistinctSearchesAsync(UserID);
+                    recents = allSearches.Take(MaxRecentSearches).ToList();
+
+                    List<ViewedProfile> viewed = await viewInfo.GetRecentlyViewedAsync(UserID, MaxPeople);
+                    people = viewed.Select(view => view.Profile).ToList();
+                }
+                else
+                {
+                    people = await searchInfo.SuggestProfilesAsync(text, MaxPeople, UserID);
+                    recents = await historyInfo.GetMatchingSearchesAsync(UserID, text, MaxRecentSearches);
+                }
             }
             catch (Exception)
             {
@@ -128,6 +155,11 @@ namespace DateConnect.Controls
 
             // Ignore outdated results and avoid updating disposed controls.
             if (number != lookupNumber || IsDisposed || form.IsDisposed)
+            {
+                return;
+            }
+
+            if (text.Length == 0 && people.Count == 0 && recents.Count == 0)
             {
                 return;
             }
@@ -147,7 +179,15 @@ namespace DateConnect.Controls
 
             // Set the width before adding rows, then adjust the height to fit the window.
             PositionDropdown(form);         
-            dropdown.ShowResults(text, people, recents);   
+            if (text.Length == 0)
+            {
+                dropdown.ShowRecent(recents, people);
+            }
+            else
+            {
+                dropdown.ShowResults(text, people, recents);
+            }
+
             PositionDropdown(form);         
 
             dropdown.Visible = true;
