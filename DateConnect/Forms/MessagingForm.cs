@@ -16,6 +16,7 @@ using Message = DateConnect.Models.Message;
 
 namespace DateConnect
 {
+    // Manages conversations, message sending, searching and unread message counts
     public partial class MessagingForm : Form
     {
         private int userID;
@@ -108,11 +109,13 @@ namespace DateConnect
             };
         }
 
+        // Opens the messaging form directly with the selected contact's conversation
         public MessagingForm(int userID, int otherUserID, string contactName) : this(userID)
         {
             this.Shown += async (sender, e) => await OpenConversation(otherUserID, contactName);
         }
 
+        // Opens the selected contact's profile when the chat header is clicked
         private void ChatHeader_Click(object? sender, EventArgs e)
         {
             if (selectedUserID == 0)
@@ -828,6 +831,7 @@ namespace DateConnect
             return panel;
         }
 
+        // Configures a label to display a smooth circular shape
         private void MakeSmoothCircle(Label circleLabel)
         {
             circleLabel.Region = null;
@@ -841,6 +845,7 @@ namespace DateConnect
             };
         }
 
+        // Draws a circular image or a coloured circle with centred text
         private void CircleLabel_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Label circleLabel)
@@ -870,6 +875,7 @@ namespace DateConnect
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 
+        // Draws the contact's profile picture as a circular avatar
         private void ChatAvatar_Paint(object? sender, PaintEventArgs e)
         {
             if (pictureBoxChatAvatar.Image == null)
@@ -1220,6 +1226,7 @@ namespace DateConnect
 
         }
 
+        // Restarts the search timer whenever the search text changes
         private void textBoxSearch_TextChanged(object sender, EventArgs e)
         {
             if (isFormClosing || IsDisposed)
@@ -1250,6 +1257,7 @@ namespace DateConnect
 
         }
 
+        // Closes the messaging form
         private void roundedButtonGoBack_Click(object sender, EventArgs e)
         {
             this.Close();
@@ -1714,11 +1722,13 @@ namespace DateConnect
             }
         }
 
+        // Opens the emoji picker above the emoji button
         private void roundedButtonEmoji_Click(object sender, EventArgs e)
         {
             if (isSendingMessage || isFormClosing || IsDisposed)
                 return;
 
+            // Prevents the emoji picker from reopening immediately after closing
             if ((DateTime.Now - emojiMenuClosedAt).TotalMilliseconds < 250)
                 return;
 
@@ -1733,6 +1743,7 @@ namespace DateConnect
                 ToolStripDropDownDirection.AboveRight);
         }
 
+        // Creates a scrollable grid of selectable emojis
         private ToolStripDropDown CreateEmojiPicker()
         {
             string[] emojis =
@@ -1780,6 +1791,7 @@ namespace DateConnect
                 cellSize * visibleRows);
             pickerPanel.Controls.Add(emojiGrid);
 
+            // Creates a clickable label for each emoji
             for (int index = 0; index < emojis.Length; index++)
             {
                 string emoji = emojis[index];
@@ -1806,7 +1818,7 @@ namespace DateConnect
                     {
                         return;
                     }
-
+                    // Inserts the selected emoji into the message field
                     textBoxMessage.SelectedText = emoji;
                 };
 
@@ -1836,6 +1848,7 @@ namespace DateConnect
                 roundedButtonEmoji.BackColor = paleRose;
             };
 
+            // Restores the emoji button colour and returns focus to the message field
             picker.Closed += (sender, e) =>
             {
                 emojiMenuClosedAt = DateTime.Now;
@@ -1850,6 +1863,7 @@ namespace DateConnect
             return picker;
         }
 
+        // Displays the empty chat panel when no conversation is selected
         private void ShowEmptyChat(bool isEmpty)
         {
             panelEmptyChat.Visible = isEmpty;
@@ -1864,6 +1878,7 @@ namespace DateConnect
             }
         }
 
+        // Centres the icon, title and subtitle within the empty chat panel
         private void CenterEmptyState()
         {
             int gap = (int)(10 * DeviceDpi / 96f);
@@ -1888,11 +1903,13 @@ namespace DateConnect
             labelEmptySubtitle.Location = new Point(centre - labelEmptySubtitle.Width / 2, labelEmptyTitle.Bottom + gap);
         }
 
+        // Repositions the empty chat content when the panel is resized
         private void panelEmptyChat_Resize(object? sender, EventArgs e)
         {
             CenterEmptyState();
         }
 
+        // Draws a rounded border around incoming message bubbles
         private void IncomingBubble_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Control bubble)
@@ -1913,6 +1930,7 @@ namespace DateConnect
             e.Graphics.DrawPath(borderPen, borderPath);
         }
 
+        // Applies rounded corners to the specified card
         private void RoundCard(Control card)
         {
             if (card.Width <= 0 || card.Height <= 0)
@@ -1926,6 +1944,7 @@ namespace DateConnect
             card.Region = new Region(cardPath);
         }
 
+        // Draws a rounded border around the specified card
         private void DrawCardBorder(Graphics graphics, Control card)
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1938,23 +1957,27 @@ namespace DateConnect
             graphics.DrawPath(borderPen, borderPath);
         }
 
+        // Updates the rounded corners of the chat list when resized
         private void flowLayoutPanelChatList_Resize(object? sender, EventArgs e)
         {
             RoundCard(flowLayoutPanelChatList);
             panelChatList.Invalidate();
         }
 
+        // Updates the rounded corners of the conversation panel when resized
         private void panelChatCard_Resize(object? sender, EventArgs e)
         {
             RoundCard(panelChatCard);
             panelChat.Invalidate();
         }
 
+        // Draws the border around the chat list
         private void panelChatList_Paint(object? sender, PaintEventArgs e)
         {
             DrawCardBorder(e.Graphics, flowLayoutPanelChatList);
         }
 
+        // Draws the border around the conversation panel
         private void panelChat_Paint(object? sender, PaintEventArgs e)
         {
             DrawCardBorder(e.Graphics, panelChatCard);

@@ -4,11 +4,13 @@ using DateConnect.Models;
 
 namespace DateConnect.Data
 {
+    // Manages like and dislike decisions and identifies mutual matches.
     public class DecisionManager
     {
-        // Saves a user's decision and checks for a mutual match
+        // Saves a user's decision and checks for a mutual match.
         public bool RecordDecision(int fromProfileID, int toProfileID, string decision)
         {
+            // Prevents users from selecting their own profile or submitting invalid decisions.
             if (fromProfileID == toProfileID)
                 throw new ArgumentException("You cannot like your own profile.");
 
@@ -17,10 +19,12 @@ namespace DateConnect.Data
 
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
             {
+                // Ensures the decision and match are saved together.
                 using (var transaction = databaseContext.Database.BeginTransaction())
                 {
                     try
                     {
+                        // Retrieves both profiles and verifies that they exist.
                         DatingProfile? fromProfile = databaseContext.Profiles
                             .FirstOrDefault(profile =>
                                 profile.ProfileID == fromProfileID);
@@ -38,11 +42,13 @@ namespace DateConnect.Data
                         int fromUserID = fromProfile.UserID;
                         int toUserID = toProfile.UserID;
 
+                        // Checks whether the user has previously made a decision.
                         LikeDislikeDecision? existingDecision =
                             databaseContext.MatchActions.FirstOrDefault(action =>
                                 action.UserID == fromUserID &&
                                 action.TargetUserID == toUserID);
 
+                        // Updates the existing decision or creates a new one.
                         if (existingDecision != null)
                         {
                             existingDecision.Action = decision;
@@ -63,8 +69,10 @@ namespace DateConnect.Data
 
                         bool mutualMatch = false;
 
+  
                         if (decision == "LIKE")
                         {
+                            // Checks whether the other user has already liked the current user.
                             mutualMatch = databaseContext.MatchActions.Any(action =>
                                 action.UserID == toUserID &&
                                 action.TargetUserID == fromUserID &&
@@ -72,6 +80,7 @@ namespace DateConnect.Data
 
                             if (mutualMatch)
                             {
+                                // Orders the profile IDs to prevent duplicate matches.
                                 int firstProfileID = Math.Min(fromProfileID, toProfileID);
                                 int secondProfileID = Math.Max(fromProfileID, toProfileID);
 
@@ -96,6 +105,7 @@ namespace DateConnect.Data
 
                         transaction.Commit();
 
+                        // Updates the mutual match hash table after saving the changes.
                         if (mutualMatch)
                         {
                             MutualMatchManager.AddToHashTable(fromProfileID, toProfileID);
@@ -105,6 +115,7 @@ namespace DateConnect.Data
                     }
                     catch
                     {
+                        // Rolls back uncommitted changes if an error occurs.
                         transaction.Rollback();
                         throw;
                     }

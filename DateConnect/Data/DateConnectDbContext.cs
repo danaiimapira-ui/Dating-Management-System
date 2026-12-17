@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DateConnect.Data
 {
+    // Manages database access and entity configurations using Entity Framework Core.
     public class DateConnectDbContext : DbContext
     {
+        // Represents the database tables used by the application.
         public DbSet<DatingProfile> Profiles { get; set; }
         public DbSet<ProfileGenderPreference> ProfileGenderPreferences { get; set; }
         public DbSet<LikeDislikeDecision> MatchActions { get; set; }
@@ -28,13 +30,17 @@ namespace DateConnect.Data
         public DbSet<PostComment> PostComments { get; set; }
         public DbSet<GameSession> GameSessions { get; set; }
 
+        // Configures the connection to the SQL Server database.
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder.UseSqlServer(
                 @"Server=localhost;Database=DateConnectDB;Integrated Security=True;TrustServerCertificate=True;");
         }
+
+        // Defines table mappings, primary keys, relationships and database constraints.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Configures profile details and ensures each user has only one profile.
             modelBuilder.Entity<DatingProfile>(entity =>
             {
                 entity.ToTable("Profiles");
@@ -60,6 +66,7 @@ namespace DateConnect.Data
                 entity.Property(datingProfile => datingProfile.Location)
                       .IsRequired();
 
+                // Excludes properties that are not mapped to columns in the Profiles table.
                 entity.Ignore(datingProfile => datingProfile.ProfilePicture);
                 entity.Ignore(datingProfile => datingProfile.Username);
                 entity.Ignore(datingProfile => datingProfile.Email);
@@ -68,6 +75,7 @@ namespace DateConnect.Data
                 entity.Ignore(datingProfile => datingProfile.MatchedAt);
             });
 
+            // Configures gender preferences and prevents duplicate preferences per user.
             modelBuilder.Entity<ProfileGenderPreference>(entity =>
             {
                 entity.ToTable("ProfileGenderPreferences");
@@ -93,6 +101,7 @@ namespace DateConnect.Data
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
+            // Configures mutual matches and records when each match is created.
             modelBuilder.Entity<Match>(entity =>
             {
                 entity.ToTable("Matches");
@@ -106,6 +115,7 @@ namespace DateConnect.Data
                       .HasDefaultValueSql("SYSUTCDATETIME()")
                       .IsRequired(false);
 
+                // Prevents duplicate matches with the same ordered pair of profile IDs.
                 entity.HasIndex(match => new
                 {
                     match.Profile1ID,
@@ -113,6 +123,7 @@ namespace DateConnect.Data
                 }).IsUnique();
             });
 
+            // Stores one like or dislike decision per user and target user.
             modelBuilder.Entity<LikeDislikeDecision>(entity =>
             {
                 entity.ToTable("MatchActions");
@@ -133,6 +144,7 @@ namespace DateConnect.Data
                 }).IsUnique();
             });
 
+            // Configures match requests, their status and sender-receiver relationships.
             modelBuilder.Entity<MatchRequest>(entity =>
             {
                 entity.ToTable("MatchRequests");
@@ -167,6 +179,7 @@ namespace DateConnect.Data
                 });
             });
 
+            // Configures user notifications and sets new notifications as unread.
             modelBuilder.Entity<Notification>(entity =>
             {
                 entity.ToTable("Notifications");
@@ -206,6 +219,7 @@ namespace DateConnect.Data
                 });
             });
 
+            // Configures user accounts and ensures usernames and email addresses are unique.
             modelBuilder.Entity<UserAccount>(entity =>
             {
                 entity.ToTable("UserAccounts");
@@ -245,6 +259,7 @@ namespace DateConnect.Data
                       .IsUnique();
             });
 
+            // Configures location names, districts and geographical coordinates.
             modelBuilder.Entity<Location>(entity =>
             {
                 entity.ToTable("Locations");
@@ -267,6 +282,7 @@ namespace DateConnect.Data
                 entity.Property(location => location.Longitude).HasPrecision(9, 6);
             });
 
+            // Stores profile photos as binary data with their upload dates.
             modelBuilder.Entity<ProfilePhoto>(entity =>
             {
                 entity.ToTable("ProfilePhotos");
@@ -287,6 +303,7 @@ namespace DateConnect.Data
                     .IsRequired();
             });
 
+            // Configures messages, sender and receiver IDs, sending time and read status.
             modelBuilder.Entity<DateConnect.Models.Message>(entity =>
             {
                 entity.ToTable("Messages");
@@ -313,6 +330,7 @@ namespace DateConnect.Data
                     .IsRequired();
             });
 
+            // Configures chatbot messages, message types and answer sources.
             modelBuilder.Entity<ChatbotMessage>(entity =>
             {
                 entity.ToTable("ChatbotMessages");
@@ -334,6 +352,7 @@ namespace DateConnect.Data
                     .IsRequired();
             });
 
+            // Configures activity logs to record usernames and actions.
             modelBuilder.Entity<ActivityLog>(entity =>
             {
                 entity.ToTable("ActivityLog");
@@ -352,6 +371,7 @@ namespace DateConnect.Data
                     .IsRequired();
             });
 
+            // Configures search history and automatically records the search date.
             modelBuilder.Entity<SearchHistory>(entity =>
             {
                 entity.ToTable("SearchHistory");
@@ -365,6 +385,7 @@ namespace DateConnect.Data
                     .HasDefaultValueSql("GETDATE()");
             });
 
+            // Records profile views and the time each profile was viewed.
             modelBuilder.Entity<ProfileView>(entity =>
             {
                 entity.ToTable("ProfileViews");
@@ -378,6 +399,7 @@ namespace DateConnect.Data
                     .HasDefaultValueSql("GETDATE()");
             });
 
+            // Uses the existing user ID as the primary key for search history settings.
             modelBuilder.Entity<SearchHistorySettings>(entity =>
             {
                 entity.ToTable("SearchHistorySettings");
@@ -388,6 +410,7 @@ namespace DateConnect.Data
                     .ValueGeneratedNever();
             });
 
+            // Configures user reports, including the reason, details and status.
             modelBuilder.Entity<Report>(entity =>
             {
                 entity.ToTable("Reports");
@@ -413,6 +436,7 @@ namespace DateConnect.Data
                     .HasDefaultValueSql("GETDATE()");
             });
 
+            // Records blocked users and prevents duplicate block entries.
             modelBuilder.Entity<BlockedUser>(entity =>
             {
                 entity.ToTable("BlockedUsers");
@@ -432,6 +456,7 @@ namespace DateConnect.Data
                 }).IsUnique();
             });
 
+            // Configures posts with optional text and photos.
             modelBuilder.Entity<Post>(entity =>
             {
                 entity.ToTable("Posts");
@@ -452,6 +477,7 @@ namespace DateConnect.Data
                     .HasDefaultValueSql("GETDATE()");
             });
 
+            // Prevents a user from liking the same post more than once.
             modelBuilder.Entity<PostLike>(entity =>
             {
                 entity.ToTable("PostLikes");
@@ -471,6 +497,7 @@ namespace DateConnect.Data
                 }).IsUnique();
             });
 
+            // Configures post comments and their relationships with posts and users.
             modelBuilder.Entity<PostComment>(entity =>
             {
                 entity.ToTable("PostComments");
@@ -497,6 +524,7 @@ namespace DateConnect.Data
                     .HasForeignKey(comment => comment.UserID)
                     .OnDelete(DeleteBehavior.NoAction);
 
+                // Links replies to their parent comments.
                 entity.HasOne<PostComment>()
                     .WithMany()
                     .HasForeignKey(comment => comment.ParentCommentID)
@@ -509,6 +537,7 @@ namespace DateConnect.Data
                 });
             });
 
+            // Configures game sessions, player answers and game status.
             modelBuilder.Entity<GameSession>(entity =>
             {
                 entity.ToTable("GameSessions");

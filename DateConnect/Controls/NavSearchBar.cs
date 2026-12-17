@@ -7,12 +7,7 @@ using System.Windows.Forms;
 
 namespace DateConnect.Controls
 {
-    // The search box for the main page's top bar, with the dropdown from
-    // wireframe 1. It never opens a page itself: it raises events, and
-    // SearchNavigator decides what to show.
-    //
-    // To use it: drop it on the top bar (Anchor = Left, Right so it stretches),
-    // then call SearchNavigator.Connect(navSearchBar, panelContent, userID).
+    // Shows search suggestions and passes user selections to SearchNavigator.
     public partial class NavSearchBar : UserControl
     {
         private const int MaxPeople = 3;
@@ -27,22 +22,19 @@ namespace DateConnect.Controls
         private ClickOutsideFilter? clickFilter;
         private Form? hookedForm;
 
-        // Goes up with every lookup, key press and close. If it changed during
-        // an await, the suggestions are for old text, so they are ignored.
+        // Tracks the latest lookup so outdated suggestions can be ignored.
         private int lookupNumber;
 
-        // Enter or "See all results": the text that was typed
         public event EventHandler<string>? SearchSubmitted;
         public event EventHandler<DatingProfile>? ProfileChosen;
         public event EventHandler<SearchHistory>? RecentSearchChosen;
 
-        // Set by SearchNavigator.Connect. Hidden from the designer: it is not
-        // a layout setting, so it must not be saved into a Designer.cs file.
+        // Identifies the user whose search history is shown.
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int UserID { get; set; }
 
-        // The text in the box (SearchNavigator sets it when a recent search is chosen)
+        // Setting the search text also closes the dropdown.
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SearchText
@@ -51,14 +43,11 @@ namespace DateConnect.Controls
             set { txtSearch.Text = value; CloseDropdown(); }
         }
 
+        // Initialises the search bar and lets users click anywhere in the box to type.
         public NavSearchBar()
         {
             InitializeComponent();
             ApplyTheme();
-
-            // BackColor is deliberately NOT set: a control without its own
-            // BackColor uses its parent's, so the rounded corners always match
-            // the top bar, whatever colour the main page gives it.
 
             roundedPanelBox.Click += (sender, e) => txtSearch.Focus();
             labelSearchIcon.Click += (sender, e) => txtSearch.Focus();
@@ -66,6 +55,7 @@ namespace DateConnect.Controls
             Disposed += NavSearchBar_Disposed;
         }
 
+        // Applies the search theme colours to the box, icon and text.
         private void ApplyTheme()
         {
             roundedPanelBox.BackColor = SearchTheme.CardBackground;
@@ -76,43 +66,42 @@ namespace DateConnect.Controls
             txtSearch.ForeColor = SearchTheme.Text;
         }
 
-        // Keep the text box vertically centred and as wide as the box allows
+        // Centres the icon and text vertically and adjusts the text box width.
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
 
-            if (txtSearch == null) return;   // called once before InitializeComponent finishes
+            // Resizing can occur before the text box is ready.
+            if (txtSearch == null) return;   
 
             labelSearchIcon.Top = (Height - labelSearchIcon.Height) / 2;
             txtSearch.Top = (Height - txtSearch.Height) / 2;
             txtSearch.Width = Math.Max(20, Width - txtSearch.Left - 14);
         }
 
-        // ---- Typing: wait 250 ms after the last key, then look things up ----
-
+        // Delays automatic lookups until the user pauses typing.
         private void txtSearch_TextChanged(object? sender, EventArgs e)
         {
-            // Restarting the timer on every key means it only "ticks" once the
-            // user has stopped typing for 250 ms, so we don't query the
-            // database after every single letter
             typingTimer.Stop();
-            lookupNumber++;   // suggestions still loading are for the old text
+            lookupNumber++;   
 
             if (string.IsNullOrWhiteSpace(txtSearch.Text))
             {
-                CloseDropdown();   // empty box: the dropdown stays closed
+                CloseDropdown();  
                 return;
             }
 
             typingTimer.Start();
         }
 
+        // Stops the timer after one tick and opens the dropdown.
         private void typingTimer_Tick(object? sender, EventArgs e)
         {
             typingTimer.Stop();
             OpenDropdown();
         }
 
+        // Loads matching profiles and recent searches for the current text.
         private async void OpenDropdown()
         {
             string text = txtSearch.Text.Trim();
@@ -134,11 +123,10 @@ namespace DateConnect.Controls
             }
             catch (Exception)
             {
-                // Suggestions are optional: if the database fails, still show
-                // "See all results" (the full search reports the error)
+                // Keep "See all results" available if suggestions fail to load.
             }
 
-            // Typed more, pressed Enter/Esc, clicked away or closed the window
+            // Ignore outdated results and avoid updating disposed controls.
             if (number != lookupNumber || IsDisposed || form.IsDisposed)
             {
                 return;
@@ -151,19 +139,19 @@ namespace DateConnect.Controls
 
             HookForm(form);
 
-            // The dropdown is added to the FORM, not to the top bar, so it can
-            // hang below the bar on top of the page instead of being cut off
+            // Attach the dropdown to the form so the top bar does not clip it.
             if (dropdown!.Parent != form)
             {
                 form.Controls.Add(dropdown);
             }
 
-            PositionDropdown(form);         // sets the width first...
-            dropdown.ShowResults(text, people, recents);   // ...rows use it
-            PositionDropdown(form);         // height may now need clamping
+            // Set the width before adding rows, then adjust the height to fit the window.
+            PositionDropdown(form);         
+            dropdown.ShowResults(text, people, recents);   
+            PositionDropdown(form);         
 
             dropdown.Visible = true;
-            dropdown.BringToFront();        // in front of every other control
+            dropdown.BringToFront();        
 
             if (clickFilter == null)
             {
@@ -172,6 +160,7 @@ namespace DateConnect.Controls
             }
         }
 
+        // Creates the dropdown and connects its selection events to the search bar.
         private void CreateDropdown()
         {
             dropdown = new SearchDropdownControl { Visible = false };
@@ -191,13 +180,11 @@ namespace DateConnect.Controls
             dropdown.SeeAllChosen += (sender, e) => Submit();
         }
 
-        // Directly under the box, the same width, and kept inside the window
+        // Positions the dropdown below the search box using the available window space.
         private void PositionDropdown(Form form)
         {
             if (dropdown == null) return;
-
-            // PointToScreen / PointToClient convert between this control's
-            // coordinates and the form's (they differ: the bar is inside the form)
+            
             Point below = form.PointToClient(PointToScreen(new Point(0, Height + 4)));
 
             int maxWidth = form.ClientSize.Width - 2 * WindowMargin;
@@ -213,10 +200,11 @@ namespace DateConnect.Controls
                                             Math.Max(60, Math.Min(dropdown.Height, maxHeight)));
         }
 
+        // Hides the dropdown and prevents pending lookups from reopening it.
         public void CloseDropdown()
         {
             typingTimer.Stop();
-            lookupNumber++;   // don't reopen when a lookup finishes
+            lookupNumber++;   
 
             if (dropdown != null)
             {
@@ -232,15 +220,14 @@ namespace DateConnect.Controls
 
         private bool DropdownIsOpen => dropdown != null && dropdown.Visible;
 
-        // ---- Keyboard ----
-
+        // Handles the arrow keys, Enter and Escape in the search box.
         private void txtSearch_KeyDown(object? sender, KeyEventArgs e)
         {
             switch (e.KeyCode)
             {
                 case Keys.Down:
                 case Keys.Up:
-                    e.Handled = true;   // don't move the text cursor
+                    e.Handled = true;   
 
                     if (!DropdownIsOpen)
                     {
@@ -253,9 +240,9 @@ namespace DateConnect.Controls
                     break;
 
                 case Keys.Enter:
-                    e.SuppressKeyPress = true;   // no "ding"
+                    e.SuppressKeyPress = true;   
 
-                    // A highlighted row wins; otherwise Enter means "See all"
+                    // Enter submits the full search if no suggestion is selected.
                     if (!(DropdownIsOpen && dropdown!.ChooseSelected()))
                     {
                         Submit();
@@ -269,30 +256,32 @@ namespace DateConnect.Controls
             }
         }
 
+        // Closes the dropdown and submits the trimmed search text.
         private void Submit()
         {
             CloseDropdown();
             SearchSubmitted?.Invoke(this, txtSearch.Text.Trim());
         }
 
-        // ---- Closing when the user does something else ----
-
+        // Closes the dropdown when the search box loses focus.
         private void txtSearch_Leave(object? sender, EventArgs e)
         {
             CloseDropdown();
         }
 
+        // Registers form events to close the dropdown when the window changes.
         private void HookForm(Form form)
         {
             if (hookedForm == form) return;
 
             UnhookForm();
             hookedForm = form;
-            hookedForm.Deactivate += Form_Changed;   // another window came in front
+            hookedForm.Deactivate += Form_Changed;   
             hookedForm.Move += Form_Changed;
             hookedForm.Resize += Form_Changed;
         }
 
+        // Removes the event handlers from the previous form.
         private void UnhookForm()
         {
             if (hookedForm == null) return;
@@ -303,16 +292,18 @@ namespace DateConnect.Controls
             hookedForm = null;
         }
 
+        // Closes the dropdown when the form moves, resizes or becomes inactive.
         private void Form_Changed(object? sender, EventArgs e)
         {
             CloseDropdown();
         }
 
+        // Removes event handlers and disposes of the dropdown attached to the form.
         private void NavSearchBar_Disposed(object? sender, EventArgs e)
         {
             CloseDropdown();
             UnhookForm();
-            dropdown?.Dispose();   // it lives in the form, so remove it too
+            dropdown?.Dispose();   
         }
     }
 }

@@ -10,6 +10,7 @@ using DateConnect.Helpers;
 
 namespace DateConnect.Forms
 {
+    // Displays mutual matches, pending requests, conversation statistics and games
     public partial class MutualMatchesForm : Form
     {
         private readonly int currentProfileID;
@@ -17,6 +18,7 @@ namespace DateConnect.Forms
         private readonly MutualMatchManager mutualMatchManager = new MutualMatchManager();
         private readonly MatchRequestManager requestManager = new MatchRequestManager();
 
+        // Initialises the mutual matches form with the current user's profile ID
         public MutualMatchesForm(int profileID)
         {
             InitializeComponent();
@@ -67,13 +69,16 @@ namespace DateConnect.Forms
 
             ConfigureProfileGrid(dataGridViewMatches);
 
+            // Displays the total number of mutual matches
             labelTotalMutualMatches.Text = matches.Count.ToString();
 
+            // Counts new mutual matches from the last seven days
             labelTotalNewMutualMatches.Text = matches
                 .Count(p => p.MatchedAt.HasValue &&
                             p.MatchedAt.Value >= DateTime.UtcNow.AddDays(-7))
                 .ToString();
 
+            // Displays the number of mutual matches with existing conversations
             labelTotalConversations.Text = mutualMatchManager
                 .GetConversationCount(currentProfileID, matches)
                 .ToString();
@@ -141,6 +146,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Configures the visible columns, formatting and row heights of the profile table
         private void ConfigureProfileGrid(DataGridView grid)
         {
             string[] hiddenColumns =
@@ -222,6 +228,7 @@ namespace DateConnect.Forms
             grid.ClearSelection();
         }
 
+        // Adjusts dimensions according to the screen's display scaling
         private int ScaleValue(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
@@ -235,6 +242,7 @@ namespace DateConnect.Forms
             UpdateGamesCard();
         }
 
+        // Retrieves the current user's ID using their profile ID
         private int GetCurrentUserID()
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -246,6 +254,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Updates the games card with the number of games awaiting the user's turn
         private void UpdateGamesCard()
         {
             try
@@ -271,6 +280,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Opens the games form and refreshes the match and game information when it closes
         private void buttonOpenGames_Click(object? sender, EventArgs e)
         {
             int userID;
@@ -344,6 +354,7 @@ namespace DateConnect.Forms
             }
         }
 
+        // Opens the selected profile from the confirmed matches or pending requests tab
         private void buttonViewProfile_Click(object? sender, EventArgs e)
         {
             DatingProfile? profile = null;
@@ -375,6 +386,7 @@ namespace DateConnect.Forms
             LoadMatches();
         }
 
+        // Adjusts the width and position of the statistics panels when the window is resized
         private void ResizeStatisticsPanels()
         {
             int margin = ScaleValue(24);
@@ -399,6 +411,7 @@ namespace DateConnect.Forms
             roundedPanelConversations.Left = roundedPanelNewMatches.Right + spacing;
         }
 
+        // Closes the mutual matches form
         private void buttonBack_Click(object? sender, EventArgs e)
         {
             Close();
@@ -439,9 +452,10 @@ namespace DateConnect.Forms
 
         }
 
+        // Draws a circular profile picture or displays the user's initial
         private void dataGridViewMatches_CellPainting(
             object? sender, DataGridViewCellPaintingEventArgs e)
-        {
+        {        
             if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
@@ -478,6 +492,7 @@ namespace DateConnect.Forms
             using GraphicsPath path = new GraphicsPath();
             path.AddEllipse(pictureBounds);
 
+            // Scales and crops the profile picture to fit the circular area
             if (e.Value is Image profilePicture)
             {
                 e.Graphics.SetClip(path);
@@ -498,6 +513,7 @@ namespace DateConnect.Forms
             }
             else
             {
+                // Displays the user's initial when no profile picture is available
                 using SolidBrush backgroundBrush =
                     new SolidBrush(ColorTranslator.FromHtml("#F6E8ED"));
 
@@ -528,6 +544,7 @@ namespace DateConnect.Forms
             e.Handled = true;
         }
 
+        // Configures the colours, fonts, borders and selection style of the matches table
         private void StyleMatchesGrid()
         {
             dataGridViewMatches.BackgroundColor = Color.White;
@@ -594,6 +611,7 @@ namespace DateConnect.Forms
             dataGridViewMatches.Cursor = Cursors.Hand;
         }
 
+        // Closes the mutual matches form when the rounded back button is clicked
         private void roundedMutualButtonGoBack_Click(object sender, EventArgs e)
         {
             Close();

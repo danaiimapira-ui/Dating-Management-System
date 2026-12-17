@@ -8,25 +8,23 @@ using System.IO;
 
 namespace DateConnect.Controls
 {
-    // Draws the round profile avatar. Shared by the result cards, the history
-    // page and the dropdown, so they all look exactly the same.
+    // Creates circular profile avatars using photos or initials.
     public static class AvatarHelper
     {
         private const int MaxCachedPhotos = 200;
 
-        // Avatars already drawn, so each is drawn once ("cache"). Photos and
-        // initials are kept apart: everyone whose name starts with E shares one E.
+        // Cache avatars to avoid drawing them repeatedly.
         private static readonly Dictionary<(int ProfileID, int PhotoHash, int Size), Bitmap> photos = new();
         private static readonly Dictionary<(string Initial, int Size), Bitmap> initials = new();
 
-        // Round photo if the profile has one, otherwise a pale circle with a
-        // burgundy initial (same look as the admin avatar).
-        // The picture is SHARED: callers must not Dispose it.
+        // Returns the profile photo or the user's initial.
+        // The returned bitmap is shared and must not be disposed by the caller.
         public static Bitmap GetAvatar(DatingProfile profile, int size)
         {
             return GetPhoto(profile, size) ?? GetInitial(profile.Name, size);
         }
 
+        // Retrieves a cached profile photo or creates a new one
         private static Bitmap? GetPhoto(DatingProfile profile, int size)
         {
             byte[]? pictureData = profile.ProfilePictureData;
@@ -36,8 +34,7 @@ namespace DateConnect.Controls
                 return null;
             }
 
-            // The hash changes if the user uploads a new photo, so the old
-            // picture isn't shown by mistake
+            // Generate a hash to detect changes to the profile photo.
             HashCode hash = new HashCode();
             hash.AddBytes(pictureData);
             var key = (profile.ProfileID, hash.ToHashCode(), size);
@@ -52,11 +49,10 @@ namespace DateConnect.Controls
             if (!Draw(result, (graphics, circle) => TryDrawProfilePicture(graphics, circle, pictureData, size)))
             {
                 result.Dispose();
-                return null;   // not a valid image: use the initial
+                return null;   
             }
 
-            // Don't keep photos forever. Not disposed here, because some may
-            // still be on screen; .NET frees them once nothing uses them.
+            // Clear the photo cache when it reaches its limit.
             if (photos.Count >= MaxCachedPhotos)
             {
                 photos.Clear();
@@ -66,6 +62,7 @@ namespace DateConnect.Controls
             return result;
         }
 
+        // Creates or retrieves an avatar using the first letter of the name.
         private static Bitmap GetInitial(string name, int size)
         {
             string initial = string.IsNullOrWhiteSpace(name)
@@ -86,6 +83,7 @@ namespace DateConnect.Controls
             return result;
         }
 
+        // Prepares the circular drawing area for the avatar.
         private static bool Draw(Bitmap result, Func<Graphics, GraphicsPath, bool> draw)
         {
             using (Graphics graphics = Graphics.FromImage(result))
@@ -97,7 +95,7 @@ namespace DateConnect.Controls
             }
         }
 
-        // Same MemoryStream + Image.FromStream approach as ProfileForm
+        // Converts the stored image data into a circular profile photo.
         private static bool TryDrawProfilePicture(Graphics graphics, GraphicsPath circle,
                                                   byte[]? pictureData, int size)
         {
@@ -111,7 +109,7 @@ namespace DateConnect.Controls
                 using (MemoryStream stream = new MemoryStream(pictureData))
                 using (Image picture = Image.FromStream(stream))
                 {
-                    // Crop the middle square so the photo is not stretched
+                    // Crop the centre of the photo to prevent stretching.
                     int side = Math.Min(picture.Width, picture.Height);
                     Rectangle source = new Rectangle(
                         (picture.Width - side) / 2, (picture.Height - side) / 2, side, side);
@@ -126,11 +124,12 @@ namespace DateConnect.Controls
             }
             catch (ArgumentException)
             {
-                // The saved bytes are not a valid image: fall back to the initial
+                // Fall back to the initial if the image is invalid.
                 return false;
             }
         }
 
+        // Draws the user's initial in the centre of a coloured circle.
         private static void DrawInitial(Graphics graphics, GraphicsPath circle, string initial, int size)
         {
             using (SolidBrush fill = new SolidBrush(SearchTheme.ChipBackground))

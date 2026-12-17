@@ -5,13 +5,10 @@ using System.Windows.Forms;
 
 namespace DateConnect.Controls
 {
-    // One result card. It only DISPLAYS a profile that was already loaded;
-    // it has no database code. What View / Like / Message actually do is
-    // decided by whoever listens to the events below (teammates' features).
+    // Displays a user's profile and provides View, Like and Message actions.
     public partial class ProfileCardControl : UserControl
     {
-        // An event is a "notification" other code can subscribe to with +=.
-        // EventHandler<DatingProfile> means listeners receive (sender, profile).
+        // Events triggered when the user clicks a profile action button.
         public event EventHandler<DatingProfile>? ViewClicked;
         public event EventHandler<DatingProfile>? LikeClicked;
         public event EventHandler<DatingProfile>? MessageClicked;
@@ -20,18 +17,18 @@ namespace DateConnect.Controls
 
         private CardMatchState matchState = CardMatchState.None;
 
-        // Parameterless constructor so the Visual Studio designer can open it
+        // Initialises the profile card and reduces flickering when scrolling.
         public ProfileCardControl()
         {
             InitializeComponent();
             ApplyTheme();
-            DoubleBuffered = true;   // no flicker while scrolling
+            DoubleBuffered = true;   
         }
 
-        // All colours and fonts come from SearchTheme (the designer file has layout only)
+        // Applies the theme colours, fonts and button styles to the profile card.
         private void ApplyTheme()
         {
-            BackColor = SearchTheme.PageBackground;   // shows around the rounded corners
+            BackColor = SearchTheme.PageBackground;   
 
             panelCard.BackColor = SearchTheme.CardBackground;
             panelCard.BorderColor = SearchTheme.CardBorder;
@@ -59,7 +56,7 @@ namespace DateConnect.Controls
             SearchTheme.StyleSecondaryButton(buttonMessage);
         }
 
-        // Fills the card with one profile's details
+        // Displays the profile details, photo, interests and biography.
         public void SetProfile(DatingProfile profile)
         {
             Profile = profile;
@@ -74,20 +71,19 @@ namespace DateConnect.Controls
             interestTags.SetInterests(profile.Interests);
             interestTags.Height = interestTags.GetNeededHeight();
 
-            // Two lines of bio straight under the tags, however many lines of
-            // tags there are. The card itself always has the same height.
+            // Positions the biography below the interest tags and allows two lines.
             labelBio.Text = (profile.Bio ?? "").Trim();
             labelBio.Visible = labelBio.Text != "";
             labelBio.Top = interestTags.Bottom + SearchTheme.Scale(8);
             labelBio.Height = TextRenderer.MeasureText("A\nA", labelBio.Font).Height + SearchTheme.Scale(2);
         }
 
-        // Shows on the buttons how the user and this person stand
+        // Updates the action buttons based on the current match status.
         public void SetMatchState(CardMatchState state)
         {
             matchState = state;
 
-            // You can't like or message yourself
+            // Hides the Like and Message buttons on the user's own profile.
             buttonLike.Visible = state != CardMatchState.OwnProfile;
             buttonMessage.Visible = state != CardMatchState.OwnProfile;
 
@@ -99,7 +95,7 @@ namespace DateConnect.Controls
             }
             else
             {
-                // Pale, and no hover effect: it shows something, but does nothing
+                // Displays the existing match status without a hover effect.
                 buttonLike.Text = state == CardMatchState.Matched ? "Matched" : "Liked \u2713";
                 SearchTheme.StyleSecondaryButton(buttonLike);
                 buttonLike.BackColor = SearchTheme.ChipBackground;
@@ -109,16 +105,16 @@ namespace DateConnect.Controls
             }
         }
 
+        // Checks whether the user can like the displayed profile.
         private bool CanLike()
         {
             return matchState == CardMatchState.None || matchState == CardMatchState.LikedYou;
         }
 
-        // "Elijah Mikaelson, 32", or "Elijah Mikae..., 32" if that is too wide:
-        // only the name is shortened, so the age always shows
+        // Shortens long names to fit the label while keeping the age visible.
         private string FitName(string name, int age)
         {
-            // Some names have double spaces: Split + Join leaves single ones
+            // Removes extra spaces from the name.
             string fullName = string.Join(" ", name.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             string text = fullName + ", " + age;
 
@@ -130,23 +126,26 @@ namespace DateConnect.Controls
             return text;
         }
 
+        // Checks whether the text fits within the name and age label.
         private bool Fits(string text)
         {
             return TextRenderer.MeasureText(text, labelNameAge.Font, Size.Empty,
                                             TextFormatFlags.NoPrefix).Width <= labelNameAge.Width;
         }
 
-        // ?.Invoke only raises the event if someone is listening
+        // Raises the event to view the selected profile.
         private void buttonView_Click(object? sender, EventArgs e)
         {
             if (Profile != null) ViewClicked?.Invoke(this, Profile);
         }
 
+        // Raises the Like event if the profile can be liked.
         private void buttonLike_Click(object? sender, EventArgs e)
         {
             if (Profile != null && CanLike()) LikeClicked?.Invoke(this, Profile);
         }
 
+        // Raises the event to message the selected profile.
         private void buttonMessage_Click(object? sender, EventArgs e)
         {
             if (Profile != null) MessageClicked?.Invoke(this, Profile);

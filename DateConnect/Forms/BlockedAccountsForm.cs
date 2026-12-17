@@ -10,10 +10,12 @@ using DateConnect.Models;
 
 namespace DateConnect
 {
+    // Displays blocked accounts and allows the current user to unblock them.
     public partial class BlockedAccountsForm : Form
     {
         private readonly int userID;
 
+        // Defines the colours and fonts used in the blocked accounts list.
         private readonly Color burgundy = Color.FromArgb(139, 30, 63);
         private readonly Color paleRose = Color.FromArgb(250, 228, 234);
         private readonly Color inputBorder = Color.FromArgb(223, 197, 204);
@@ -27,6 +29,7 @@ namespace DateConnect
         private readonly Font initialsFont = new Font("Segoe UI", 12F, FontStyle.Bold);
         private readonly Font buttonFont = new Font("Segoe UI Semibold", 10.2F, FontStyle.Bold);
 
+        // Initialises the form and loads the current user's blocked accounts.
         public BlockedAccountsForm(int userID)
         {
             InitializeComponent();
@@ -35,20 +38,24 @@ namespace DateConnect
             LoadBlockedAccounts();
         }
 
+        // Adjusts dimensions according to the screen's display scaling.
         private int ScaleForScreen(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
+        // Calculates the row width while allowing space for the vertical scrollbar.
         private int RowWidth()
         {
             return Math.Max(ScaleForScreen(400), flowLayoutPanelBlocked.ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
         }
 
+        // Retrieves and displays blocked accounts, starting with the most recently blocked.
         private void LoadBlockedAccounts()
         {
             flowLayoutPanelBlocked.SuspendLayout();
 
+            // Removes previous controls before refreshing the list.
             foreach (Control oldControl in flowLayoutPanelBlocked.Controls.Cast<Control>().ToList())
             {
                 oldControl.Dispose();
@@ -60,6 +67,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Retrieves account details and any available profile information.
                     var blockedAccounts = (
                         from block in databaseContext.BlockedUsers
                         join account in databaseContext.UserAccounts
@@ -85,6 +93,7 @@ namespace DateConnect
                             blockedAccount.Username, blockedAccount.BlockedAt, blockedAccount.Picture));
                     }
 
+                    // Displays a message if the user has no blocked accounts.
                     if (blockedAccounts.Count == 0)
                     {
                         Label emptyLabel = new Label();
@@ -107,6 +116,7 @@ namespace DateConnect
             }
         }
 
+        // Creates a row containing the blocked user's details and an Unblock button.
         private Panel CreateRow(int blockedUserID, string name, string username, DateTime blockedAt, byte[]? picture)
         {
             Panel rowPanel = new Panel();
@@ -125,6 +135,7 @@ namespace DateConnect
             avatarLabel.Font = initialsFont;
             avatarLabel.TextAlign = ContentAlignment.MiddleCenter;
 
+            // Displays the profile picture or the user's initials if no picture is available.
             if (picture != null)
             {
                 using (MemoryStream stream = new MemoryStream(picture))
@@ -138,6 +149,7 @@ namespace DateConnect
                 avatarLabel.Text = GetInitials(name);
             }
 
+            // Creates a circular avatar.
             using (GraphicsPath circlePath = new GraphicsPath())
             {
                 circlePath.AddEllipse(0, 0, avatarSize, avatarSize);
@@ -148,6 +160,7 @@ namespace DateConnect
 
             int textLeft = avatarSize + ScaleForScreen(16);
 
+            // Displays the user's name, username and the date they were blocked.
             Label nameLabel = new Label();
             nameLabel.AutoSize = true;
             nameLabel.Font = nameFont;
@@ -173,6 +186,7 @@ namespace DateConnect
             dateLabel.Location = new Point(textLeft, ScaleForScreen(42));
             rowPanel.Controls.Add(dateLabel);
 
+            // Creates and positions the Unblock button on the right side of the row.
             RoundedButton unblockButton = new RoundedButton();
             unblockButton.Text = "Unblock";
             unblockButton.IconText = "";
@@ -192,6 +206,7 @@ namespace DateConnect
             unblockButton.Click += (sender, e) => UnblockUser(blockedUserID, name);
             rowPanel.Controls.Add(unblockButton);
 
+            // Adds a separator between account rows.
             Panel linePanel = new Panel();
             linePanel.BackColor = lineColour;
             linePanel.Dock = DockStyle.Bottom;
@@ -201,6 +216,7 @@ namespace DateConnect
             return rowPanel;
         }
 
+        // Returns the initials of the user's first and last names.
         private string GetInitials(string name)
         {
             string[] parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -218,6 +234,7 @@ namespace DateConnect
             return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
         }
 
+        // Requests confirmation before unblocking the selected user.
         private void UnblockUser(int blockedUserID, string name)
         {
             DialogResult answer = MessageBox.Show(
@@ -235,6 +252,7 @@ namespace DateConnect
             {
                 using (DateConnectDbContext databaseContext = new DateConnectDbContext())
                 {
+                    // Removes the selected user's block record from the database.
                     List<BlockedUser> blocks = databaseContext.BlockedUsers
                         .Where(block => block.BlockerUserID == userID && block.BlockedUserID == blockedUserID)
                         .ToList();
@@ -242,7 +260,7 @@ namespace DateConnect
                     databaseContext.BlockedUsers.RemoveRange(blocks);
                     databaseContext.SaveChanges();
                 }
-
+                // Refreshes the list after successfully unblocking the user.
                 LoadBlockedAccounts();
             }
             catch (Exception ex)
@@ -252,6 +270,7 @@ namespace DateConnect
             }
         }
 
+        // Adjusts the width of each account row when the panel is resized.
         private void FlowLayoutPanelBlocked_Resize(object? sender, EventArgs e)
         {
             int width = RowWidth();
@@ -265,6 +284,7 @@ namespace DateConnect
             }
         }
 
+        // Closes the blocked accounts form.
         private void ButtonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
