@@ -401,6 +401,7 @@ namespace DateConnect
 
         private void ButtonCancelPost_Click(object? sender, EventArgs e)
         {
+            ActiveControl = null;
             CloseComposer();
         }
 
@@ -429,6 +430,7 @@ namespace DateConnect
                     databaseContext.SaveChanges();
                 }
 
+                ActiveControl = null;
                 CloseComposer();
 
                 if (currentTab == "Matches")
@@ -438,6 +440,7 @@ namespace DateConnect
                 }
 
                 LoadPosts(true);
+                panelBody.AutoScrollPosition = new Point(0, 0);
             }
             catch (Exception ex)
             {
