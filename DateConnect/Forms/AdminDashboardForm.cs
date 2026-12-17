@@ -27,6 +27,7 @@ namespace DateConnect
         private readonly List<int> locationCounts = new List<int>();
 
         private readonly LoginForm loginForm;
+        private bool isLoggingOut = false;
         private readonly int adminUserID;
         private ManageUsersForm? manageUsersForm;
         private ActivityLogForm? activityLogForm;
@@ -42,6 +43,15 @@ namespace DateConnect
             this.adminUserID = adminUserID;
             this.loginForm = loginForm;
             this.Shown += AdminDashboardForm_Shown;
+            this.FormClosed += AdminDashboardForm_FormClosed;
+        }
+
+        private void AdminDashboardForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            if (!isLoggingOut)
+            {
+                loginForm.Close();
+            }
         }
 
         // Loads the statistic cards and loads the chart data at the same time
@@ -760,6 +770,7 @@ namespace DateConnect
         // Logs out the admin and goes back to the login form
         private void ButtonLogout_Click(object sender, EventArgs e)
         {
+            isLoggingOut = true;
             loginForm.ClearLoginFields();
             loginForm.Show();
             this.Close();
