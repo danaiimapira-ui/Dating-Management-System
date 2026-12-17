@@ -31,7 +31,7 @@ namespace DateConnect
 
         public bool MatchChanged { get; private set; } = false;
 
-        // Initializes a new instance of the ViewProfileForm class, setting up the form to display the profile of another user. It takes the current user's profile ID and the viewed user's profile ID as parameters, and configures the layout, event handlers, and initial data loading for the profile view.
+        // Sets up the form and loads the viewed profile.
         public ViewProfileForm(int currentProfileID, int viewedProfileID)
         {
             InitializeComponent();
@@ -75,7 +75,7 @@ namespace DateConnect
             UpdateMatchButtons();
         }
 
-        // Loads the profile information of the viewed user from the database, including their name, age, gender, location, biography, interests, and profile picture. It also checks if the current user has blocked or matched with the viewed user and updates the match state accordingly. If the profile is not found or an error occurs during loading, appropriate messages are displayed to the user.
+        // Loads the viewed user's details and match state.
         private void LoadProfile()
         {
             try
@@ -135,7 +135,7 @@ namespace DateConnect
             }
         }
 
-        // Loads the match state between the current user and the viewed user from the database, determining whether they are matched, have sent or received a match request, or if one of them has blocked the other. The match state is used to update the UI elements accordingly, such as enabling or disabling buttons for liking, unmatching, or blocking users.
+        // Works out how the two users are connected.
         private void LoadMatchState()
         {
             if (currentProfileID == viewedProfileID)
@@ -195,7 +195,7 @@ namespace DateConnect
             }
         }
 
-        // Creates the context menu for the "More" button, adding options for reporting and blocking/unblocking the viewed user. The menu items are configured with event handlers to handle user interactions, allowing users to report inappropriate behavior or block/unblock other users from their profile view.
+        // Gets the current profile ID and checks the profile can be viewed.
         public static bool TryGetProfileIds(IWin32Window owner, int currentUserID,
             int viewedProfileID, out int currentProfileID)
         {
@@ -240,7 +240,7 @@ namespace DateConnect
             return true;
         }
 
-        // Displays the ViewProfileForm for a specific user, checking if the current user has a profile and if the viewed profile is accessible. If the conditions are met, it opens the form to view the profile and returns whether any match-related changes occurred during the viewing session.
+        // Opens the profile and returns true if the match status changed.
         public static bool ShowForUser(IWin32Window owner, int currentUserID, int viewedProfileID)
         {
             int currentProfileID;
@@ -288,7 +288,7 @@ namespace DateConnect
             }
         }
 
-        // Loads the photos associated with the viewed user's profile from the database and displays them in a flow layout panel. Each photo is displayed in a PictureBox with a rounded rectangle frame, and if no photos are available, a message indicating that no photos have been added is shown. The method handles exceptions and displays an error message if the photos cannot be loaded.
+        // Loads the viewed user's photos, favourites first.
         private void LoadPhotos()
         {
             flowLayoutPanelPhotos.SuspendLayout();
@@ -362,7 +362,7 @@ namespace DateConnect
             }
         }
 
-        // Displays the interests of the viewed user as tags in a flow layout panel. Each interest is shown as a label with a rounded background, alternating colors for visual distinction. If no interests are provided, a message indicating that no interests have been added is displayed. The method handles the layout and appearance of the interest tags dynamically based on the provided interests string.
+        // Shows interests as tags, or a placeholder if there are none.
         private void ShowInterestTags(string interests)
         {
             flowLayoutPanelInterests.SuspendLayout();
@@ -410,7 +410,7 @@ namespace DateConnect
             flowLayoutPanelInterests.ResumeLayout();
         }
 
-        // Updates the visibility and appearance of the match-related buttons based on the current match state between the current user and the viewed user. It adjusts the text, icons, colors, and hover effects of the buttons to reflect actions such as liking, unmatching, blocking, or accepting a match request. The method also calls LayoutIdentity to reposition UI elements accordingly.
+        // Updates the buttons for the current match state.
         private void UpdateMatchButtons()
         {
             labelMatchBadge.Visible = matchState == MatchState.Matched;
@@ -452,7 +452,7 @@ namespace DateConnect
             LayoutIdentity();
         }
 
-        // Arranges the layout of the identity section of the profile view, positioning the profile picture, display name, location, and match-related buttons based on the current match state. It calculates the appropriate positions and sizes for each element, ensuring that they are centered and spaced correctly within the panel. The method also adjusts the height of the identity panel to accommodate the content.
+        // Positions the identity section and the cards below it.
         private void LayoutIdentity()
         {
             if (!identityReady)
@@ -505,7 +505,7 @@ namespace DateConnect
             roundedPanelPhotos.Location = new Point(cardsLeft, panelIdentity.Bottom + photosOffset);
         }
 
-        // Arranges two buttons in a horizontal row, centering them around a specified center point and applying a gap between them. It calculates the total width of the row based on the widths of the buttons and the gap, then positions each button accordingly. The method returns the bottom position of the lower button to help with further layout calculations.
+        // Centres two buttons in a row and returns the row's bottom.
         private int PlaceButtonRow(Control leftButton, Control rightButton, int centre, int top, int gap)
         {
             int rowWidth = leftButton.Width + gap + rightButton.Width;
@@ -514,7 +514,7 @@ namespace DateConnect
             return Math.Max(leftButton.Bottom, rightButton.Bottom);
         }
 
-        // Handles the mouse enter event for the "Match" button, changing its text and icon to indicate that the user can remove their like if a match request has already been sent. This provides visual feedback to the user about the action they can take when hovering over the button.
+        // Shows "Remove like" on hover.
         private void ButtonMatch_MouseEnter(object? sender, EventArgs e)
         {
             if (matchState == MatchState.RequestSent)
@@ -524,7 +524,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the mouse leave event for the "Match" button, reverting its text and icon back to indicate that the user has already liked the viewed profile if a match request has been sent. This restores the original appearance of the button when the mouse is no longer hovering over it.
+        // Restores "Liked" after hover.
         private void ButtonMatch_MouseLeave(object? sender, EventArgs e)
         {
             if (matchState == MatchState.RequestSent)
@@ -534,7 +534,7 @@ namespace DateConnect
             }
         }
 
-        // Saves the user's action for the viewed profile in the database. If an existing action is found, it updates the action and timestamp; otherwise, it creates a new record. This method ensures that the user's preferences are recorded for future reference and match-making purposes.
+        // Saves or updates a like or dislike.
         private void SaveAction(string actionName)
         {
             using (DateConnectDbContext databaseContext = new DateConnectDbContext())
@@ -564,7 +564,7 @@ namespace DateConnect
             }
         }
 
-        // Removes the user's like for the viewed profile by deleting any pending match requests, like notifications, and like/dislike decisions from the database. It prompts the user for confirmation before proceeding with the removal and updates the match state and UI accordingly. If an error occurs during the process, an error message is displayed to the user.   
+        // Withdraws a like after confirmation.   
         private void RemoveLike()
         {
             DialogResult answer = MessageBox.Show(
@@ -619,7 +619,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Match" button, performing different actions based on the current match state. If the user has blocked the viewed profile, it unblocks them; if a like has already been sent, it removes the like; if a match request has been received, it accepts the request; otherwise, it sends a new match request. The method updates the match state and UI accordingly and displays messages to inform the user of the outcome.
+        // Likes, likes back, removes a like or unblocks.
         private void buttonMatch_Click(object? sender, EventArgs e)
         {
             if (matchState == MatchState.Blocked)
@@ -668,7 +668,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Decline" button, prompting the user for confirmation before rejecting a received match request. If confirmed, it calls the MatchRequestManager to reject the request and updates the match state and UI accordingly. Any errors encountered during the process are displayed to the user.   
+        // Declines a match request after confirmation.
         private void buttonDecline_Click(object? sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -703,7 +703,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Unmatch" button, prompting the user for confirmation before unmatching with the viewed profile. If confirmed, it calls the MutualMatchManager to perform the unmatch operation and updates the match state and UI accordingly. Any errors encountered during the process are displayed to the user.                     
+        // Unmatches after confirmation.                    
         private void buttonUnmatch_Click(object? sender, EventArgs e)
         {
             DialogResult answer = MessageBox.Show(
@@ -733,7 +733,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Send Message" button, opening the MessagingForm to allow the current user to send a message to the viewed user. The MessagingForm is displayed as a modal dialog, and once closed, control returns to the ViewProfileForm.
+        // Opens the chat with this user.
         private void buttonSendMessage_Click(object? sender, EventArgs e)
         {
             using (MessagingForm messagingForm = new MessagingForm(currentUserID, viewedUserID, viewedName))
@@ -742,19 +742,19 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Go Back" button, closing the ViewProfileForm and returning control to the previous form or context. This allows users to navigate back from the profile view without making any changes or taking any actions.
+        // Closes the profile.
         private void buttonGoBack_Click(object? sender, EventArgs e)
         {
             Close();
         }
 
-        // Scales a given value based on the device's DPI (dots per inch) to ensure consistent sizing across different screen resolutions. This method is used to adjust UI element sizes proportionally to the screen's DPI, maintaining visual consistency and usability.
+        // Scales a pixel value for the screen's DPI.
         private int ScaleForScreen(int value)
         {
             return (int)Math.Round(value * DeviceDpi / 96f);
         }
 
-        // Creates and configures the context menu for the "More" button, adding options for reporting and blocking/unblocking the viewed user. The menu items are styled with specific fonts, colors, and padding, and event handlers are attached to handle user interactions. The method also sets up the appearance and behavior of the menu, including rounded corners and shadow effects.
+        //  Builds the report and block menu.
         private void CreateMoreMenu()
         {
             moreMenu.ShowImageMargin = true;
@@ -784,7 +784,7 @@ namespace DateConnect
             moreMenu.Items.Add(blockMenuItem);
         }
 
-        // Configures a ToolStripMenuItem with specified text, icon name, font, color, and padding. This method is used to standardize the appearance of menu items in the "More" context menu, ensuring a consistent look and feel across different options.
+        // Applies the shared menu item style.
         private void SetUpMenuItem(ToolStripMenuItem menuItem, string text, string iconName)
         {
             menuItem.Text = text;
@@ -795,7 +795,7 @@ namespace DateConnect
             menuItem.Padding = new Padding(ScaleForScreen(8), ScaleForScreen(10), ScaleForScreen(24), ScaleForScreen(10));
         }
 
-        // Handles the SizeChanged event for the "More" context menu, creating a rounded rectangle path for the menu's region to give it rounded corners. This enhances the visual appearance of the menu and ensures that it maintains a consistent shape when resized.
+        // Rounds the menu's corners.
         private void MoreMenu_SizeChanged(object? sender, EventArgs e)
         {
             using (GraphicsPath menuPath = RoundedPanel.CreateRoundedPath(
@@ -805,14 +805,14 @@ namespace DateConnect
             }
         }
 
-        // Displays the "More" context menu when the "More" button is clicked, positioning it below and to the left of the button. The method calculates an appropriate gap based on the device's DPI to ensure proper spacing between the button and the menu.
+        // Shows the menu below the button.
         private void buttonMore_Click(object? sender, EventArgs e)
         {
             int gap = (int)Math.Round(6 * DeviceDpi / 96f);
             moreMenu.Show(buttonMore, new Point(buttonMore.Width, buttonMore.Height + gap), ToolStripDropDownDirection.BelowLeft);
         }
 
-        // Handles the click event for the "Report account" menu item, opening the ReportAccountForm to allow the current user to report the viewed user's account. The ReportAccountForm is displayed as a modal dialog, and once closed, control returns to the ViewProfileForm.
+        // Opens the report form.
         private void ReportMenuItem_Click(object? sender, EventArgs e)
         {
             using (ReportAccountForm reportAccountForm = new ReportAccountForm(currentUserID, viewedUserID, viewedName))
@@ -821,7 +821,7 @@ namespace DateConnect
             }
         }
 
-        // Handles the click event for the "Block user" menu item, determining whether to block or unblock the viewed user based on the current match state. If the user is already blocked, it calls UnblockUser; otherwise, it calls BlockUser. This provides a toggle functionality for blocking and unblocking users.
+        // Blocks or unblocks the user.
         private void BlockMenuItem_Click(object? sender, EventArgs e)
         {
             if (matchState == MatchState.Blocked)
@@ -834,7 +834,7 @@ namespace DateConnect
             }
         }
 
-        // Blocks the viewed user by prompting the current user for confirmation and, if confirmed, removing any existing match requests, matches, like/dislike decisions, and notifications between the two users. It then adds a new record to the BlockedUsers table in the database to indicate that the viewed user has been blocked. The method updates the match state and UI accordingly and handles any exceptions that may occur during the process.
+        // Blocks the user and removes likes, matches and notifications.
         private void BlockUser()
         {
             DialogResult answer = MessageBox.Show(
@@ -908,7 +908,7 @@ namespace DateConnect
             }
         }
 
-        // Unblocks the viewed user by prompting the current user for confirmation and, if confirmed, removing any records from the BlockedUsers table in the database that indicate the viewed user has been blocked. The method updates the match state and UI accordingly and handles any exceptions that may occur during the process.  
+        // Unblocks the user after confirmation.
         private void UnblockUser()
         {
             DialogResult answer = MessageBox.Show(
@@ -947,7 +947,7 @@ namespace DateConnect
             }
         }
 
-        // A custom renderer for the "More" context menu, providing a professional appearance with rounded corners, custom colors, and specific rendering for menu items, separators, and icons. The renderer overrides various rendering methods to achieve the desired visual style for the menu.
+        // Styles the "More" menu.
         private class MoreMenuRenderer : ToolStripProfessionalRenderer
         {
             private readonly Color burgundy = Color.FromArgb(139, 30, 63);
@@ -957,7 +957,7 @@ namespace DateConnect
                 e.Graphics.Clear(Color.White);
             }
 
-            // Renders a border around the ToolStrip with rounded corners and a specific color. This method is called during the rendering process of the ToolStrip to provide a visually appealing border that matches the overall design of the "More" context menu.
+            // Draws a rounded menu border.
             protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -972,7 +972,7 @@ namespace DateConnect
                 }
             }
 
-            // Renders the background of a selected menu item with a rounded rectangle and a specific color. This method is called when a menu item is selected, providing visual feedback to the user by highlighting the item with a custom background.
+            // Highlights the selected item.
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
                 if (!e.Item.Selected)
@@ -990,7 +990,7 @@ namespace DateConnect
                 }
             }
 
-            // Renders a custom separator line for the ToolStrip, drawing a horizontal line with a specific color and position. This method is called during the rendering process of the ToolStrip to provide a visually distinct separator between menu items, enhancing the overall appearance of the "More" context menu.
+            // Draws the divider line.
             protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
             {
                 int lineY = e.Item.Height / 2;
@@ -1001,12 +1001,12 @@ namespace DateConnect
                 }
             }
 
-            // Renders the image margin of the ToolStrip, but in this implementation, it is intentionally left empty to avoid drawing any background or border for the image margin area. This method is overridden to customize the appearance of the ToolStrip and maintain a clean look for the "More" context menu.
+            // Left empty to hide the image margin.
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
             {
             }
 
-            // Renders the text of a ToolStripItem with custom positioning and styling, including an icon to the left of the text. The method calculates the appropriate positions for the icon and text based on the device's DPI and the size of the item, ensuring that the text is drawn clearly and legibly. It also handles different icons for specific menu items, such as a flag for reporting an account.
+            // Draws the item's icon and text.
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 float scale = e.ToolStrip != null ? e.ToolStrip.DeviceDpi / 96f : 1f;
@@ -1042,7 +1042,7 @@ namespace DateConnect
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
 
-            // Draws a flag icon on the specified graphics surface using the provided pen, position, and size. The flag consists of a pole and a triangular flag shape, and it is drawn with anti-aliasing for smooth edges. This method is used to render the "Report account" menu item icon in the "More" context menu.
+            // // Draws the flag icon.
             private static void DrawFlag(Graphics graphics, Pen iconPen, float left, float top, float size)
             {
                 float poleX = left + size * 0.15f;

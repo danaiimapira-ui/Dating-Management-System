@@ -20,16 +20,13 @@ namespace DateConnect
         };
 
         public string Message { get; private set; } = "";
-
         public int PendingReports { get; private set; }
         public int ReportsLastMonth { get; private set; }
         public int BannedAccounts { get; private set; }
         public int BlocksLastMonth { get; private set; }
-
         public int BannedReports { get; private set; }
         public int DismissedReports { get; private set; }
         public int TotalReports { get; private set; }
-
         public List<string> WeekNames { get; } = new List<string>();
         public List<int> ReportsPerWeek { get; } = new List<int>();
         public List<int> BlocksPerWeek { get; } = new List<int>();
